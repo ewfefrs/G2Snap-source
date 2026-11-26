@@ -1,3 +1,22 @@
 # Тестовые изображения — только локально
 test-photos/
 test-tasks/*.jpg
+build/
+app-smali/build/
+test/__pycache__/
+scripts/__pycache__/
+mocks/*/build/
+*.apk.idsig
+
+# G2 Chat prototype artifacts
+g2-chat/node_modules/
+g2-chat/dist/
+g2-chat/*.ehpk
+g2-chat/android/app/build/
+g2-chat/android/.gradle/
+g2-chat/android/local.properties
+
+# Local tooling / binaries
+.superpowers/
+*.apk
+*.idsig
