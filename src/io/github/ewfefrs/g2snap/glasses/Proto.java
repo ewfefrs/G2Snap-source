@@ -171,7 +171,7 @@ final class Proto {
      */
     private static byte[] textObj(String content) {
         ByteArrayOutputStream t = new ByteArrayOutputStream();
-        uintF(t, 3, 576); uintF(t, 4, 288); uintF(t, 9, 1); strF(t, 10, "text"); uintF(t, 11, 1);
+        uintF(t, 3, 576); uintF(t, 4, 288); uintF(t, 9, TEXT_ID); strF(t, 10, TEXT_NAME); uintF(t, 11, 1);
         strF(t, 12, content == null || content.isEmpty() ? " " : content);
         return t.toByteArray();
     }
@@ -231,6 +231,26 @@ final class Proto {
         byte[] c = (content == null ? "" : content).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         ByteArrayOutputStream up = new ByteArrayOutputStream();
         uintF(up, 1, 2); strF(up, 2, "query"); uintF(up, 4, c.length); bytesF(up, 5, c);
+        ByteArrayOutputStream w = new ByteArrayOutputStream();
+        uintF(w, 1, CMD_UPGRADE); uintF(w, 2, magic); msgF(w, 9, up.toByteArray());
+        return w.toByteArray();
+    }
+
+    /** The full-lens text container of {@link #createText} / {@link #rebuildText}: id and name. */
+    static final int TEXT_ID = 1;
+    static final String TEXT_NAME = "text";
+
+    /**
+     * Replaces the content of the open full-lens text page in place (textContainerUpgrade, cmd 5,
+     * field 9: 1 container id, 2 name, 4 UTF-8 byte length, 5 UTF-8 content), the same encoding as
+     * {@link #headerUpdate}. No REBUILD, so the lens does not flicker. Content is clipped to
+     * {@link #MAX_TEXT} chars; empty content becomes " " as in {@link #textObj}.
+     */
+    static byte[] textUpdate(int magic, String content) {
+        String s = clip(content, MAX_TEXT);
+        byte[] c = (s.isEmpty() ? " " : s).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        ByteArrayOutputStream up = new ByteArrayOutputStream();
+        uintF(up, 1, TEXT_ID); strF(up, 2, TEXT_NAME); uintF(up, 4, c.length); bytesF(up, 5, c);
         ByteArrayOutputStream w = new ByteArrayOutputStream();
         uintF(w, 1, CMD_UPGRADE); uintF(w, 2, magic); msgF(w, 9, up.toByteArray());
         return w.toByteArray();

@@ -78,7 +78,7 @@ public final class GlassesLink {
         Arm(String l) { label = l; }
     }
 
-    private static final int MODE_LIST = 1, MODE_TEXT = 2, MODE_IMAGES = 3;
+    private static final int MODE_LIST = PageOp.LIST, MODE_TEXT = PageOp.TEXT, MODE_IMAGES = PageOp.IMAGES;
 
     private final Context ctx;
     private final Listener ui;
@@ -362,6 +362,7 @@ public final class GlassesLink {
 
     // ---------------------------------------------------------------- pages
     private volatile int mode;
+    private static final long UPDATE_ACK_MS = 400;
     private boolean warmedUp;
 
     private interface Create { byte[] build(int magic); }
@@ -396,13 +397,24 @@ public final class GlassesLink {
         });
     }
 
-    /** Shows a full-lens text that takes taps and swipes (reported via {@link Listener#gesture}). */
+    /**
+     * Shows a full-lens text that takes taps and swipes (reported via {@link Listener#gesture}).
+     * {@link PageOp#forText}: CREATE with no page open, REBUILD from a list or picture page, else
+     * the open text container is updated in place (no flicker while the chat input scrolls).
+     */
     public void text(String content) {
         final String body = Proto.clip(content, Proto.MAX_TEXT);
         final int my = ++request;
         h.post(() -> {
             if (my != request || !connected()) return;
-            if (!ensurePage(m -> Proto.createText(m, body), MODE_TEXT)) {
+            PageOp op = PageOp.forText(pageReady, mode);
+            if (op == PageOp.CREATE) {
+                ensurePage(m -> Proto.createText(m, body), MODE_TEXT);
+            } else if (op == PageOp.UPDATE) {
+                int m = nextMagic();
+                send(R, 0xE0, 0x20, Proto.textUpdate(m, body));
+                waitAck(m, UPDATE_ACK_MS);   // short: an unanswered update must not stall the next gesture
+            } else {
                 int m = nextMagic();
                 send(R, 0xE0, 0x20, Proto.rebuildText(m, body));
                 waitAck(m, 2000);

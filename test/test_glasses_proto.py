@@ -13,6 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 NEW = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/Proto.java'
 ONCE = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/Once.java'
+PAGE_OP = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/PageOp.java'
 LINK = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/GlassesLink.java'
 ORIGINAL = Path('D:/EvenStudy-Pause-2026-10-18/figures-android/src/io/github/ewfefrs/g2fig/Proto.java')
 
@@ -99,6 +100,22 @@ public class ProtoProbe {
             System.out.println(bad);
         } else if (a[0].equals("hdr")) {
             System.out.println(Proto.toHex(Proto.headerUpdate(Integer.parseInt(a[1]), utf8(a[2]))));
+        } else if (a[0].equals("upd")) {
+            System.out.println(Proto.toHex(Proto.textUpdate(Integer.parseInt(a[1]), a.length > 2 ? utf8(a[2]) : null)));
+        } else if (a[0].equals("updLong")) {   // 1500 Cyrillic chars: clipped to 1000 chars = 2000 UTF-8 bytes
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 1500; i++) b.append('ж');
+            System.out.println(Proto.toHex(Proto.textUpdate(9, b.toString())));
+        } else if (a[0].equals("pageOps")) {   // a fake link: page open flag + mode, as GlassesLink tracks them
+            boolean open = false; int mode = PageOp.NONE;
+            StringBuilder ops = new StringBuilder();
+            for (char c : a[1].toCharArray()) {
+                if (c == 't') { ops.append(PageOp.forText(open, mode)).append(' '); open = true; mode = PageOp.TEXT; }
+                else if (c == 'm') { open = true; mode = PageOp.LIST; }
+                else if (c == 'i') { open = true; mode = PageOp.IMAGES; }
+                else if (c == 'x') { open = false; }
+            }
+            System.out.println(ops.toString().trim());
         }
     }
 }
@@ -177,6 +194,11 @@ def native_list_with_header(magic, content, labels, create):
     if create:
         page += enc_uint(5, 10000)
     return enc_wrap(0 if create else 7, magic, 3 if create else 7, page)
+
+
+def text_container_update(magic, cid, name, content):
+    up = enc_uint(1, cid) + enc_str(2, name) + enc_uint(4, len(content.encode('utf-8'))) + enc_str(5, content)
+    return enc_wrap(5, magic, 9, up)
 
 
 def keyboard_header_update(magic, content):
@@ -267,7 +289,7 @@ class OriginalParityTest(JavaCase):
 class GlassesProtoTest(JavaCase):
     """The port on its own: new builders, clip, parseEvent, once-guard, link wiring."""
     generated = {PORT: {'ProtoProbe.java': PROBE}}
-    real = [NEW, ONCE]
+    real = [NEW, ONCE, PAGE_OP]
 
     # ------------------------------------------------------------- text pages
     def text_page(self, content):
@@ -312,6 +334,60 @@ class GlassesProtoTest(JavaCase):
         out = self.run_java('io.github.ewfefrs.g2snap.glasses.ProtoProbe', 'clip').split()
         self.assertEqual(out, ['999', 'short', '[]', '1000'])   # never half an emoji
         self.assertIn('Proto.clip(content, Proto.MAX_TEXT)', LINK.read_text(encoding='utf-8'))
+
+    # ------------------------------------------------------------- in-place text update (no flicker)
+    def upd(self, magic, content=None):
+        args = ['upd', str(magic)] + ([content.encode('utf-8').hex()] if content is not None else [])
+        return bytes.fromhex(self.run_java(PORT + '.ProtoProbe', *args).strip())
+
+    def test_text_update_hand_encoded_and_reference(self):
+        # wrap(cmd 5, magic, field 9, {1 id 1, 2 "text", 4 byte length, 5 UTF-8}) - the text page's container
+        self.assertEqual(self.upd(0x24, 'Q'), bytes.fromhex('08 05 10 24 4A 0D 08 01 12 04 74 65 78 74 20 01 2A 01 51'))
+        content = 'Вопрос · Claude\n2+2_\n  дальше:[1]2 3 x ( √'
+        out = self.upd(77, content)
+        self.assertEqual(out, text_container_update(77, 1, 'text', content))
+        up = fields(one(fields(out), 9))
+        self.assertEqual(one(up, 1), 1)
+        self.assertEqual(one(up, 2), b'text')
+        self.assertEqual(one(up, 4), len(content.encode('utf-8')))   # UTF-8 bytes, not chars
+        self.assertEqual(one(up, 5), content.encode('utf-8'))
+        self.assertEqual(self.upd(5, ''), text_container_update(5, 1, 'text', ' '))    # empty -> " ", as the text page
+        self.assertEqual(self.upd(5), text_container_update(5, 1, 'text', ' '))
+
+    def test_text_update_names_the_text_page_container(self):
+        create, _ = self.text_page('x')
+        obj = fields(one(fields(one(fields(create), 3)), 3))
+        up = fields(one(fields(self.upd(1, 'y')), 9))
+        self.assertEqual((one(obj, 9), one(obj, 10)), (one(up, 1), one(up, 2)))
+
+    def test_text_update_is_clipped_to_1000_chars(self):
+        out = bytes.fromhex(self.run_java(PORT + '.ProtoProbe', 'updLong').strip())
+        up = fields(one(fields(out), 9))
+        self.assertEqual(one(up, 5), ('ж' * 1000).encode('utf-8'))
+        self.assertEqual(one(up, 4), 2000)
+
+    def page_ops(self, script):
+        return self.run_java(PORT + '.ProtoProbe', 'pageOps', script).split()
+
+    def test_text_page_ops_create_rebuild_update(self):
+        self.assertEqual(self.page_ops('tt'), ['CREATE', 'UPDATE'])                 # no page: create, then in place
+        self.assertEqual(self.page_ops('mttt'), ['REBUILD', 'UPDATE', 'UPDATE'])    # from the menu: one rebuild
+        self.assertEqual(self.page_ops('ttmtt'), ['CREATE', 'UPDATE', 'REBUILD', 'UPDATE'])
+        self.assertEqual(self.page_ops('itt'), ['REBUILD', 'UPDATE'])                # from a picture
+        self.assertEqual(self.page_ops('ttxtt'), ['CREATE', 'UPDATE', 'CREATE', 'UPDATE'])   # page closed (drop)
+
+    def test_link_text_chooses_create_rebuild_update(self):
+        src = re.sub(r'(?s)/\*.*?\*/|//[^\n]*', '', LINK.read_text(encoding='utf-8'))
+        text = re.search(r'(?s)public void text\(String content\).*?\n    \}', src)[0]
+        self.assertIn('PageOp.forText(pageReady, mode)', text)
+        self.assertIn('Proto.textUpdate(m, body)', text)
+        self.assertIn('Proto.rebuildText(m, body)', text)
+        self.assertIn('Proto.createText(m, body)', text)
+        self.assertLess(text.index('PageOp.forText'), text.index('mode = MODE_TEXT'))
+        self.assertIn('MODE_LIST = PageOp.LIST, MODE_TEXT = PageOp.TEXT, MODE_IMAGES = PageOp.IMAGES', src)
+        self.assertIn('mode = MODE_LIST', re.search(r'(?s)public void menu\(String\[\] items\).*?\n    \}', src)[0])
+        self.assertIn('mode = MODE_IMAGES', re.search(r'(?s)public void show\(byte\[\]\[\] tiles, Runnable done\).*?\n    \}', src)[0])
+        self.assertIn('pageReady = false', re.search(r'(?s)public void disconnect\(\).*?\n    \}', src)[0])
 
     # ------------------------------------------------------------- events
     def event(self, hexstr):
