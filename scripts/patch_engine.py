@@ -2,6 +2,10 @@
 from pathlib import Path
 import json
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from prompt_text import expand, write_prompts_java
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG = 'Lio/github/ewfefrs/g2snap/'
@@ -10,7 +14,7 @@ CORE = PKG + 'core/'
 
 
 def school_prompt(text):
-    template = (ROOT / 'prompts/school-detailed.txt').read_text(encoding='utf-8').strip()
+    template = expand('school-detailed.txt')
     if '{N}' not in template:
         raise ValueError('School prompt must retain the photo-count placeholder')
     start = text.index('.method static constructor <clinit>()V')
@@ -362,6 +366,7 @@ patch('app-smali/res/values/strings.xml', lambda t: t.replace('G2 Snap: DeepSeek
       .replace('Служба работает только после нажатия «Отправить» (или во время обучения кнопок)',
                'Служба работает при ручной и автоматической отправке или во время обучения кнопок'))
 patch('app-smali/smali_classes2/io/github/ewfefrs/g2snap/core/Prompt.smali', school_prompt)
+write_prompts_java()
 def fresh_capture(text):
     signature = '.method public static final captureNow(Landroid/accessibilityservice/AccessibilityService;ILjava/util/Set;)Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;'
     start = text.index(signature)

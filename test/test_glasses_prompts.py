@@ -1,0 +1,103 @@
+"""Drawing rules in the prompts: shared fragment, {DRAW_RULES} expansion, Prompts.java, example validity."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from test_glasses_proto import jdk
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import prompt_text  # noqa: E402
+
+GLASSES = ROOT / 'src/io/github/ewfefrs/g2snap/glasses'
+SOURCES = [GLASSES / n for n in ('Drawing.java', 'DrawParser.java', 'Prompts.java')]
+FENCE = re.compile(r'```g2draw\n(.*?)\n```', re.S)
+
+
+def examples():
+    return FENCE.findall(prompt_text.read('draw-rules.txt'))
+
+
+DRIVER = r'''package io.github.ewfefrs.g2snap.glasses;
+import java.nio.file.*;
+public class PromptsDriver {
+    public static void main(String[] a) throws Exception {
+        String[] js = new String(Files.readAllBytes(Paths.get(a[0])), "UTF-8").split("\n---\n");
+        for (String j : js) {
+            Drawing d = DrawParser.parse(j);
+            System.out.println("parsed " + (d.threeD ? "3d" : "2d") + " " + d.points.size() + " " + d.plots.size());
+        }
+        Files.write(Paths.get(a[1]), Prompts.chat("2+2").getBytes("UTF-8"));
+    }
+}
+'''
+
+
+class PromptTests(unittest.TestCase):
+    def test_school_prompt(self):
+        raw = prompt_text.read('school-detailed.txt')
+        self.assertIn('{N}', raw)
+        self.assertIn('{DRAW_RULES}', raw)
+        full = prompt_text.expand('school-detailed.txt')
+        for word in ('{N}', 'РИСУНОК', 'g2draw', 'dashed', 'fill', 'bold', 'ТЕСТЫ ПО ЛЮБОМУ ПРЕДМЕТУ', 'ФОРМАТ ДЛЯ ОЧКОВ'):
+            self.assertIn(word, full)
+        self.assertNotIn('{DRAW_RULES}', full)
+
+    def test_both_prompts_share_rules(self):
+        rules = prompt_text.read('draw-rules.txt')
+        self.assertIn(rules, prompt_text.expand('school-detailed.txt'))
+        chat = prompt_text.expand('chat.txt')
+        self.assertIn(rules, chat)
+        self.assertIn('g2draw', chat)
+        self.assertNotIn('{N}', chat)
+
+    def test_rules_content(self):
+        rules = prompt_text.read('draw-rules.txt')
+        for word in ('ОДИН', 'после решения', 'dashed', 'bold', 'fill:true', 'view', '{}', 'ln', 'горизонтальная'):
+            self.assertIn(word, rules)
+        self.assertEqual(len(examples()), 2)
+
+    def test_patch_engine_injects_expanded_prompt_idempotently(self):
+        src = (ROOT / 'app-smali/smali_classes2/io/github/ewfefrs/g2snap/core/Prompt.smali').read_text(encoding='utf-8')
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        # call school_prompt() on the real smali without running the whole patcher
+        code = (ROOT / 'scripts/patch_engine.py').read_text(encoding='utf-8')
+        head = code[:code.index('def method(')]
+        ns = {'__file__': str(ROOT / 'scripts/patch_engine.py')}
+        exec(compile(head, 'patch_engine_head', 'exec'), ns)
+        once = ns['school_prompt'](src.replace('\r\n', '\n'))
+        self.assertEqual(ns['school_prompt'](once), once)
+        self.assertIn('g2draw', once)
+        self.assertIn('{N}', once)
+
+    def test_prompts_java_is_up_to_date(self):
+        self.assertEqual(GLASSES.joinpath('Prompts.java').read_text(encoding='utf-8'), prompt_text.prompts_java())
+
+    def test_examples_and_chat_in_java(self):
+        javac, java = jdk()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / 'src').mkdir()
+            drv = tmp / 'src' / 'PromptsDriver.java'
+            drv.write_text(DRIVER, encoding='utf-8')
+            data = tmp / 'ex.txt'
+            data.write_bytes('\n---\n'.join(examples()).encode('utf-8'))
+            r = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(tmp / 'out')] + [str(p) for p in SOURCES] + [str(drv)],
+                               capture_output=True, text=True, encoding='utf-8', errors='replace')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            r = subprocess.run([java, '-Dfile.encoding=UTF-8', '-cp', str(tmp / 'out'),
+                                'io.github.ewfefrs.g2snap.glasses.PromptsDriver', str(data), str(tmp / 'chat.txt')],
+                               capture_output=True, text=True, encoding='utf-8', errors='replace')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            out = r.stdout.replace('\r\n', '\n')
+            self.assertEqual(out, 'parsed 3d 5 0\nparsed 2d 1 1\n')
+            chat = (tmp / 'chat.txt').read_bytes().decode('utf-8')
+            self.assertEqual(chat, prompt_text.expand('chat.txt') + '\n\nВопрос: 2+2')
+            self.assertTrue(chat.endswith('Вопрос: 2+2'))
+
+
+if __name__ == '__main__':
+    unittest.main()
