@@ -24,7 +24,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class GlassesService {
     static final String TAG = "G2SnapFix";
     static final String PREFS = "g2snap", LAST_RAW = "glasses_last_raw";
-    private static final long DEBOUNCE_MS = 350;
+    /** Same event again within this window = one touch reported twice; CHAT keeps it short so fast repeats work. */
+    private static final long DEBOUNCE_MS = 350, CHAT_DEBOUNCE_MS = 120;
 
     /** Main-thread notifications for the phone UI. */
     public interface Watcher {
@@ -81,8 +82,7 @@ public final class GlassesService {
     private volatile int attemptsEnded;
     // ---- glasses-UI thread only
     private String pendingShow;
-    private int lastGesture = -1, lastPick = -1;
-    private long lastGestureAt, lastPickAt;
+    private final EventGuard guard = new EventGuard();
 
     private GlassesService(Context app) {
         this.app = app;
@@ -174,22 +174,22 @@ public final class GlassesService {
             notifyWatchers(kind != GlassesLink.FAIL_BLUETOOTH);
         }
 
+        /** One touch may arrive several times: drop an identical event (kind, type, index) within the window. */
+        private boolean fresh(int kind, int type, int index) {
+            long window = ui.screen() == GlassesUi.Screen.CHAT ? CHAT_DEBOUNCE_MS : DEBOUNCE_MS;
+            return guard.accept(kind, type, index, SystemClock.uptimeMillis(), window);
+        }
+
         @Override public void gesture(final int type) {
-            h.post(() -> {
-                long now = SystemClock.uptimeMillis();
-                if (type == lastGesture && now - lastGestureAt < DEBOUNCE_MS) return;   // one touch, several events
-                lastGesture = type; lastGestureAt = now;
-                ui.onGesture(type);
-            });
+            h.post(() -> { if (fresh(2, type, -1)) ui.onGesture(type); });
+        }
+
+        @Override public void sys(final int type) {
+            h.post(() -> { if (fresh(3, type, -1)) ui.onSys(type); });
         }
 
         @Override public void menuPick(final int index) {
-            h.post(() -> {
-                long now = SystemClock.uptimeMillis();
-                if (index == lastPick && now - lastPickAt < DEBOUNCE_MS) return;
-                lastPick = index; lastPickAt = now;
-                ui.onMenuPick(index);            // menu item or chat key: GlassesUi routes by screen
-            });
+            h.post(() -> { if (fresh(1, 0, index)) ui.onMenuPick(index); });
         }
 
         @Override public void ready() {
@@ -217,8 +217,6 @@ public final class GlassesService {
     private final class Out implements GlassesUi.Out {
         @Override public void menu(String[] items) { link.menu(items); }
         @Override public void text(String content) { link.text(content); }
-        @Override public void keyboard(String header, String[] labels) { link.keyboard(header, labels); }
-        @Override public void header(String content) { link.header(content); }
         @Override public void picture(byte[][] tiles) { link.show(tiles, null); }
         @Override public void askChat(String question) { Delivery.startChat(app, question); }
         @Override public void startVoice() {

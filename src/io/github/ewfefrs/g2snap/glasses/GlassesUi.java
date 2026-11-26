@@ -4,15 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Screen controller of the glasses UI: decides what the glasses show (menu, chat keyboard, "thinking",
+ * Screen controller of the glasses UI: decides what the glasses show (menu, chat input, "thinking",
  * picture, paged answer, messages) from gestures and answers. Pure Java, no Android types.
  *
  * Threading: single-threaded by contract. The caller serializes every call (gestures, answers, errors),
  * and {@link Out} is invoked synchronously on the caller's thread.
  *
- * Gestures: 0 tap, 1 swipe up, 2 swipe down, 3 double tap. List taps arrive through {@link #onMenuPick}
- * because the menu and the chat keyboard are native lists on the glasses (the firmware scrolls them);
- * on CHAT they are key presses, elsewhere menu picks.
+ * Gestures: text-page events via {@link #onGesture} (0 tap, 1 swipe up, 2 swipe down, 3 double tap),
+ * system events via {@link #onSys} (0 tap, 3 double tap, 9 long press), menu list taps via {@link #onMenuPick}.
+ * CHAT is a full-screen text page driven by {@link SliderInput} (EvenStudy blocks + slider): there the
+ * swipes come from the text page and tap / double tap / long press from the system events.
  */
 final class GlassesUi {
     enum Screen { MENU, CHAT, THINKING, PICTURE, ANSWER, VOICE, MESSAGE }
@@ -20,10 +21,6 @@ final class GlassesUi {
     interface Out {
         void menu(String[] items);
         void text(String content);
-        /** The chat keyboard page: a native list of keys under a header with the typed text (create or rebuild). */
-        void keyboard(String header, String[] labels);
-        /** Replaces only the keyboard header (the list keeps its focused row); no-op off the keyboard page. */
-        void header(String content);
         void picture(byte[][] tiles);
         void askChat(String question);
         void startVoice();
@@ -47,7 +44,7 @@ final class GlassesUi {
     private Screen screen = Screen.MENU;
     private boolean connected;
     private String[] menuItems = new String[0];
-    private ChatKeyboard.State keyboard = ChatKeyboard.initial();
+    private SliderInput.State chat = SliderInput.initial();
 
     private String lastAnswer;
     private List<String> pages = new ArrayList<>();
@@ -61,6 +58,9 @@ final class GlassesUi {
     Screen screen() { return screen; }
 
     String lastAnswer() { return lastAnswer; }
+
+    /** The chat input state (kept across menu visits; reset after a send). */
+    SliderInput.State chat() { return chat; }
 
     void onConnected() {
         connected = true;
@@ -76,8 +76,9 @@ final class GlassesUi {
     void onGesture(int type) {
         if (!connected) return;
         switch (screen) {
-            case CHAT:   // swipes scroll the native key list in the firmware; key taps come via onMenuPick
-                if (type == 3) showMenu();
+            case CHAT:   // text-page swipes move the blocks / the slider; taps come as system events (onSys)
+                if (type == 1) chatResult(chat.onSwipe(-1));
+                else if (type == 2) chatResult(chat.onSwipe(1));
                 break;
             case THINKING: case VOICE:
                 if (type == 3) showMenu();
@@ -94,16 +95,30 @@ final class GlassesUi {
         }
     }
 
-    /** A list tap: a key on CHAT, a menu item on MENU, ignored elsewhere. */
+    /**
+     * A system event: on CHAT 0 tap, 3 double tap, 9 long press drive the input; elsewhere a double tap
+     * acts as {@link #onGesture}(3) and the rest is ignored (a bare system event follows every image fragment).
+     */
+    void onSys(int type) {
+        if (!connected) return;
+        if (screen == Screen.CHAT) {
+            if (type == 0) chatResult(chat.onTap());
+            else if (type == 3) chatResult(chat.onDouble());
+            else if (type == 9) chatResult(chat.onLong());
+            return;
+        }
+        if (type == 3) onGesture(3);
+    }
+
+    /** A list tap: a menu item on MENU, ignored elsewhere. */
     void onMenuPick(int index) {
         if (!connected) return;
-        if (screen == Screen.CHAT) { chatKey(index); return; }
         if (screen != Screen.MENU || index < 0 || index >= menuItems.length) return;
         switch (menuItems[index]) {
             case CHAT:
-                keyboard = ChatKeyboard.typed(keyboard.text);   // typed text kept, main keys
+                chat = chat.reopened();   // typed text kept, «дальше» selected
                 screen = Screen.CHAT;
-                out.keyboard(keyboard.header(), keyboard.labels());
+                out.text(chat.render());
                 break;
             case VOICE:
                 screen = Screen.VOICE;
@@ -169,25 +184,17 @@ final class GlassesUi {
         out.menu(menuItems.clone());
     }
 
-    private void chatKey(int index) {
-        ChatKeyboard.Result r = keyboard.select(index);
-        keyboard = r.state;
+    private void chatResult(SliderInput.Result r) {
+        chat = r.state;
         switch (r.action) {
-            case CHANGED: case LIMIT: case EMPTY:
-                out.header(keyboard.header());
-                break;
-            case KEYSET_CHANGED:
-                out.keyboard(keyboard.header(), keyboard.labels());
-                break;
-            case SEND: {
-                String question = keyboard.question();
-                keyboard = ChatKeyboard.initial();
+            case CHANGED: out.text(chat.render()); break;
+            case SEND:
+                chat = SliderInput.initial();
                 screen = Screen.THINKING;
                 out.text(THINKING_TEXT);
-                out.askChat(question);
+                out.askChat(r.text);
                 break;
-            }
-            case BACK: showMenu(); break;
+            case MENU: showMenu(); break;
             default: break;
         }
     }

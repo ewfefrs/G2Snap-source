@@ -8,7 +8,7 @@ from test_glasses_proto import jdk
 
 ROOT = Path(__file__).resolve().parents[1]
 GLASSES = ROOT / 'src/io/github/ewfefrs/g2snap/glasses'
-SOURCES = [GLASSES / n for n in ('GlassesUi.java', 'ChatKeyboard.java', 'AnswerText.java', 'Drawing.java', 'DrawParser.java',
+SOURCES = [GLASSES / n for n in ('GlassesUi.java', 'SliderInput.java', 'EventGuard.java', 'AnswerText.java', 'Drawing.java', 'DrawParser.java',
                                  'DrawRaster.java', 'Font5x7.java', 'Bmp4.java')]
 PKG = 'io.github.ewfefrs.g2snap.glasses'
 
@@ -18,21 +18,17 @@ public class UiDriver {
     static final List<String> log = new ArrayList<>();
     static String[] lastMenu;
     static String lastText;
-    static String[] lastKeys;
-    static String lastHeader;
     static void check(String name, boolean ok) { System.out.println(name + " " + (ok ? "ok" : "FAIL")); }
     static final GlassesUi.Out OUT = new GlassesUi.Out() {
         public void menu(String[] items) { lastMenu = items; log.add("menu"); }
         public void text(String c) { lastText = c; log.add("text"); }
-        public void keyboard(String h, String[] k) { lastHeader = h; lastKeys = k; log.add("keyboard"); }
-        public void header(String c) { lastHeader = c; log.add("header"); }
         public void picture(byte[][] t) { log.add("picture:" + t.length); }
         public void askChat(String q) { log.add("ask:" + q); }
         public void startVoice() { log.add("voice"); }
         public void disconnect() { log.add("disconnect"); }
     };
     static int count(String s) { int n = 0; for (String l : log) if (l.equals(s) || l.startsWith(s + ":")) n++; return n; }
-    static GlassesUi fresh() { log.clear(); lastMenu = null; lastText = null; lastKeys = null; lastHeader = null; return new GlassesUi(OUT); }
+    static GlassesUi fresh() { log.clear(); lastMenu = null; lastText = null; return new GlassesUi(OUT); }
     static GlassesUi connected() { GlassesUi u = fresh(); u.onConnected(); return u; }
     static int idx(String label) {
         for (int i = 0; i < lastMenu.length; i++) if (lastMenu[i].equals(label)) return i;
@@ -53,23 +49,61 @@ public class UiDriver {
         return sb.toString();
     }
     static void toChat(GlassesUi u) { pick(u, CHAT); }
-    static int keyIdx(String label) {
-        for (int i = 0; i < lastKeys.length; i++) if (lastKeys[i].equals(label)) return i;
-        throw new AssertionError("no key " + label + " in " + Arrays.toString(lastKeys));
-    }
-    static void key(GlassesUi u, String label) { u.onMenuPick(keyIdx(label)); }
-    static void keys(GlassesUi u, String... labels) { for (String l : labels) key(u, l); }
-    static String line1() { return lastHeader.split("\n", -1)[0]; }
-    static String line2() { return lastHeader.split("\n", -1)[1]; }
-    static final String SEND = "Отправить", DEL = "Стереть", SPACE = "Пробел", TO_DIGITS = "К цифрам",
-        TO_ABC = "К алфавиту", BACK = "Назад", SIGNS_KEY = "Знаки", LETTERS_KEY = "Буквы",
+    static final String SEND = "Отправить", SPACE = "Пробел", MENU_ITEM = "Меню",
         EMPTY_HINT = "Пусто — наберите вопрос", LONG_HINT = "Слишком длинно";
-    static final String[] MAIN = {"0","1","2","3","4","5","6","7","8","9","+","\u2212","\u00d7","\u00f7","=",
-        SIGNS_KEY, LETTERS_KEY, DEL, SEND, BACK};
-    static final String[] SIGNS = {"(",")",".",",","^","\u221a","%","x","y","/",":","?",SPACE,TO_DIGITS};
-    static final String[] LETTERS = {"А—Ё","Ж—М","Н—У","Ф—Ъ","Ы—Я",SPACE,DEL,TO_DIGITS,SEND};
-    static final String[] GROUP2 = {"ж","з","и","й","к","л","м",TO_ABC};
     static String repeat(String s, int n) { StringBuilder b = new StringBuilder(); for (int i = 0; i < n; i++) b.append(s); return b.toString(); }
+
+    // ---- slider helpers: 'U' swipe up, 'D' swipe down, 'T' tap, 'X' double tap, 'L' long press
+    static int idxOf(String[] items, String item) { for (int i = 0; i < items.length; i++) if (items[i].equals(item)) return i; return -1; }
+    /** The fewest gestures that insert item from an OUTSIDE state (block moves + enter + slider moves + tap). */
+    static String plan(SliderInput.State s, String item) {
+        if (s.inside) throw new AssertionError("plan needs an outside state");
+        String best = null;
+        for (int b = 0; b < SliderInput.BLOCKS; b++) {
+            int k = idxOf(s.items(b), item);
+            if (k < 0) continue;
+            int n = s.items(b).length, B = SliderInput.BLOCKS;
+            int down = Math.floorMod(b - s.block, B), up = B - down;
+            String p = down <= up ? repeat("D", down) : repeat("U", up);
+            p += "T" + (k <= n - k ? repeat("D", k) : repeat("U", n - k)) + "T";
+            if (best == null || p.length() < best.length()) best = p;
+        }
+        if (best == null) throw new AssertionError("no block has " + item);
+        return best;
+    }
+    static SliderInput.Result last;
+    static SliderInput.State apply(SliderInput.State s, char g) {
+        last = g == 'U' ? s.onSwipe(-1) : g == 'D' ? s.onSwipe(1) : g == 'T' ? s.onTap() : g == 'X' ? s.onDouble() : s.onLong();
+        return last.state;
+    }
+    static SliderInput.State run(SliderInput.State s, String gs) { for (char g : gs.toCharArray()) s = apply(s, g); return s; }
+    static int gestures;
+    /** Types items into the model with the fewest gestures; counts them in {@link #gestures}. */
+    static SliderInput.State type(SliderInput.State s, String... items) {
+        for (String it : items) { String p = plan(s, it); gestures += p.length(); s = run(s, p); }
+        return s;
+    }
+    /** The same through GlassesUi: swipes as text-page events, taps as system events. */
+    static void ui(GlassesUi u, String gs) {
+        for (char g : gs.toCharArray()) {
+            if (g == 'U') u.onGesture(1); else if (g == 'D') u.onGesture(2); else if (g == 'T') u.onSys(0);
+            else if (g == 'X') u.onSys(3); else if (g == 'L') u.onSys(9);
+        }
+    }
+    static void uiType(GlassesUi u, String... items) { for (String it : items) ui(u, plan(u.chat(), it)); }
+    static String[] lines() { return lastText.split("\n", -1); }
+    static boolean fits(String screen) {
+        String[] ls = screen.split("\n", -1);
+        if (ls.length > 10) return false;
+        for (String l : ls) if (l.codePointCount(0, l.length()) > 38) return false;
+        return true;
+    }
+    static String blockLine(SliderInput.State s, int b) {
+        for (String l : s.render().split("\n", -1)) if (l.length() > 2 && l.substring(2).startsWith(SliderInput.LABELS[b])) return l;
+        return null;
+    }
+    static boolean nextIs(SliderInput.State s, String... items) { return Arrays.equals(s.items(SliderInput.NEXT), items); }
+    static SliderInput.State typed(String... items) { return type(SliderInput.initial(), items); }
 
     public static void main(String[] a) {
         // menu
@@ -97,123 +131,184 @@ public class UiDriver {
         pick(u, LAST);
         check("last answer shown", u.screen() == GlassesUi.Screen.ANSWER && lastText.startsWith("hello") && lastText.contains("1/1"));
 
-        // chat keyboard: native list + header (EvenStudy mechanic)
-        u = connected();
-        toChat(u);
-        check("chat opens keyboard", u.screen() == GlassesUi.Screen.CHAT && count("keyboard") == 1 && count("text") == 0);
-        check("main keys", Arrays.equals(lastKeys, MAIN) && lastKeys.length <= 20);
-        check("initial header", lastHeader.equals("Вопрос: \n"));
-        keys(u, "2", "+", "2");
-        check("digits update header only", count("keyboard") == 1 && count("header") == 3 && line1().equals("Вопрос: 2+2"));
-        u.onGesture(0); u.onGesture(1); u.onGesture(2);
-        check("swipes and taps as gestures ignored", u.screen() == GlassesUi.Screen.CHAT && count("header") == 3 && count("keyboard") == 1);
-        keys(u, "\u2212", "\u00d7", "\u00f7", "=");
-        check("real operator glyphs", line1().equals("Вопрос: 2+2\u2212\u00d7\u00f7="));
-        keys(u, DEL, DEL);
-        check("erase last two", line1().equals("Вопрос: 2+2\u2212\u00d7") && count("keyboard") == 1);
-        key(u, SIGNS_KEY);
-        check("signs keyset", count("keyboard") == 2 && Arrays.equals(lastKeys, SIGNS) && line1().equals("Вопрос: 2+2\u2212\u00d7"));
-        keys(u, "\u221a", "x", SPACE, SPACE, "?");
-        check("signs type, one space", line1().equals("Вопрос: 2+2\u2212\u00d7\u221ax ?") && count("keyboard") == 2);
-        key(u, TO_DIGITS);
-        check("back to digits", count("keyboard") == 3 && Arrays.equals(lastKeys, MAIN));
-        key(u, LETTERS_KEY);
-        check("letters keyset", count("keyboard") == 4 && Arrays.equals(lastKeys, LETTERS));
-        key(u, "Ж—М");
-        check("group keyset", count("keyboard") == 5 && Arrays.equals(lastKeys, GROUP2));
-        keys(u, "й", "к");
-        check("letters stay on group", count("keyboard") == 5 && Arrays.equals(lastKeys, GROUP2) && line1().endsWith("?йк"));
-        key(u, TO_ABC);
-        check("to alphabet", count("keyboard") == 6 && Arrays.equals(lastKeys, LETTERS));
-        key(u, "А—Ё");
-        check("first group", Arrays.equals(lastKeys, new String[]{"а","б","в","г","д","е","ё",TO_ABC}));
-        key(u, TO_ABC); key(u, "Ы—Я");
-        check("last group", Arrays.equals(lastKeys, new String[]{"ы","ь","э","ю","я",TO_ABC}));
-        key(u, TO_ABC); key(u, "Н—У");
-        check("third group", Arrays.equals(lastKeys, new String[]{"н","о","п","р","с","т","у",TO_ABC}));
-        key(u, TO_ABC); key(u, "Ф—Ъ");
-        check("fourth group", Arrays.equals(lastKeys, new String[]{"ф","х","ц","ч","ш","щ","ъ",TO_ABC}));
-        key(u, TO_ABC);
-        keys(u, DEL, SPACE);
-        check("letters erase + space", line1().equals("Вопрос: 2+2\u2212\u00d7\u221ax ?й "));
-        key(u, TO_DIGITS);
-        u.onGesture(3);
-        check("chat double -> menu", u.screen() == GlassesUi.Screen.MENU && count("menu") == 2);
-        u.onMenuPick(0);   // a list tap on MENU is a menu pick again
-        check("reopen chat keeps text, main keys", u.screen() == GlassesUi.Screen.CHAT && Arrays.equals(lastKeys, MAIN)
-            && line1().equals("Вопрос: 2+2\u2212\u00d7\u221ax ?й "));
-        key(u, BACK);
-        check("Назад -> menu", u.screen() == GlassesUi.Screen.MENU);
-        toChat(u);
-        key(u, LETTERS_KEY);
-        key(u, SEND);
-        check("send from letters", u.screen() == GlassesUi.Screen.THINKING && log.contains("ask:2+2\u2212\u00d7\u221ax ?й"));
-        u.onMenuPick(0); u.onMenuPick(18);
-        check("taps while thinking ignored", count("ask") == 1 && u.screen() == GlassesUi.Screen.THINKING);
-        u.onGesture(3);
-        toChat(u);
-        check("text cleared after send", lastHeader.equals("Вопрос: \n") && Arrays.equals(lastKeys, MAIN));
+        // ---- SliderInput model: screen
+        SliderInput.State s = SliderInput.initial();
+        String[] screen0 = s.render().split("\n", -1);
+        check("initial screen", Arrays.equals(screen0, new String[]{
+            "Вопрос · Claude", "_", "тап — войти · 2×тап — меню",
+            "> дальше: 1 2 3 x ( √",
+            "  цифры: 0 1 2 3 4 5 6 7 8 9 , .",
+            "  знаки: + − × ÷ = ( ) ^ √ % / :",
+            "  x, ст.: x y ² ³ ^ √ π",
+            "  буквы: а б в г д е ё ж з и й к л м …",
+            "  действ.: Отправить Пробел Меню"}));
+        check("initial fits", fits(s.render()) && screen0.length == 9);
+        s = apply(s, 'T');
+        check("tap enters block, slider 0", s.inside && s.block == 0 && s.slider == 0 && last.action == SliderInput.Action.CHANGED
+            && blockLine(s, 0).equals("  дальше:[1]2 3 x ( √") && s.render().split("\n")[2].equals("тап — вставить · 2×тап — выйти"));
+        s = apply(s, 'D');
+        check("slider +1", blockLine(s, 0).equals("  дальше: 1[2]3 x ( √"));
+        s = run(s, "UU");
+        check("slider wraps back", s.slider == 5 && blockLine(s, 0).equals("  дальше: 1 2 3 x ([√]"));
+        s = apply(s, 'D');
+        check("slider wraps forward", s.slider == 0);
+        s = apply(s, 'X');
+        check("double inside leaves block", !s.inside && s.block == 0 && s.text.isEmpty() && last.action == SliderInput.Action.CHANGED);
+        s = apply(s, 'U');
+        check("outside up wraps to last block", s.block == 5 && blockLine(s, 5).startsWith("> действ.:"));
+        s = apply(s, 'D');
+        check("outside down wraps to first", s.block == 0);
+        s = run(s, "DD");
+        check("outside down moves blocks", s.block == 2 && blockLine(s, 2).startsWith("> знаки:") && blockLine(s, 0).startsWith("  дальше:"));
+        s = run(s, "TDT");
+        check("insert returns outside on дальше", s.text.equals("−") && !s.inside && s.block == 0 && s.slider == 0);
 
-        // send: digits then Отправить
+        // 2+2 with the fewest gestures
+        gestures = 0;
+        s = typed("2", "+", "2");
+        check("2+2 typed", s.text.equals("2+2") && s.tokenCount() == 3);
+        check("2+2 in <= 8 gestures", gestures <= 8);
+        System.out.println("info:2+2_gestures=" + gestures + " ok");
+        SliderInput.Result send = s.onLong();
+        check("long press sends", send.action == SliderInput.Action.SEND && send.text.equals("2+2"));
+
+        // context «дальше»
+        check("next: empty", nextIs(SliderInput.initial(), "1", "2", "3", "x", "(", "√"));
+        check("next: after digit", nextIs(typed("7"), "+", "−", "×", "÷", "=", ")", "0", SEND));
+        check("next: after operator", nextIs(typed("7", "×"), "1", "2", "3", "x", "(", "√"));
+        check("next: after (", nextIs(typed("("), "1", "2", "3", "x", "(", "√"));
+        check("next: after )", nextIs(typed("(", "1", ")"), "+", "−", "×", "÷", "=", ")", "^", SEND));
+        check("next: after x", nextIs(typed("x"), "+", "−", "×", "÷", "=", ")", "^", SEND));
+        check("next: after comma", nextIs(typed("1", ","), "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"));
+        check("next: after letter", nextIs(typed("к"), SPACE, "?", SEND));
+        check("next: after ?", nextIs(typed("к", "?"), SPACE, SEND));
+        check("next: after space", nextIs(typed("к", SPACE), "1", "2", "3", "x", "(", "√"));
+        check("next: after latin", nextIs(typed("q"), SPACE, "?", SEND));
+
+        // erase by token
+        s = typed("1", "2", "+");
+        s = apply(s, 'X');
+        check("double outside erases last token", s.text.equals("12") && s.tokenCount() == 2 && !s.inside && s.block == 0);
+        s = run(s, "XX");
+        check("erase down to empty", s.text.isEmpty() && s.tokenCount() == 0);
+        s = apply(s, 'X');
+        check("double on empty -> menu", last.action == SliderInput.Action.MENU);
+        SliderInput.State multi = new SliderInput.State("2sin😀", new int[]{1, 3, 2}, 0, false, 0, null);
+        multi = apply(multi, 'X');
+        check("erase a multi-char token (surrogate pair)", multi.text.equals("2sin") && multi.tokenCount() == 2);
+        multi = apply(multi, 'X');
+        check("erase a 3-char token", multi.text.equals("2") && multi.tokenCount() == 1 && nextIs(multi, "+", "−", "×", "÷", "=", ")", "0", SEND));
+
+        // actions
+        s = run(SliderInput.initial(), "UT");     // действ.: [Отправить]
+        s = apply(s, 'T');
+        check("Отправить on empty: hint, no send", last.action == SliderInput.Action.CHANGED && EMPTY_HINT.equals(s.hint)
+            && s.render().split("\n")[2].equals(EMPTY_HINT) && !s.inside && s.block == 0);
+        s = apply(s, 'D');
+        check("hint cleared by next gesture", s.hint == null);
+        s = SliderInput.initial().onLong().state;
+        check("long press on empty: hint", EMPTY_HINT.equals(s.hint));
+        s = run(SliderInput.initial(), "UTDT");    // Пробел on empty
+        check("space on empty ignored", s.text.isEmpty() && !s.inside);
+        s = type(typed("д", "а"), SPACE, SPACE);
+        check("space after letter, never two", s.text.equals("да ") && s.tokenCount() == 3);
+        s = type(typed("5"), SEND);
+        check("Отправить item in дальше sends", last.action == SliderInput.Action.SEND && last.text.equals("5"));
+        s = typed(SPACE, "5", SPACE);
+        check("send is trimmed", s.onLong().text.equals("5"));
+        s = run(typed("5"), "UTDDT");          // Меню
+        check("Меню -> menu, text kept", last.action == SliderInput.Action.MENU && s.text.equals("5") && !s.inside);
+        check("Меню is not inserted", s.tokenCount() == 1);
+
+        // limit and render bounds
+        s = SliderInput.initial();
+        for (int i = 0; i < 200; i++) s = run(s, "DTT");   // цифры: [0]
+        check("200 code points accepted", s.text.equals(repeat("0", 200)) && s.hint == null);
+        s = run(s, "DTT");
+        check("201st refused with hint", s.text.length() == 200 && LONG_HINT.equals(s.hint) && s.render().split("\n")[2].equals(LONG_HINT));
+        String[] ls = s.render().split("\n", -1);
+        check("long text tail with ellipsis", ls[1].equals("…" + repeat("0", 36) + "_") && fits(s.render()));
+        s = run(SliderInput.initial(), "DDDDT");          // буквы, inside
+        for (int i = 0; i < 40; i++) s = apply(s, 'D');
+        String bl = blockLine(s, 4);
+        check("letters slider window", bl.contains("[" + SliderInput.LETTERS[40] + "]") && bl.startsWith("  буквы: …") && bl.endsWith(" …")
+            && bl.codePointCount(0, bl.length()) <= 38);
+        System.out.println("info:letters40=" + bl.replace(' ', '·') + " ok");
+        check("letters slider wraps", run(SliderInput.initial(), "DDDDTU").slider == SliderInput.LETTERS.length - 1);
+        java.util.Random rnd = new java.util.Random(7);
+        s = SliderInput.initial();
+        boolean allFit = true;
+        for (int i = 0; i < 5000; i++) {
+            char g = "UDDTTX".charAt(rnd.nextInt(6));
+            SliderInput.Result r = g == 'U' ? s.onSwipe(-1) : g == 'D' ? s.onSwipe(1) : g == 'T' ? s.onTap() : s.onDouble();
+            if (r.action == SliderInput.Action.CHANGED) s = r.state;
+            if (!fits(s.render())) { allFit = false; System.out.println("info:overflow=" + s.render().replace("\n", " | ") + " ok"); break; }
+        }
+        check("random walk: every screen <= 10 lines x 38", allFit);
+        check("swipe dir 0 ignored", SliderInput.initial().onSwipe(0).action == SliderInput.Action.NONE);
+
+        // ---- GlassesUi routing on CHAT
         u = connected();
         toChat(u);
-        keys(u, "1", SEND);
+        check("chat opens text page", u.screen() == GlassesUi.Screen.CHAT && count("text") == 1 && lastText.equals(SliderInput.initial().render()));
+        u.onGesture(0); u.onGesture(3);
+        check("text-page tap/double ignored on chat", count("text") == 1 && u.screen() == GlassesUi.Screen.CHAT);
+        u.onGesture(2);
+        check("text swipe down -> next block", count("text") == 2 && lines()[4].startsWith("> цифры:"));
+        u.onGesture(1);
+        check("text swipe up -> previous block", lines()[3].startsWith("> дальше:"));
+        u.onSys(0);
+        check("sys tap enters block", u.chat().inside && lines()[3].equals("  дальше:[1]2 3 x ( √"));
+        u.onSys(3);
+        check("sys double leaves block", !u.chat().inside && u.screen() == GlassesUi.Screen.CHAT);
+        u.onMenuPick(0);
+        check("list taps ignored on chat", u.screen() == GlassesUi.Screen.CHAT);
+        uiType(u, "2", "+", "2");
+        check("ui types 2+2", lines()[1].equals("2+2_"));
+        ui(u, "X");
+        check("ui erase token", lines()[1].equals("2+_"));
+        ui(u, "UTDDT");   // Меню
+        check("Меню -> glasses menu", u.screen() == GlassesUi.Screen.MENU);
+        u.onMenuPick(0);
+        check("reopen keeps text, outside on дальше", u.screen() == GlassesUi.Screen.CHAT && lines()[1].equals("2+_") && lines()[3].startsWith("> дальше:"));
+        uiType(u, "2");
+        u.onSys(9);
+        check("long press sends -> thinking", u.screen() == GlassesUi.Screen.THINKING && log.contains("ask:2+2") && lastText.equals(THINK));
+        u.onSys(9); u.onSys(0); u.onGesture(2);
+        check("thinking ignores input", count("ask") == 1 && u.screen() == GlassesUi.Screen.THINKING);
+        u.onSys(3);
+        check("sys double on thinking -> menu", u.screen() == GlassesUi.Screen.MENU);
+        toChat(u);
+        check("text cleared after send", lines()[1].equals("_"));
+        u.onSys(3);
+        check("double on empty chat -> menu", u.screen() == GlassesUi.Screen.MENU);
+        toChat(u);
+        ui(u, "UTT");     // Отправить on empty
+        check("empty send hint on glasses", u.screen() == GlassesUi.Screen.CHAT && count("ask") == 1 && lines()[2].equals(EMPTY_HINT));
+        uiType(u, "1");
+        ui(u, "TUT");     // дальше after digit: «Отправить» is the last item
+        check("Отправить from дальше sends", log.contains("ask:1") && u.screen() == GlassesUi.Screen.THINKING);
+
+        // send -> thinking -> late answer
+        u = connected();
+        toChat(u); uiType(u, "1"); u.onSys(9);
         check("send -> thinking", u.screen() == GlassesUi.Screen.THINKING && lastText.equals(THINK) && count("ask") == 1 && log.contains("ask:1"));
-        u.onGesture(0); u.onGesture(0); u.onGesture(1); u.onGesture(2);
-        check("double send does not ask twice", count("ask") == 1 && u.screen() == GlassesUi.Screen.THINKING);
         u.onGesture(3);
         check("thinking double -> menu", u.screen() == GlassesUi.Screen.MENU);
         u.onAnswer("late answer");
         check("answer after leaving thinking is shown and stored", u.screen() == GlassesUi.Screen.ANSWER && u.lastAnswer().equals("late answer"));
 
-        // empty send: hint in header, nothing asked; next key clears the hint
-        u = connected();
-        toChat(u);
-        key(u, SEND);
-        check("empty send hint", u.screen() == GlassesUi.Screen.CHAT && count("ask") == 0 && lastHeader.equals("Вопрос: \n" + EMPTY_HINT));
-        key(u, SIGNS_KEY); key(u, SPACE);
-        check("space on empty text ignored", line1().equals("Вопрос: ") && line2().isEmpty());
-        key(u, TO_DIGITS); key(u, DEL);
-        check("erase on empty safe", line1().equals("Вопрос: "));
-        key(u, "7");
-        check("hint cleared by next key", lastHeader.equals("Вопрос: 7\n"));
-
-        // long question: header tail, 200 limit
-        u = connected();
-        toChat(u);
-        for (int i = 0; i < 75; i++) key(u, "5");
-        check("header tail 70 with ellipsis", line1().equals("Вопрос: …" + repeat("5", 70)));
-        for (int i = 0; i < 125; i++) key(u, "6");
-        check("200 chars accepted", line2().isEmpty() && line1().equals("Вопрос: …" + repeat("6", 70)));
-        key(u, "7");
-        check("201st refused with hint", line2().equals(LONG_HINT) && line1().endsWith("6"));
-        key(u, SIGNS_KEY); key(u, SPACE);
-        check("space at limit refused", line2().equals(LONG_HINT) && line1().endsWith("6"));
-        key(u, TO_DIGITS); key(u, SEND);
-        check("long send is all 200", log.contains("ask:" + repeat("5", 75) + repeat("6", 125)));
-
-        // pure model
-        ChatKeyboard.State s = ChatKeyboard.initial();
-        check("model initial", s.text.isEmpty() && s.level == ChatKeyboard.Level.MAIN && Arrays.equals(s.labels(), MAIN));
-        check("model bad index ignored", s.select(-1).action == ChatKeyboard.Action.IGNORED && s.select(20).action == ChatKeyboard.Action.IGNORED);
-        check("model digit changed", s.select(3).action == ChatKeyboard.Action.CHANGED && s.select(3).state.text.equals("3"));
-        check("model keyset", s.select(15).action == ChatKeyboard.Action.KEYSET_CHANGED && s.select(15).state.level == ChatKeyboard.Level.SIGNS);
-        check("model back", s.select(19).action == ChatKeyboard.Action.BACK);
-        check("model empty", s.select(18).action == ChatKeyboard.Action.EMPTY);
-        ChatKeyboard.State emoji = ChatKeyboard.typed("a\uD83D\uDE00");
-        check("model erase whole code point", emoji.select(17).state.text.equals("a"));
-        check("model send", ChatKeyboard.typed(" 2+2 ").select(18).action == ChatKeyboard.Action.SEND
-            && ChatKeyboard.typed(" 2+2 ").select(18).state.question().equals("2+2"));
-        ChatKeyboard.State letters = s.select(16).state;
-        ChatKeyboard.State group = letters.select(0).state;
-        check("model group", group.level == ChatKeyboard.Level.GROUP && group.group == 0 && group.labels().length == 8);
-        check("model letter stays", group.select(6).state.text.equals("ё") && group.select(6).state.level == ChatKeyboard.Level.GROUP
-            && group.select(6).action == ChatKeyboard.Action.CHANGED);
-        check("model limit counts code points", ChatKeyboard.typed(repeat("\uD83D\uDE00", 200)).select(1).action == ChatKeyboard.Action.LIMIT);
+        // event guard (GlassesService drops identical events within the window)
+        EventGuard g = new EventGuard();
+        check("guard: first accepted", g.accept(3, 0, -1, 1000, 120));
+        check("guard: same within window dropped", !g.accept(3, 0, -1, 1100, 120));
+        check("guard: same after window accepted", g.accept(3, 0, -1, 1121, 120));
+        check("guard: other type/kind accepted", g.accept(3, 3, -1, 1122, 120) && g.accept(2, 3, -1, 1123, 120));
+        check("guard: other index accepted", g.accept(1, 0, 1, 1124, 350) && g.accept(1, 0, 2, 1125, 350) && !g.accept(1, 0, 2, 1400, 350));
 
         // thinking -> answer
         u = connected();
-        toChat(u); keys(u, "1", SEND);
+        toChat(u); uiType(u, "1"); u.onSys(9);
         u.onAnswer("short");
         check("thinking -> answer", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("1/1"));
 
@@ -257,6 +352,8 @@ public class UiDriver {
         check("drawing -> picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 1 && log.contains("picture:4"));
         u.onGesture(1); u.onGesture(2);
         check("picture ignores swipes", u.screen() == GlassesUi.Screen.PICTURE);
+        u.onSys(0); u.onSys(9);
+        check("bare sys event (image fragment) is not a tap", u.screen() == GlassesUi.Screen.PICTURE);
         u.onGesture(0);
         check("picture tap -> answer page 1", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("1/1")
             && lastText.contains("Готово") && !lastText.contains("g2draw"));
@@ -264,8 +361,8 @@ public class UiDriver {
         check("menu has drawing", Arrays.equals(lastMenu, new String[]{CHAT, VOICE, LAST, DRAWING, DISC}));
         pick(u, DRAWING);
         check("drawing pick shows picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 2);
-        u.onGesture(3);
-        check("picture double -> menu", u.screen() == GlassesUi.Screen.MENU);
+        u.onSys(3);
+        check("picture sys double -> menu", u.screen() == GlassesUi.Screen.MENU);
         u.onAnswer("plain");
         u.onGesture(3);
         check("no drawing in later answer: menu drops it", Arrays.equals(lastMenu, new String[]{CHAT, VOICE, LAST, DISC}));
@@ -293,7 +390,7 @@ public class UiDriver {
         u.onGesture(3);
         check("message double -> menu", u.screen() == GlassesUi.Screen.MENU);
         u = connected();
-        toChat(u); keys(u, "1", SEND);
+        toChat(u); uiType(u, "1"); u.onSys(9);
         u.onError("fail");
         check("error during thinking", u.screen() == GlassesUi.Screen.MESSAGE);
 
@@ -312,7 +409,7 @@ public class UiDriver {
         u.onDisconnected();
         n = log.size();
         u.onAnswer("after drop");
-        u.onError("err"); u.onGesture(0); u.onMenuPick(0);
+        u.onError("err"); u.onGesture(0); u.onSys(0); u.onSys(9); u.onMenuPick(0);
         check("disconnected answer only stored", log.size() == n && u.lastAnswer().equals("after drop"));
         check("disconnected screen is menu", u.screen() == GlassesUi.Screen.MENU);
         u.onConnected();

@@ -401,8 +401,7 @@ class GlassesProtoTest(JavaCase):
                               r'[^}]*void menuPick\(int index\);[^}]*void ready\(\);[^}]*void lost\(\);')
         for sig in ('public GlassesLink(Context ctx, Listener l)', 'public void connect()', 'public void disconnect()',
                     'public boolean connected()', 'public void menu(String[] items)', 'public void text(String content)',
-                    'public void show(byte[][] tiles, Runnable done)', 'public void keyboard(String header, String[] labels)',
-                    'public void header(String content)'):
+                    'public void show(byte[][] tiles, Runnable done)', 'default void sys(int type)'):
             self.assertIn(sig, src)
         # disconnect() must release both temples, not just stop the heartbeat.
         body = re.search(r'(?s)public void disconnect\(\)\s*\{.*?\n    \}', src)[0]
@@ -416,19 +415,24 @@ class GlassesProtoTest(JavaCase):
     def method(self, src, header):
         return re.search(r'(?s)' + re.escape(header) + r'.*?\n    \}', src)[0]
 
-    def test_keyboard_link_rules(self):
+    def test_event_routing_and_logging(self):
         src = self.link_source()
-        kbd = self.method(src, 'public void keyboard(String header, String[] labels)')
-        self.assertIn('Proto.listWithHeader(m, head, keys, true)', kbd)    # first page: CREATE
-        self.assertIn('Proto.listWithHeader(m, head, keys, false)', kbd)   # else: REBUILD
-        self.assertIn('++request', kbd)
-        hdr = self.method(src, 'public void header(String content)')
-        self.assertIn('Proto.headerUpdate(', hdr)
-        self.assertIn('mode != MODE_KEYBOARD', hdr)                        # no-op off the keyboard page
-        self.assertNotIn('++request', hdr)                                 # must not cancel a queued keyboard()
+        self.assertNotIn('public void keyboard(', src)                     # the native-list chat keyboard is gone
+        self.assertNotIn('keyboardWanted', src)
         rx = self.method(src, 'private void received(Arm a, byte[] v)')
         self.assertIn('Proto.hubEvent(pb)', rx)
-        self.assertIn('"hud".equals(', rx)                                 # keyboard taps only from container 1 "hud"
+        # every hub event is logged at INFO before any filtering
+        self.assertRegex(rx, r'Log\.i\(TAG, "event kind=" \+ ev\.kind \+ " type=" \+ ev\.type \+ " index=" \+ ev\.index\s*'
+                             r'\+ " container=" \+ ev\.container \+ " name=" \+ ev\.name\)')
+        self.assertLess(rx.index('Log.i(TAG, "event kind='), rx.index('ui.menuPick('))
+        self.assertIn('if (ev.kind == 1 && ev.type == 0) ui.menuPick(ev.index);', rx)
+        self.assertIn('else if (ev.kind == 2) ui.gesture(ev.type);', rx)
+        self.assertIn('else if (ev.kind == 3) ui.sys(ev.type);', rx)        # every sys type (0 tap, 3 double, 9 long)
+
+    def test_hub_event_long_press_type_survives(self):
+        # sys { type 9 } (long press) must keep its type: nothing caps it at 3
+        self.assertEqual(self.hub_event('08 02 6A 04 1A 02 08 09'), '3,9,-1,0,')
+        self.assertEqual(self.event('08 02 6A 04 1A 02 08 09'), '3,9,-1')
 
     def test_once_fires_exactly_once_under_races(self):
         # 200 rounds x 8 threads: never 0 or 2 winners; unarmed/disarmed never fire; re-arm works once.
