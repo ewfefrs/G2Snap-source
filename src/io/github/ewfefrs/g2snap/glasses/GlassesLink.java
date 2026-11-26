@@ -35,9 +35,17 @@ import java.util.concurrent.TimeUnit;
  * only as one EvenHub page that is rebuilt between a native list, a full-lens text and a
  * 2 x 2 grid of 4-bit BMP tiles. All link work runs on one thread, so writes never overlap.
  * {@link #disconnect()} releases both temples' GATT so the Even app can take them back.
+ * <p>Meant to be a process singleton: each instance owns a HandlerThread and the temples
+ * accept one link at a time. {@link #close()} ends an instance for good.
  */
 @SuppressLint("MissingPermission")
 public final class GlassesLink {
+    /**
+     * Link callbacks. Threads: {@link #status}, {@link #ready} and {@link #lost} may come from
+     * the link thread or a Bluetooth binder thread; {@link #gesture} and {@link #menuPick} come
+     * from a binder thread and may repeat for one touch (debounce ~400 ms). Never the UI thread:
+     * post to it before touching views, and do not block.
+     */
     public interface Listener {
         void status(String s);
         /** 0 tap, 1 swipe up, 2 swipe down, 3 double tap (as in the Even Hub SDK). */
@@ -72,6 +80,8 @@ public final class GlassesLink {
     private final Handler h;
     final Arm R = new Arm("R"), L = new Arm("L");
     private volatile boolean pageReady, wantHeartbeat;
+    /** Armed while the link is live; the first drop wins, so lost() fires once per link. */
+    final Once live = new Once();
     private volatile int request;              // newer page requests cancel older ones
     private int magic = 20, session = 1;
     private final Object ackLock = new Object();
@@ -88,7 +98,8 @@ public final class GlassesLink {
 
     private void doConnect() {
         if (connected()) { ui.status("Очки уже подключены"); return; }
-        wantHeartbeat = false; pageReady = false;
+        live.disarm(); wantHeartbeat = false; pageReady = false;
+        h.removeCallbacks(heartbeat);
         close(R); close(L);
         BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
@@ -118,6 +129,8 @@ public final class GlassesLink {
             }
         }
         wantHeartbeat = true;
+        live.arm();
+        h.removeCallbacks(heartbeat);                        // never two heartbeat chains
         h.postDelayed(heartbeat, 1200);
         ui.status("Очки подключены");
         ui.ready();
@@ -200,12 +213,15 @@ public final class GlassesLink {
 
     /** A temple dropped while the link was in use: report once, release both temples. */
     private void dropped(Arm a) {
-        if (!(pageReady || wantHeartbeat)) return;           // connecting, or our own disconnect()
+        if (!live.fire()) return;                            // connecting, our own disconnect(), or the other temple won
         wantHeartbeat = false; pageReady = false;
         ++request;                                           // cancel queued pages
         ui.status("Связь с " + (a == R ? "правой" : "левой") + " дужкой потеряна. Нажмите «Подключить».");
         ui.lost();
-        h.post(() -> { if (!wantHeartbeat) { release(R); release(L); } });
+        h.post(() -> {
+            h.removeCallbacks(heartbeat);
+            if (!live.armed()) { release(R); release(L); }   // unless a reconnect already won
+        });
     }
 
     private static boolean await(CountDownLatch l, long ms) {
@@ -438,16 +454,27 @@ public final class GlassesLink {
 
     /** Closes the page and releases both temples' GATT clients, so the Even app can reconnect. */
     public void disconnect() {
+        live.disarm();                                       // a drop from here on is ours
         ++request;                                           // drop queued pages
         h.post(() -> {
             boolean wasUp = R.up || L.up || R.gatt != null || L.gatt != null;
-            wantHeartbeat = false;                           // from here a drop is ours, not "lost"
+            live.disarm();                                   // from here a drop is ours, not "lost"
+            wantHeartbeat = false;
             h.removeCallbacks(heartbeat);
             if (pageReady && R.up) send(R, 0xE0, 0x20, Proto.shutdown(nextMagic()));
             pageReady = false;
             release(R); release(L);
             if (wasUp) ui.status("Очки отключены. Можно снова открыть приложение Even.");
         });
+    }
+
+    /**
+     * Ends this instance: {@link #disconnect()}, then stops the link thread once that is done.
+     * Calls made afterwards are ignored. Use it only when the process-wide link is torn down.
+     */
+    public void close() {
+        disconnect();
+        h.post(thread::quitSafely);
     }
 
     /** Reassembles AA-framed notifications (one message may span several packets). */

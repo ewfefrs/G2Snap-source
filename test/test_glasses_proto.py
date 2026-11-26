@@ -12,6 +12,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 NEW = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/Proto.java'
+ONCE = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/Once.java'
 LINK = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/GlassesLink.java'
 ORIGINAL = Path('D:/EvenStudy-Pause-2026-10-18/figures-android/src/io/github/ewfefrs/g2fig/Proto.java')
 
@@ -57,6 +58,29 @@ public class ProtoProbe {
             b.appendCodePoint(0x1F600).append("tail");      // the emoji straddles char 1000
             System.out.println(Proto.clip(b.toString(), Proto.MAX_TEXT).length() + " " + Proto.clip("short", Proto.MAX_TEXT)
                     + " [" + Proto.clip(null, Proto.MAX_TEXT) + "] " + Proto.MAX_TEXT);
+        } else if (a[0].equals("once")) {      // many binder threads race on one drop
+            Once once = new Once();
+            int extra = 0;
+            for (int round = 0; round < 200; round++) {
+                once.arm();
+                java.util.concurrent.atomic.AtomicInteger wins = new java.util.concurrent.atomic.AtomicInteger();
+                java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+                Thread[] ts = new Thread[8];
+                for (int i = 0; i < ts.length; i++) {
+                    ts[i] = new Thread(() -> { try { go.await(); } catch (InterruptedException e) { return; } if (once.fire()) wins.incrementAndGet(); });
+                    ts[i].start();
+                }
+                go.countDown();
+                for (Thread t : ts) try { t.join(); } catch (InterruptedException e) { throw new AssertionError(e); }
+                if (wins.get() != 1) extra++;
+            }
+            Once d = new Once();
+            boolean unarmed = d.fire();
+            d.arm(); d.disarm();
+            boolean afterDisarm = d.fire();
+            d.arm();
+            boolean rearmed = d.fire(), second = d.fire();
+            System.out.println(extra + " " + unarmed + " " + afterDisarm + " " + rearmed + " " + second);
         } else if (a[0].equals("event")) {
             int[] e = Proto.parseEvent(Proto.hex(a[1]));
             System.out.println(e == null ? "null" : e[0] + "," + e[1] + "," + e[2]);
@@ -99,31 +123,34 @@ def one(fs, num):
     return found[0]
 
 
-class GlassesProtoTest(unittest.TestCase):
+def jdk():
+    bundled = Path('C:/Program Files/Android/Android Studio/jbr/bin')
+    javac = str(bundled / 'javac.exe') if (bundled / 'javac.exe').exists() else shutil.which('javac')
+    java = str(bundled / 'java.exe') if (bundled / 'java.exe').exists() else shutil.which('java')
+    if not javac or not java:
+        raise unittest.SkipTest('JDK required for glasses protocol tests')
+    return javac, java
+
+
+class JavaCase(unittest.TestCase):
+    """Compiles generated sources {package: {file: text}} plus real ones into a temp dir."""
+    generated = {}
+    real = []
+
     @classmethod
     def setUpClass(cls):
-        bundled = Path('C:/Program Files/Android/Android Studio/jbr/bin')
-        cls.javac = str(bundled / 'javac.exe') if (bundled / 'javac.exe').exists() else shutil.which('javac')
-        cls.java = str(bundled / 'java.exe') if (bundled / 'java.exe').exists() else shutil.which('java')
-        if not cls.javac or not cls.java:
-            raise unittest.SkipTest('JDK required for glasses protocol tests')
-        if not ORIGINAL.exists():
-            raise unittest.SkipTest('original «Сечения» Proto.java not available')
+        cls.javac, cls.java = jdk()
         cls.temp = tempfile.TemporaryDirectory(prefix='g2snap-glasses-proto-')
         cls.addClassCleanup(cls.temp.cleanup)
-        root = Path(cls.temp.name)
-        cls.root = root
-        sources = []
-        for pkg, extra in (('io.github.ewfefrs.g2fig', ''), ('io.github.ewfefrs.g2snap.glasses', PROBE)):
-            d = root / 'src' / pkg.replace('.', '/')
-            d.mkdir(parents=True)
-            (d / 'ProtoDriver.java').write_text(DRIVER % pkg, encoding='utf-8')
-            sources.append(str(d / 'ProtoDriver.java'))
-            if extra:
-                (d / 'ProtoProbe.java').write_text(extra, encoding='utf-8')
-                sources.append(str(d / 'ProtoProbe.java'))
-        sources += [str(ORIGINAL), str(NEW)]
-        result = subprocess.run([cls.javac, '--release', '11', '-encoding', 'UTF-8', '-d', str(root / 'bin'), *sources],
+        cls.root = Path(cls.temp.name)
+        sources = [str(p) for p in cls.real]
+        for pkg, files in cls.generated.items():
+            d = cls.root / 'src' / pkg.replace('.', '/')
+            d.mkdir(parents=True, exist_ok=True)
+            for name, text in files.items():
+                (d / name).write_text(text, encoding='utf-8')
+                sources.append(str(d / name))
+        result = subprocess.run([cls.javac, '--release', '11', '-encoding', 'UTF-8', '-d', str(cls.root / 'bin'), *sources],
                                 capture_output=True, text=True, encoding='utf-8', errors='replace')
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
@@ -138,22 +165,44 @@ class GlassesProtoTest(unittest.TestCase):
         lines = self.run_java(pkg + '.ProtoDriver').split()
         return dict(zip(lines[0::2], lines[1::2]))
 
+
+PORT = 'io.github.ewfefrs.g2snap.glasses'
+ORIG = 'io.github.ewfefrs.g2fig'
+
+
+class OriginalParityTest(JavaCase):
+    """Byte-exact against «Сечения»; skipped (alone) when the original checkout is absent."""
+    generated = {ORIG: {'ProtoDriver.java': DRIVER % ORIG}, PORT: {'ProtoDriver.java': DRIVER % PORT}}
+    real = [ORIGINAL, NEW]
+
+    @classmethod
+    def setUpClass(cls):
+        if not ORIGINAL.exists():
+            raise unittest.SkipTest('original «Сечения» Proto.java not available')
+        super().setUpClass()
+
     # ------------------------------------------------------------- byte-exact port
     def test_port_matches_original_byte_for_byte(self):
-        original = self.driver('io.github.ewfefrs.g2fig')
-        port = self.driver('io.github.ewfefrs.g2snap.glasses')
+        original = self.driver(ORIG)
+        port = self.driver(PORT)
         self.assertGreater(len(original), 20)
         self.assertEqual(sorted(original), sorted(port))
         for key in original:
             self.assertEqual(original[key], port[key], key)
 
     def test_named_builders_match_original(self):
-        original = self.driver('io.github.ewfefrs.g2fig')
-        port = self.driver('io.github.ewfefrs.g2snap.glasses')
+        original = self.driver(ORIG)
+        port = self.driver(PORT)
         for key in ('createList', 'rebuildImages', 'image'):
             self.assertEqual(original[key], port[key], key)
         # Sanity: the list really carries its items "A" and "B" (field 4 strings).
         self.assertIn('220141220142', port['createList'].upper())
+
+
+class GlassesProtoTest(JavaCase):
+    """The port on its own: new builders, clip, parseEvent, once-guard, link wiring."""
+    generated = {PORT: {'ProtoProbe.java': PROBE}}
+    real = [NEW, ONCE]
 
     # ------------------------------------------------------------- text pages
     def text_page(self, content):
@@ -241,6 +290,44 @@ class GlassesProtoTest(unittest.TestCase):
         body = re.search(r'(?s)public void disconnect\(\)\s*\{.*?\n    \}', src)[0]
         self.assertIn('release(R)', body)
         self.assertIn('release(L)', body)
+
+    # ------------------------------------------------------------- review fixes
+    def link_source(self):
+        return re.sub(r'(?s)/\*.*?\*/|//[^\n]*', '', LINK.read_text(encoding='utf-8'))
+
+    def method(self, src, header):
+        return re.search(r'(?s)' + re.escape(header) + r'.*?\n    \}', src)[0]
+
+    def test_once_fires_exactly_once_under_races(self):
+        # 200 rounds x 8 threads: never 0 or 2 winners; unarmed/disarmed never fire; re-arm works once.
+        self.assertEqual(self.run_java(PORT + '.ProtoProbe', 'once').split(), ['0', 'false', 'false', 'true', 'false'])
+
+    def test_lost_is_guarded_by_once(self):
+        src = self.link_source()
+        dropped = self.method(src, 'private void dropped(Arm a)')
+        self.assertRegex(dropped, r'if \(!live\.fire\(\)\) return;')
+        self.assertLess(dropped.index('live.fire()'), dropped.index('ui.lost()'))
+        self.assertNotIn('pageReady ||', dropped)
+        self.assertIn('live.arm()', self.method(src, 'private void doConnect()'))
+        self.assertIn('live.disarm()', self.method(src, 'public void disconnect()'))
+
+    def test_single_heartbeat_chain(self):
+        src = self.link_source()
+        connect = self.method(src, 'private void doConnect()')
+        self.assertEqual(connect.count('h.postDelayed(heartbeat'), 1)
+        self.assertLess(connect.rindex('h.removeCallbacks(heartbeat)'), connect.index('h.postDelayed(heartbeat'))
+        self.assertIn('h.removeCallbacks(heartbeat)', self.method(src, 'private void dropped(Arm a)'))
+        self.assertIn('h.removeCallbacks(heartbeat)', self.method(src, 'public void disconnect()'))
+
+    def test_close_quits_link_thread_and_listener_threads_documented(self):
+        close = self.method(self.link_source(), 'public void close()')
+        self.assertIn('disconnect();', close)
+        self.assertIn('quitSafely', close)
+        raw = LINK.read_text(encoding='utf-8')
+        doc = raw[:raw.index('public interface Listener')].rsplit('/**', 1)[1]
+        self.assertIn('binder thread', doc)
+        self.assertIn('UI thread', doc)
+        self.assertIn('singleton', raw)
 
 
 if __name__ == '__main__':
