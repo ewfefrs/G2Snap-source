@@ -2327,7 +2327,7 @@
 
     .line 54
     :pswitch_2
-    const-string v0, "DeepSeek"
+    const-string v0, "ИИ-приложение"
 
     .line 53
     :goto_0

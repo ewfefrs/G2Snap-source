@@ -338,7 +338,8 @@
     invoke-virtual {v10, v12}, Landroid/content/Intent;->setClipData(Landroid/content/ClipData;)V
 
     .line 46
-    const v5, 0x10008001
+    invoke-static {v2}, Lio/github/ewfefrs/g2snap/automation/ProviderPolicy;->shareFlags(Ljava/lang/String;)I
+    move-result v5
 
     invoke-virtual {v10, v5}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
 

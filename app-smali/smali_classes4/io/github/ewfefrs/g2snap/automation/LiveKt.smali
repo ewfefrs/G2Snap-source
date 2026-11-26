@@ -60,6 +60,9 @@
         }
     .end annotation
 
+    # fresh accessibility capture
+    invoke-static/range {p0 .. p0}, Lio/github/ewfefrs/g2snap/automation/UiFreshness;->beforeCapture(Landroid/accessibilityservice/AccessibilityService;)V
+
     move-object/from16 v1, p0
 
     move-object/from16 v2, p2
@@ -516,14 +519,9 @@
 
     .line 89
     .local v5, "kids":Ljava/util/ArrayList;
-    const/16 v0, 0x5a
-
-    if-ge v3, v0, :cond_3
-
-    invoke-virtual {v1}, Landroid/view/accessibility/AccessibilityNodeInfo;->isVisibleToUser()Z
-
+    # visible virtual descendants
+    invoke-static {v3}, Lio/github/ewfefrs/g2snap/automation/UiFreshness;->descend(I)Z
     move-result v0
-
     if-eqz v0, :cond_3
 
     .line 90

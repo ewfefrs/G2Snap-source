@@ -71,6 +71,8 @@
 
 .field final synthetic $idleAt:Lkotlin/jvm/internal/Ref$LongRef;
 
+.field $expectedCount:I
+
 .field final synthetic $k:I
 
 .field final synthetic $last:Lkotlin/jvm/internal/Ref$ObjectRef;
@@ -269,6 +271,9 @@
     move-object/from16 v1, p1
 
     iput-object v1, v15, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->L$0:Ljava/lang/Object;
+    iget v2, v0, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->$expectedCount:I
+    iput v2, v15, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->$expectedCount:I
+
 
     move-object v2, v15
 
@@ -409,41 +414,18 @@
 
     .line 336
     iget-object v7, v0, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->$names:Ljava/util/List;
-
-    check-cast v7, Ljava/util/Collection;
-
-    invoke-interface {v7}, Ljava/util/Collection;->isEmpty()Z
-
-    move-result v7
-
-    const/4 v8, 0x1
-
-    const/4 v9, 0x0
-
-    if-nez v7, :cond_0
-
+    invoke-interface {v7}, Ljava/util/List;->size()I
+    move-result v11
+    iget v10, v0, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->$expectedCount:I
     invoke-virtual {v6}, Lio/github/ewfefrs/g2snap/core/Finder$Attachments;->getNamed()I
-
-    move-result v7
-
-    if-lez v7, :cond_1
-
-    goto :goto_0
-
-    :cond_0
+    move-result v8
     invoke-virtual {v6}, Lio/github/ewfefrs/g2snap/core/Finder$Attachments;->getThumbs()I
-
+    move-result v9
+    iget-object v7, v0, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->$pkg:Ljava/lang/String;
+    invoke-static {v7, v8, v9, v10, v11}, Lio/github/ewfefrs/g2snap/automation/ProviderPolicy;->photosVisible(Ljava/lang/String;IIII)Z
     move-result v7
-
-    if-lez v7, :cond_1
-
-    :goto_0
-    move v7, v8
-
-    goto :goto_1
-
-    :cond_1
-    move v7, v9
+    const/4 v8, 0x1
+    const/4 v9, 0x0
 
     .line 337
     .local v7, "visible":Z
@@ -794,7 +776,7 @@
     .line 332
     iget-object v7, v0, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->this$0:Lio/github/ewfefrs/g2snap/automation/Runner;
 
-    const-string v8, "\u0424\u043e\u0442\u043e \u043d\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u043b\u043e\u0441\u044c \u0432 DeepSeek"
+    const-string v8, "Фото не загрузилось в ИИ-приложение"
 
     invoke-static {v7, v8}, Lio/github/ewfefrs/g2snap/automation/Runner;->access$fail(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;)Ljava/lang/Void;
 

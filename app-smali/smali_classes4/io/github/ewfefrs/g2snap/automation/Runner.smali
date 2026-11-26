@@ -3676,7 +3676,7 @@
 
     .end local v0    # "$result":Ljava/lang/Object;
     .restart local p0    # "$result":Ljava/lang/Object;
-    const-string v0, "\u041d\u0435 \u0432\u0435\u0440\u043d\u0443\u043b\u0441\u044f \u0432 DeepSeek \u043f\u043e\u0441\u043b\u0435 \u0432\u044b\u0431\u043e\u0440\u0430 \u0444\u043e\u0442\u043e"
+    const-string v0, "Не вернулся в ИИ-приложение после выбора фото"
 
     invoke-direct {v15, v0}, Lio/github/ewfefrs/g2snap/automation/Runner;->fail(Ljava/lang/String;)Ljava/lang/Void;
 
@@ -4335,406 +4335,10 @@
 .end method
 
 .method private final confirmSent(Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-    .locals 17
-    .param p1, "pkg"    # Ljava/lang/String;
-    .param p2, "signature"    # Ljava/lang/String;
-    .param p3, "names"    # Ljava/util/List;
-    .param p4, "mark"    # J
-    .param p6, "promptsBefore"    # I
-    .param p7, "$completion"    # Lkotlin/coroutines/Continuation;
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "(",
-            "Ljava/lang/String;",
-            "Ljava/lang/String;",
-            "Ljava/util/List<",
-            "Ljava/lang/String;",
-            ">;JI",
-            "Lkotlin/coroutines/Continuation<",
-            "-",
-            "Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;",
-            ">;)",
-            "Ljava/lang/Object;"
-        }
-    .end annotation
-
-    move-object/from16 v0, p0
-
-    move-object/from16 v13, p7
-
-    instance-of v1, v13, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;
-
-    if-eqz v1, :cond_0
-
-    move-object v1, v13
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;
-
-    iget v2, v1, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->label:I
-
-    const/high16 v3, -0x80000000
-
-    and-int/2addr v2, v3
-
-    if-eqz v2, :cond_0
-
-    iget v2, v1, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->label:I
-
-    sub-int/2addr v2, v3
-
-    iput v2, v1, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->label:I
-
-    goto :goto_0
-
-    :cond_0
-    new-instance v1, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;
-
-    invoke-direct {v1, v0, v13}, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;-><init>(Lio/github/ewfefrs/g2snap/automation/Runner;Lkotlin/coroutines/Continuation;)V
-
-    :goto_0
-    move-object v14, v1
-
-    .local v14, "$continuation":Lkotlin/coroutines/Continuation;
-    iget-object v15, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->result:Ljava/lang/Object;
-
-    .local v15, "$result":Ljava/lang/Object;
-    invoke-static {}, Lkotlin/coroutines/intrinsics/IntrinsicsKt;->getCOROUTINE_SUSPENDED()Ljava/lang/Object;
-
-    move-result-object v1
-
-    .line 590
-    iget v2, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->label:I
-
-    packed-switch v2, :pswitch_data_0
-
-    .end local v14    # "$continuation":Lkotlin/coroutines/Continuation;
-    .end local v15    # "$result":Ljava/lang/Object;
-    new-instance v1, Ljava/lang/IllegalStateException;
-
-    const-string v2, "call to \'resume\' before \'invoke\' with coroutine"
-
-    invoke-direct {v1, v2}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
-
-    throw v1
-
-    .restart local v14    # "$continuation":Lkotlin/coroutines/Continuation;
-    .restart local v15    # "$result":Ljava/lang/Object;
-    :pswitch_0
-    iget v1, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->I$0:I
-
-    .end local p6    # "promptsBefore":I
-    .local v1, "promptsBefore":I
-    iget-wide v2, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->J$0:J
-
-    .end local p4    # "mark":J
-    .local v2, "mark":J
-    iget-object v4, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$6:Ljava/lang/Object;
-
-    check-cast v4, Lkotlin/jvm/internal/Ref$BooleanRef;
-
-    .local v4, "photosLeft":Lkotlin/jvm/internal/Ref$BooleanRef;
-    iget-object v5, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$5:Ljava/lang/Object;
-
-    check-cast v5, Lkotlin/jvm/internal/Ref$BooleanRef;
-
-    .local v5, "readable":Lkotlin/jvm/internal/Ref$BooleanRef;
-    iget-object v6, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$4:Ljava/lang/Object;
-
-    check-cast v6, Lkotlin/jvm/internal/Ref$LongRef;
-
-    .local v6, "toastAt":Lkotlin/jvm/internal/Ref$LongRef;
-    iget-object v7, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$3:Ljava/lang/Object;
-
-    check-cast v7, Lkotlin/jvm/internal/Ref$ObjectRef;
-
-    .local v7, "result":Lkotlin/jvm/internal/Ref$ObjectRef;
-    iget-object v8, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$2:Ljava/lang/Object;
-
-    check-cast v8, Ljava/util/List;
-
-    .end local p3    # "names":Ljava/util/List;
-    .local v8, "names":Ljava/util/List;
-    iget-object v9, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$1:Ljava/lang/Object;
-
-    check-cast v9, Ljava/lang/String;
-
-    .end local p2    # "signature":Ljava/lang/String;
-    .local v9, "signature":Ljava/lang/String;
-    iget-object v10, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$0:Ljava/lang/Object;
-
-    check-cast v10, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v10, "pkg":Ljava/lang/String;
-    invoke-static {v15}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-object v11, v6
-
-    move-object v6, v14
-
-    move-object/from16 v16, v15
-
-    goto/16 :goto_1
-
-    .end local v1    # "promptsBefore":I
-    .end local v2    # "mark":J
-    .end local v4    # "photosLeft":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .end local v5    # "readable":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .end local v6    # "toastAt":Lkotlin/jvm/internal/Ref$LongRef;
-    .end local v7    # "result":Lkotlin/jvm/internal/Ref$ObjectRef;
-    .end local v8    # "names":Ljava/util/List;
-    .end local v9    # "signature":Ljava/lang/String;
-    .end local v10    # "pkg":Ljava/lang/String;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    .restart local p2    # "signature":Ljava/lang/String;
-    .restart local p3    # "names":Ljava/util/List;
-    .restart local p4    # "mark":J
-    .restart local p6    # "promptsBefore":I
-    :pswitch_1
-    invoke-static {v15}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    .line 591
-    new-instance v6, Lkotlin/jvm/internal/Ref$ObjectRef;
-
-    invoke-direct {v6}, Lkotlin/jvm/internal/Ref$ObjectRef;-><init>()V
-
-    .line 592
-    .local v6, "result":Lkotlin/jvm/internal/Ref$ObjectRef;
-    new-instance v9, Lkotlin/jvm/internal/Ref$LongRef;
-
-    invoke-direct {v9}, Lkotlin/jvm/internal/Ref$LongRef;-><init>()V
-
-    .line 593
-    .local v9, "toastAt":Lkotlin/jvm/internal/Ref$LongRef;
-    new-instance v7, Lkotlin/jvm/internal/Ref$BooleanRef;
-
-    invoke-direct {v7}, Lkotlin/jvm/internal/Ref$BooleanRef;-><init>()V
-
-    .local v7, "readable":Lkotlin/jvm/internal/Ref$BooleanRef;
-    const/4 v2, 0x1
-
-    iput-boolean v2, v7, Lkotlin/jvm/internal/Ref$BooleanRef;->element:Z
-
-    .line 594
-    new-instance v8, Lkotlin/jvm/internal/Ref$BooleanRef;
-
-    invoke-direct {v8}, Lkotlin/jvm/internal/Ref$BooleanRef;-><init>()V
-
-    .line 595
-    .local v8, "photosLeft":Lkotlin/jvm/internal/Ref$BooleanRef;
-    new-instance v0, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$2;
-
-    const/4 v12, 0x0
-
-    move-object/from16 v3, p2
-
-    move-object/from16 v4, p3
-
-    move-wide/from16 v10, p4
-
-    move/from16 v5, p6
-
-    move-object v13, v1
-
-    move-object/from16 v16, v15
-
-    move-object/from16 v1, p0
-
-    move v15, v2
-
-    move-object/from16 v2, p1
-
-    .end local v15    # "$result":Ljava/lang/Object;
-    .local v16, "$result":Ljava/lang/Object;
-    invoke-direct/range {v0 .. v12}, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$2;-><init>(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$BooleanRef;Lkotlin/jvm/internal/Ref$BooleanRef;Lkotlin/jvm/internal/Ref$LongRef;JLkotlin/coroutines/Continuation;)V
-
-    move-object v12, v6
-
-    move-object v10, v7
-
-    move-object v11, v9
-
-    move-object v9, v8
-
-    .end local v6    # "result":Lkotlin/jvm/internal/Ref$ObjectRef;
-    .end local v7    # "readable":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .end local v8    # "photosLeft":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .local v9, "photosLeft":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .local v10, "readable":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .local v11, "toastAt":Lkotlin/jvm/internal/Ref$LongRef;
-    .local v12, "result":Lkotlin/jvm/internal/Ref$ObjectRef;
-    move-object v5, v0
-
-    check-cast v5, Lkotlin/jvm/functions/Function2;
-
-    invoke-static/range {p1 .. p1}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
+    .locals 1
+    invoke-static/range {p0 .. p7}, Lio/github/ewfefrs/g2snap/automation/ProviderMonitor;->confirmSent(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JILkotlin/coroutines/Continuation;)Ljava/lang/Object;
     move-result-object v0
-
-    iput-object v0, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$0:Ljava/lang/Object;
-
-    invoke-static/range {p2 .. p2}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$1:Ljava/lang/Object;
-
-    invoke-static/range {p3 .. p3}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$2:Ljava/lang/Object;
-
-    iput-object v12, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$3:Ljava/lang/Object;
-
-    invoke-static {v11}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$4:Ljava/lang/Object;
-
-    iput-object v10, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$5:Ljava/lang/Object;
-
-    iput-object v9, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->L$6:Ljava/lang/Object;
-
-    move-wide/from16 v0, p4
-
-    iput-wide v0, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->J$0:J
-
-    move/from16 v2, p6
-
-    iput v2, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->I$0:I
-
-    iput v15, v14, Lio/github/ewfefrs/g2snap/automation/Runner$confirmSent$1;->label:I
-
-    const-wide/16 v1, 0x1f40
-
-    const-wide/16 v3, 0x0
-
-    const/4 v7, 0x2
-
-    const/4 v8, 0x0
-
-    move-object/from16 v0, p0
-
-    move-object v6, v14
-
-    .end local v14    # "$continuation":Lkotlin/coroutines/Continuation;
-    .local v6, "$continuation":Lkotlin/coroutines/Continuation;
-    invoke-static/range {v0 .. v8}, Lio/github/ewfefrs/g2snap/automation/Runner;->waitFor$default(Lio/github/ewfefrs/g2snap/automation/Runner;JJLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v1
-
-    if-ne v1, v13, :cond_1
-
-    .line 590
-    return-object v13
-
-    .line 595
-    :cond_1
-    move-object/from16 v8, p3
-
-    move-wide/from16 v2, p4
-
-    move/from16 v1, p6
-
-    move-object v4, v9
-
-    move-object v5, v10
-
-    move-object v7, v12
-
-    move-object/from16 v10, p1
-
-    move-object/from16 v9, p2
-
-    .line 620
-    .end local v12    # "result":Lkotlin/jvm/internal/Ref$ObjectRef;
-    .end local p1    # "pkg":Ljava/lang/String;
-    .end local p2    # "signature":Ljava/lang/String;
-    .end local p3    # "names":Ljava/util/List;
-    .end local p4    # "mark":J
-    .end local p6    # "promptsBefore":I
-    .restart local v1    # "promptsBefore":I
-    .restart local v2    # "mark":J
-    .restart local v4    # "photosLeft":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .restart local v5    # "readable":Lkotlin/jvm/internal/Ref$BooleanRef;
-    .local v7, "result":Lkotlin/jvm/internal/Ref$ObjectRef;
-    .local v8, "names":Ljava/util/List;
-    .local v9, "signature":Ljava/lang/String;
-    .local v10, "pkg":Ljava/lang/String;
-    :goto_1
-    iget-object v12, v7, Lkotlin/jvm/internal/Ref$ObjectRef;->element:Ljava/lang/Object;
-
-    check-cast v12, Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;
-
-    if-eqz v12, :cond_2
-
-    .line 1771
-    .local v12, "it\\1":Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;
-    const/4 v13, 0x0
-
-    .line 620
-    .local v13, "$i$a$-let-Runner$confirmSent$3\\1\\620\\0":I
-    return-object v12
-
-    .line 621
-    .end local v12    # "it\\1":Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;
-    .end local v13    # "$i$a$-let-Runner$confirmSent$3\\1\\620\\0":I
-    :cond_2
-    iget-boolean v12, v5, Lkotlin/jvm/internal/Ref$BooleanRef;->element:Z
-
-    const/4 v13, 0x0
-
-    if-nez v12, :cond_4
-
-    .line 622
-    iget-boolean v12, v4, Lkotlin/jvm/internal/Ref$BooleanRef;->element:Z
-
-    if-eqz v12, :cond_3
-
-    new-instance v12, Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;
-
-    const-string v14, "\u0424\u043e\u0442\u043e \u0438 \u043f\u0440\u043e\u043c\u043f\u0442 \u0435\u0449\u0451 \u0432 \u043f\u043e\u043b\u0435 \u0432\u0432\u043e\u0434\u0430"
-
-    invoke-direct {v12, v14, v13}, Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;-><init>(Ljava/lang/String;Z)V
-
-    return-object v12
-
-    .line 623
-    :cond_3
-    iget-object v12, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
-
-    const-string v14, "\u041f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u044f \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438 \u043d\u0435 \u0432\u0438\u0434\u043d\u043e (\u043f\u043e\u043b\u0435 DeepSeek \u043d\u0435 \u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f), \u0444\u043e\u0442\u043e \u0438\u0437 \u043f\u043e\u043b\u044f \u0443\u0448\u043b\u0438 \u2014 \u0441\u0447\u0438\u0442\u0430\u044e \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u043c"
-
-    invoke-virtual {v12, v14}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
-
-    .line 624
-    new-instance v12, Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;
-
-    const/4 v14, 0x0
-
-    invoke-direct {v12, v14, v13}, Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;-><init>(Ljava/lang/String;Z)V
-
-    return-object v12
-
-    .line 626
-    :cond_4
-    new-instance v12, Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;
-
-    const-string v14, "\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0435\u0449\u0451 \u0432 \u043f\u043e\u043b\u0435 \u0432\u0432\u043e\u0434\u0430"
-
-    invoke-direct {v12, v14, v13}, Lio/github/ewfefrs/g2snap/automation/Runner$SendCheck;-><init>(Ljava/lang/String;Z)V
-
-    return-object v12
-
-    nop
-
-    :pswitch_data_0
-    .packed-switch 0x0
-        :pswitch_1
-        :pswitch_0
-    .end packed-switch
+    return-object v0
 .end method
 
 .method private final conflicts(Lio/github/ewfefrs/g2snap/core/Target;)Ljava/util/List;
@@ -4946,7 +4550,7 @@
     .end packed-switch
 .end method
 
-.method private final copyAnswer(Ljava/lang/String;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+.method public final copyAnswerOriginal(Ljava/lang/String;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
     .locals 33
     .param p1, "pkg"    # Ljava/lang/String;
     .param p2, "signature"    # Ljava/lang/String;
@@ -5526,7 +5130,7 @@
     .line 719
     sget-object v1, Lio/github/ewfefrs/g2snap/core/AnswerExtractor;->INSTANCE:Lio/github/ewfefrs/g2snap/core/AnswerExtractor;
 
-    invoke-virtual {v1, v12, v10, v11}, Lio/github/ewfefrs/g2snap/core/AnswerExtractor;->complete(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v1, v12, v10, v11}, Lio/github/ewfefrs/g2snap/automation/ProviderAnswer;->complete(Lio/github/ewfefrs/g2snap/core/AnswerExtractor;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v1
 
@@ -5576,7 +5180,7 @@
     :cond_1
     sget-object v1, Lio/github/ewfefrs/g2snap/core/AnswerExtractor;->INSTANCE:Lio/github/ewfefrs/g2snap/core/AnswerExtractor;
 
-    invoke-virtual {v1, v12, v10, v11}, Lio/github/ewfefrs/g2snap/core/AnswerExtractor;->extract(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v1, v12, v10, v11}, Lio/github/ewfefrs/g2snap/automation/ProviderAnswer;->extract(Lio/github/ewfefrs/g2snap/core/AnswerExtractor;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v1
 
@@ -6134,7 +5738,7 @@
 
     .line 738
     .local v5, "clip":Lio/github/ewfefrs/g2snap/automation/Clip;
-    if-eqz v5, :cond_d
+    if-eqz v5, :copy_retry_read
 
     invoke-virtual {v5, v3, v4}, Lio/github/ewfefrs/g2snap/automation/Clip;->newerThan(J)Z
 
@@ -6143,6 +5747,15 @@
     if-nez v11, :cond_d
 
     .line 739
+    :copy_retry_read
+    iget-object v11, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
+
+    invoke-static {v11}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->log(Lio/github/ewfefrs/g2snap/automation/RunLog;)V
+
+    const-string v12, "Буфер ещё не готов — повторно читаю без нового нажатия"
+
+    invoke-virtual {v11, v12}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
+
     invoke-static {v10}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object v11
@@ -6408,6 +6021,8 @@
     invoke-virtual {v12, v1}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
 
     .line 744
+    invoke-static {v12}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->log(Lio/github/ewfefrs/g2snap/automation/RunLog;)V
+
     if-eqz v5, :cond_13
 
     invoke-virtual {v5, v3, v4}, Lio/github/ewfefrs/g2snap/automation/Clip;->newerThan(J)Z
@@ -11104,7 +10719,7 @@
 
     const-string v14, "\u041a\u043e\u043f\u0438\u0440\u0443\u044e \u043e\u0442\u0432\u0435\u0442"
 
-    const-string v15, "\u0416\u0434\u0443 \u043e\u0442\u0432\u0435\u0442 DeepSeek"
+    const-string v15, "Жду ответ ИИ-приложения"
 
     const/4 v7, 0x0
 
@@ -12535,7 +12150,7 @@
 
     .end local v3    # "canMulti":Z
     .local v21, "canMulti":Z
-    const-string v3, "\u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb \u0432 DeepSeek: \u043e\u0434\u043d\u043e \u0444\u043e\u0442\u043e="
+    const-string v3, "«Поделиться» в ИИ-приложение: одно фото="
 
     invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -12934,7 +12549,7 @@
 
     iput v2, v10, Lio/github/ewfefrs/g2snap/automation/Runner$deepSeek$1;->label:I
 
-    const-string v2, "\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u044e DeepSeek"
+    const-string v2, "Открываю ИИ-приложение"
 
     invoke-direct {v1, v2, v0, v10}, Lio/github/ewfefrs/g2snap/automation/Runner;->step(Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 
@@ -13319,7 +12934,7 @@
     :goto_12
     iget-object v5, v1, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
 
-    const-string v11, "DeepSeek \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u043b \u043f\u0440\u043e\u043c\u043f\u0442 \u0441 \u0444\u043e\u0442\u043e \u0441\u0430\u043c"
+    const-string v11, "ИИ-приложение отправило промпт с фото сам"
 
     invoke-virtual {v5, v11}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
 
@@ -14484,7 +14099,7 @@
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v2, "DeepSeek \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d ("
+    const-string v2, "ИИ-приложение не установлено ("
 
     invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -14721,6 +14336,9 @@
         }
     .end annotation
 
+    # lifecycle-preparation
+    invoke-static/range {p0 .. p1}, Lio/github/ewfefrs/g2snap/automation/FixRecovery;->prepare(Lio/github/ewfefrs/g2snap/automation/Runner;Lkotlin/coroutines/Continuation;)V
+
     instance-of v0, p1, Lio/github/ewfefrs/g2snap/automation/Runner$ensureScreen$1;
 
     if-eqz v0, :cond_0
@@ -14953,7 +14571,7 @@
     :cond_6
     iget-object v1, p0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
 
-    const-string v2, "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d \u2014 \u0436\u0434\u0443 \u0440\u0430\u0437\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u043a\u0438"
+    const-string v2, "Телефон заблокирован — разблокируйте его для продолжения (ожидание до 20 минут)"
 
     invoke-virtual {v1, v2}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
 
@@ -18773,6 +18391,9 @@
             "Ljava/lang/Object;"
         }
     .end annotation
+
+    # lifecycle-failed
+    invoke-static/range {p0 .. p0}, Lio/github/ewfefrs/g2snap/automation/EngineLifecycle;->failed(Lio/github/ewfefrs/g2snap/automation/Runner;)V
 
     instance-of v0, p2, Lio/github/ewfefrs/g2snap/automation/Runner$failure$1;
 
@@ -25492,6 +25113,14 @@
         }
     .end annotation
 
+    # lifecycle-finish
+    invoke-static/range {p0 .. p1}, Lio/github/ewfefrs/g2snap/automation/EngineLifecycle;->allowFinish(Lio/github/ewfefrs/g2snap/automation/Runner;Z)Z
+    move-result v0
+    if-nez v0, :lifecycle_finish_continue
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+    :lifecycle_finish_continue
+
     move-object/from16 v1, p0
 
     move/from16 v0, p1
@@ -25973,6 +25602,13 @@
 
     .line 186
     :cond_e
+    # lifecycle-after-fresh
+    invoke-static {v1}, Lio/github/ewfefrs/g2snap/automation/EngineLifecycle;->allowNavigation(Lio/github/ewfefrs/g2snap/automation/Runner;)Z
+    move-result v13
+    if-nez v13, :lifecycle_navigation_continue
+    sget-object v13, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v13
+    :lifecycle_navigation_continue
     iget-object v13, v1, Lio/github/ewfefrs/g2snap/automation/Runner;->settings:Lio/github/ewfefrs/g2snap/Settings;
 
     invoke-virtual {v13}, Lio/github/ewfefrs/g2snap/Settings;->getReturnToApp()Z
@@ -28490,6 +28126,14 @@
         }
     .end annotation
 
+    # lifecycle-fresh
+    invoke-static/range {p0 .. p0}, Lio/github/ewfefrs/g2snap/automation/EngineLifecycle;->allowNavigation(Lio/github/ewfefrs/g2snap/automation/Runner;)Z
+    move-result v0
+    if-nez v0, :lifecycle_fresh_continue
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+    :lifecycle_fresh_continue
+
     instance-of v0, p1, Lio/github/ewfefrs/g2snap/automation/Runner$freshDeepSeekChat$1;
 
     if-eqz v0, :cond_0
@@ -28673,7 +28317,7 @@
     .line 208
     iget-object v2, p0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
 
-    const-string v3, "DeepSeek: \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u041d\u043e\u0432\u044b\u0439 \u0447\u0430\u0442\u00bb \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430 \u2014 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0440\u0430\u0437 \u0442\u043e\u0442 \u0436\u0435 \u0447\u0430\u0442"
+    const-string v3, "ИИ-приложение: кнопка «Новый чат» не найдена — следующий раз тот же чат"
 
     invoke-virtual {v2, v3}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
 
@@ -28763,7 +28407,7 @@
     :goto_3
     iget-object v3, p0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
 
-    const-string v4, "DeepSeek: \u043e\u0442\u043a\u0440\u044b\u0442 \u043d\u043e\u0432\u044b\u0439 \u0447\u0430\u0442 \u0434\u043b\u044f \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0433\u043e \u0437\u0430\u0434\u0430\u043d\u0438\u044f"
+    const-string v4, "ИИ-приложение: открыт новый чат для следующего задания"
 
     invoke-virtual {v3, v4}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
 
@@ -31411,7 +31055,7 @@
     goto :goto_5
 
     :cond_7
-    const-string v1, "\u041f\u043e\u0442\u0435\u0440\u044f\u043b \u044d\u043a\u0440\u0430\u043d \u0447\u0430\u0442\u0430 DeepSeek"
+    const-string v1, "Потерял экран чата ИИ-приложения"
 
     invoke-direct {v0, v1}, Lio/github/ewfefrs/g2snap/automation/Runner;->fail(Ljava/lang/String;)Ljava/lang/Void;
 
@@ -31449,6 +31093,9 @@
     .param p0, "this$0"    # Lio/github/ewfefrs/g2snap/automation/Runner;
     .param p1, "$pkg"    # Ljava/lang/String;
     .param p2, "s"    # Lio/github/ewfefrs/g2snap/core/UiSnapshot;
+
+    # lifecycle-new-chat
+    invoke-static/range {p0 .. p2}, Lio/github/ewfefrs/g2snap/automation/EngineLifecycle;->checkNewChat(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiSnapshot;)V
 
     const-string v0, "s"
 
@@ -37487,6 +37134,9 @@
     .end local p0    # "it\\1":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
     .local v4, "it\\1":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
     .local p2, "$result":Ljava/lang/Object;
+    # provider pre-send baseline
+    invoke-static {v15, v4, v0}, Lio/github/ewfefrs/g2snap/automation/ProviderMonitor;->beforeSend(Lio/github/ewfefrs/g2snap/automation/Runner;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)V
+
     invoke-virtual {v1, v4, v0, v12}, Lio/github/ewfefrs/g2snap/core/Finder;->promptsInChat(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/lang/String;)I
 
     move-result v1
@@ -38147,7 +37797,7 @@
 
     move-result-object v2
 
-    const-string v9, "DeepSeek:"
+    const-string v9, "ИИ-приложение:"
 
     move/from16 v23, v5
 
@@ -38801,7 +38451,7 @@
     .restart local v14    # "uploadDeadline":J
     .restart local v30    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
     .local p0, "signature":Ljava/lang/String;
-    const-string v9, "DeepSeek \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u043b \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435"
+    const-string v9, "ИИ-приложение не отправило сообщение"
 
     move-object/from16 v10, v30
 
@@ -38888,6 +38538,13 @@
     invoke-virtual {v0, p6, p0}, Lio/github/ewfefrs/g2snap/core/Finder;->chatInput(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/UiNode;
 
     move-result-object v7
+    invoke-static {p6, p0, v7}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->uploadBlocked(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Z
+    move-result v0
+    if-eqz v0, :provider_ready
+    const/4 v0, 0x0
+    return-object v0
+    :provider_ready
+
 
     .line 532
     .local v7, "input":Lio/github/ewfefrs/g2snap/core/UiNode;
@@ -41838,7 +41495,7 @@
 
     .line 493
     :cond_11
-    const-string v1, "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u043f\u0440\u043e\u043c\u043f\u0442 \u0432 DeepSeek"
+    const-string v1, "Не удалось вставить промпт в ИИ-приложение"
 
     invoke-direct {v0, v1}, Lio/github/ewfefrs/g2snap/automation/Runner;->fail(Ljava/lang/String;)Ljava/lang/Void;
 
@@ -41855,7 +41512,7 @@
     .local v5, "prompt":Ljava/lang/String;
     .restart local v10    # "pkg":Ljava/lang/String;
     :cond_12
-    const-string v1, "\u041d\u0435 \u0432\u0438\u0434\u043d\u043e \u043f\u043e\u043b\u044f \u0432\u0432\u043e\u0434\u0430 DeepSeek"
+    const-string v1, "Не видно поля ввода ИИ-приложения"
 
     invoke-direct {v0, v1}, Lio/github/ewfefrs/g2snap/automation/Runner;->fail(Ljava/lang/String;)Ljava/lang/Void;
 
@@ -42236,6 +41893,14 @@
             "Ljava/lang/Object;"
         }
     .end annotation
+
+    # lifecycle-report
+    invoke-static/range {p0 .. p1}, Lio/github/ewfefrs/g2snap/automation/EngineLifecycle;->suppressErrorReport(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/Exception;)Z
+    move-result v0
+    if-eqz v0, :lifecycle_report_continue
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+    :lifecycle_report_continue
 
     instance-of v0, p2, Lio/github/ewfefrs/g2snap/automation/Runner$reportOnGlasses$1;
 
@@ -42820,87 +42485,9 @@
 .end method
 
 .method private final sample(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .locals 10
-    .param p1, "s"    # Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .param p2, "pkg"    # Ljava/lang/String;
-
-    .line 643
-    new-instance v0, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    .line 644
-    invoke-virtual {p1, p2}, Lio/github/ewfefrs/g2snap/core/UiSnapshot;->textDigest(Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v1
-
-    .line 645
-    sget-object v2, Lio/github/ewfefrs/g2snap/core/Finder;->INSTANCE:Lio/github/ewfefrs/g2snap/core/Finder;
-
-    invoke-virtual {v2, p1, p2}, Lio/github/ewfefrs/g2snap/core/Finder;->isGenerating(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Z
-
-    move-result v2
-
-    if-nez v2, :cond_1
-
-    invoke-direct {p0, p1, p2}, Lio/github/ewfefrs/g2snap/automation/Runner;->composerBusy(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Z
-
-    move-result v2
-
-    if-eqz v2, :cond_0
-
-    goto :goto_0
-
-    :cond_0
-    const/4 v2, 0x0
-
-    goto :goto_1
-
-    :cond_1
-    :goto_0
-    const/4 v2, 0x1
-
-    .line 646
-    :goto_1
-    sget-object v3, Lio/github/ewfefrs/g2snap/core/Finder;->INSTANCE:Lio/github/ewfefrs/g2snap/core/Finder;
-
-    sget-object v4, Lio/github/ewfefrs/g2snap/core/UiLabels;->INSTANCE:Lio/github/ewfefrs/g2snap/core/UiLabels;
-
-    invoke-virtual {v4}, Lio/github/ewfefrs/g2snap/core/UiLabels;->getCOPY()Ljava/util/List;
-
-    move-result-object v4
-
-    move-object v6, v4
-
-    check-cast v6, Ljava/util/Collection;
-
-    const/16 v8, 0x8
-
-    const/4 v9, 0x0
-
-    const/4 v7, 0x0
-
-    move-object v4, p1
-
-    move-object v5, p2
-
-    .end local p1    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local p2    # "pkg":Ljava/lang/String;
-    .local v4, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v5, "pkg":Ljava/lang/String;
-    invoke-static/range {v3 .. v9}, Lio/github/ewfefrs/g2snap/core/Finder;->count$default(Lio/github/ewfefrs/g2snap/core/Finder;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/util/Collection;IILjava/lang/Object;)I
-
-    move-result p1
-
-    .line 647
-    sget-object p2, Lio/github/ewfefrs/g2snap/core/Finder;->INSTANCE:Lio/github/ewfefrs/g2snap/core/Finder;
-
-    invoke-virtual {p2, v4, v5}, Lio/github/ewfefrs/g2snap/core/Finder;->isBusy(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Z
-
-    move-result p2
-
-    .line 643
-    invoke-direct {v0, v1, v2, p1, p2}, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;-><init>(Ljava/lang/String;ZIZ)V
-
-    .line 648
+    .locals 1
+    invoke-static {p1, p2}, Lio/github/ewfefrs/g2snap/automation/ProviderSignals;->sample(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
+    move-result-object v0
     return-object v0
 .end method
 
@@ -43809,32 +43396,20 @@
 
 .method private final screenUsable()Z
     .locals 1
-
-    .line 1608
     iget-object v0, p0, Lio/github/ewfefrs/g2snap/automation/Runner;->power:Landroid/os/PowerManager;
-
     invoke-virtual {v0}, Landroid/os/PowerManager;->isInteractive()Z
-
     move-result v0
-
-    if-eqz v0, :cond_0
-
+    if-eqz v0, :display_unusable
     iget-object v0, p0, Lio/github/ewfefrs/g2snap/automation/Runner;->keyguard:Landroid/app/KeyguardManager;
-
     invoke-virtual {v0}, Landroid/app/KeyguardManager;->isKeyguardLocked()Z
-
     move-result v0
-
-    if-nez v0, :cond_0
-
-    const/4 v0, 0x1
-
-    goto :goto_0
-
-    :cond_0
+    if-nez v0, :display_unusable
+    iget-object v0, p0, Lio/github/ewfefrs/g2snap/automation/Runner;->svc:Lio/github/ewfefrs/g2snap/automation/SnapService;
+    invoke-static {v0}, Lio/github/ewfefrs/g2snap/automation/ScreenReadiness;->displayOn(Landroid/content/Context;)Z
+    move-result v0
+    return v0
+    :display_unusable
     const/4 v0, 0x0
-
-    :goto_0
     return v0
 .end method
 
@@ -44806,6 +44381,17 @@
 
 .method private final searchOff(Ljava/lang/String;Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
     .locals 12
+    move-object/from16 v0, p0
+    iget-object v0, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->settings:Lio/github/ewfefrs/g2snap/Settings;
+    invoke-virtual {v0}, Lio/github/ewfefrs/g2snap/Settings;->getDeepSeekPackage()Ljava/lang/String;
+    move-result-object v0
+    invoke-static {v0}, Lio/github/ewfefrs/g2snap/automation/ProviderPolicy;->isDeepSeek(Ljava/lang/String;)Z
+    move-result v0
+    if-nez v0, :provider_search
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+    :provider_search
+
     .param p1, "pkg"    # Ljava/lang/String;
     .param p2, "live"    # Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
     .param p3, "$completion"    # Lkotlin/coroutines/Continuation;
@@ -44976,7 +44562,7 @@
     :cond_2
     iget-object v2, p0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
 
-    const-string v3, "\u00ab\u041f\u043e\u0438\u0441\u043a\u00bb \u0432 DeepSeek \u0432\u043a\u043b\u044e\u0447\u0451\u043d \u2014 \u0432\u044b\u043a\u043b\u044e\u0447\u0430\u044e (\u043e\u0442\u0432\u0435\u0442 \u0431\u044b\u0441\u0442\u0440\u0435\u0435)"
+    const-string v3, "«Поиск» в ИИ-приложение включён — выключаю (ответ быстрее)"
 
     invoke-virtual {v2, v3}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
 
@@ -47125,6 +46711,9 @@
     .end annotation
 
     .line 1747
+    # lifecycle-delivered
+    invoke-static/range {p0 .. p0}, Lio/github/ewfefrs/g2snap/automation/EngineLifecycle;->delivered(Lio/github/ewfefrs/g2snap/automation/Runner;)V
+
     invoke-direct {p0}, Lio/github/ewfefrs/g2snap/automation/Runner;->summary()Ljava/lang/String;
 
     move-result-object v0
@@ -47315,7 +46904,7 @@
 
     move-result-object v11
 
-    const-string v12, "\u0416\u0434\u0443 \u043e\u0442\u0432\u0435\u0442 DeepSeek"
+    const-string v12, "Жду ответ ИИ-приложения"
 
     invoke-static {v11, v12}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
 
@@ -47420,7 +47009,7 @@
 
     move-result-object v5
 
-    const-string v6, " \u0441: \u043e\u0442\u0432\u0435\u0442 DeepSeek "
+    const-string v6, " с: ответ ИИ-приложения "
 
     invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -54094,3436 +53683,10 @@
 .end method
 
 .method private final waitAnswer(Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/AnswerWatcher;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-    .locals 37
-    .param p1, "pkg"    # Ljava/lang/String;
-    .param p2, "initial"    # Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .param p3, "names"    # Ljava/util/List;
-    .param p4, "$completion"    # Lkotlin/coroutines/Continuation;
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "(",
-            "Ljava/lang/String;",
-            "Lio/github/ewfefrs/g2snap/core/AnswerWatcher;",
-            "Ljava/util/List<",
-            "Ljava/lang/String;",
-            ">;",
-            "Lkotlin/coroutines/Continuation<",
-            "-",
-            "Lio/github/ewfefrs/g2snap/core/UiSnapshot;",
-            ">;)",
-            "Ljava/lang/Object;"
-        }
-    .end annotation
-
-    move-object/from16 v0, p0
-
-    move-object/from16 v1, p4
-
-    instance-of v2, v1, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;
-
-    if-eqz v2, :cond_0
-
-    move-object v2, v1
-
-    check-cast v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;
-
-    iget v3, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    const/high16 v4, -0x80000000
-
-    and-int/2addr v3, v4
-
-    if-eqz v3, :cond_0
-
-    iget v3, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    sub-int/2addr v3, v4
-
-    iput v3, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    goto :goto_0
-
-    :cond_0
-    new-instance v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;
-
-    invoke-direct {v2, v0, v1}, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;-><init>(Lio/github/ewfefrs/g2snap/automation/Runner;Lkotlin/coroutines/Continuation;)V
-
-    .local v2, "$continuation":Lkotlin/coroutines/Continuation;
-    :goto_0
-    iget-object v3, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->result:Ljava/lang/Object;
-
-    .local v3, "$result":Ljava/lang/Object;
-    invoke-static {}, Lkotlin/coroutines/intrinsics/IntrinsicsKt;->getCOROUTINE_SUSPENDED()Ljava/lang/Object;
-
-    move-result-object v4
-
-    .line 658
-    iget v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    packed-switch v5, :pswitch_data_0
-
-    .end local v2    # "$continuation":Lkotlin/coroutines/Continuation;
-    .end local v3    # "$result":Ljava/lang/Object;
-    new-instance v1, Ljava/lang/IllegalStateException;
-
-    const-string v2, "call to \'resume\' before \'invoke\' with coroutine"
-
-    invoke-direct {v1, v2}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
-
-    throw v1
-
-    .restart local v2    # "$continuation":Lkotlin/coroutines/Continuation;
-    .restart local v3    # "$result":Ljava/lang/Object;
-    :pswitch_0
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .local v7, "now":J
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .local v9, "mark":J
-    iget-wide v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .local v11, "lastLog":J
-    iget v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v5, "retries":I
-    iget-wide v13, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .local v13, "deadline":J
-    iget v15, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    move-wide/from16 v17, v7
-
-    .end local v7    # "now":J
-    .local v15, "resends":I
-    .local v17, "now":J
-    iget-wide v6, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    .local v6, "since":J
-    iget-object v8, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    check-cast v8, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    .local v8, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-object/from16 v19, v1
-
-    .local v19, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-object/from16 v20, v1
-
-    .local v20, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    move-object/from16 v21, v1
-
-    .local v21, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 v22, v1
-
-    .local v22, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v1, Ljava/util/List;
-
-    move-object/from16 p3, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-object/from16 v28, p2
-
-    move-object/from16 v33, v3
-
-    move-object/from16 v3, p3
-
-    move-object/from16 v34, v4
-
-    move-object/from16 v4, p4
-
-    move-wide/from16 v35, v11
-
-    move-object v11, v1
-
-    move-wide v12, v13
-
-    move-object/from16 v1, v21
-
-    move/from16 v21, v15
-
-    move-wide v14, v9
-
-    move-object/from16 v10, v34
-
-    move v9, v5
-
-    move-object v5, v2
-
-    move-object/from16 v2, v22
-
-    move-wide/from16 v22, v6
-
-    move-object/from16 v6, v33
-
-    move-wide/from16 v33, v17
-
-    move-object/from16 v18, v8
-
-    move-wide/from16 v16, v35
-
-    move-wide/from16 v7, v33
-
-    goto/16 :goto_f
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "retries":I
-    .end local v6    # "since":J
-    .end local v8    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v9    # "mark":J
-    .end local v11    # "lastLog":J
-    .end local v13    # "deadline":J
-    .end local v15    # "resends":I
-    .end local v17    # "now":J
-    .end local v19    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v22    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    :pswitch_1
-    iget-wide v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .local v5, "now":J
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .local v7, "mark":J
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .local v9, "lastLog":J
-    iget v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v1, "retries":I
-    iget-wide v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .local v11, "deadline":J
-    iget v13, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    .local v13, "resends":I
-    iget-wide v14, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    move/from16 v17, v1
-
-    .end local v1    # "retries":I
-    .local v14, "since":J
-    .local v17, "retries":I
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    move-object/from16 v18, v1
-
-    .local v18, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-object/from16 v19, v1
-
-    .restart local v19    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-object/from16 v20, v1
-
-    .restart local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    move-object/from16 v21, v1
-
-    .restart local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 v22, v1
-
-    .restart local v22    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v1, Ljava/util/List;
-
-    move-object/from16 p3, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-wide/from16 p0, v11
-
-    move-object v11, v1
-
-    move v1, v13
-
-    move-wide/from16 v12, p0
-
-    move-object/from16 v28, p2
-
-    move-object/from16 p2, p4
-
-    move-object/from16 p0, v0
-
-    move-object/from16 p1, v3
-
-    move-object/from16 p4, p1
-
-    move/from16 v0, v17
-
-    move-wide/from16 v16, v5
-
-    move-object v5, v2
-
-    move-object/from16 v2, v22
-
-    move-wide/from16 v33, v9
-
-    move-object/from16 v9, p3
-
-    move-object v10, v4
-
-    move-wide/from16 v3, v33
-
-    move-wide/from16 v33, v14
-
-    move-wide v14, v7
-
-    move-wide/from16 v6, v33
-
-    move-object/from16 p3, v21
-
-    goto/16 :goto_e
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "now":J
-    .end local v7    # "mark":J
-    .end local v9    # "lastLog":J
-    .end local v11    # "deadline":J
-    .end local v13    # "resends":I
-    .end local v14    # "since":J
-    .end local v17    # "retries":I
-    .end local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v19    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v22    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    :pswitch_2
-    iget-wide v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .restart local v5    # "now":J
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .restart local v7    # "mark":J
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .restart local v9    # "lastLog":J
-    iget v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v1, "retries":I
-    iget-wide v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .restart local v11    # "deadline":J
-    iget v13, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    .restart local v13    # "resends":I
-    iget-wide v14, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    move/from16 v17, v1
-
-    .end local v1    # "retries":I
-    .restart local v14    # "since":J
-    .restart local v17    # "retries":I
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    move-object/from16 v18, v1
-
-    .restart local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-object/from16 v19, v1
-
-    .restart local v19    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-object/from16 v20, v1
-
-    .restart local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    move-object/from16 v21, v1
-
-    .restart local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 v22, v1
-
-    .restart local v22    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v1, Ljava/util/List;
-
-    move-object/from16 p3, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-object/from16 v28, p2
-
-    move-object/from16 v30, v1
-
-    move-object/from16 v29, v3
-
-    move-wide/from16 v23, v7
-
-    move-object/from16 v1, v21
-
-    move-object/from16 v3, p3
-
-    move-object v8, v2
-
-    move-object v7, v4
-
-    move-object/from16 v2, v22
-
-    move-object/from16 v4, p4
-
-    move-wide/from16 v21, v14
-
-    move-wide v14, v9
-
-    move/from16 v10, v17
-
-    goto/16 :goto_d
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "now":J
-    .end local v7    # "mark":J
-    .end local v9    # "lastLog":J
-    .end local v11    # "deadline":J
-    .end local v13    # "resends":I
-    .end local v14    # "since":J
-    .end local v17    # "retries":I
-    .end local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v19    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v22    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    :pswitch_3
-    iget-wide v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .restart local v5    # "now":J
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .restart local v7    # "mark":J
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .restart local v9    # "lastLog":J
-    iget v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v1, "retries":I
-    iget-wide v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .restart local v11    # "deadline":J
-    iget v13, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    .restart local v13    # "resends":I
-    iget-wide v14, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    move/from16 v17, v1
-
-    .end local v1    # "retries":I
-    .restart local v14    # "since":J
-    .restart local v17    # "retries":I
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    move-object/from16 v18, v1
-
-    .restart local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-object/from16 v19, v1
-
-    .restart local v19    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-object/from16 v20, v1
-
-    .restart local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    move-object/from16 v21, v1
-
-    .restart local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 v22, v1
-
-    .restart local v22    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v1, Ljava/util/List;
-
-    move-object/from16 p3, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-object/from16 v26, p2
-
-    move-object/from16 v28, v3
-
-    move-object/from16 v3, v22
-
-    move-wide/from16 v22, v14
-
-    move-wide v14, v9
-
-    move v10, v13
-
-    move-object/from16 v9, p3
-
-    move-wide v12, v11
-
-    move-object v11, v2
-
-    move-object/from16 v2, v20
-
-    move-object/from16 v20, p4
-
-    goto/16 :goto_b
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "now":J
-    .end local v7    # "mark":J
-    .end local v9    # "lastLog":J
-    .end local v11    # "deadline":J
-    .end local v13    # "resends":I
-    .end local v14    # "since":J
-    .end local v17    # "retries":I
-    .end local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v19    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v22    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    :pswitch_4
-    iget-wide v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .restart local v5    # "now":J
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .restart local v7    # "mark":J
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .restart local v9    # "lastLog":J
-    iget v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v1, "retries":I
-    iget-wide v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .restart local v11    # "deadline":J
-    iget v13, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    .restart local v13    # "resends":I
-    iget-wide v14, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    move/from16 v17, v1
-
-    .end local v1    # "retries":I
-    .restart local v14    # "since":J
-    .restart local v17    # "retries":I
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiNode;
-
-    move-object/from16 v18, v1
-
-    .local v18, "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    move-object/from16 v19, v1
-
-    .local v19, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-object/from16 v20, v1
-
-    .local v20, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-object/from16 v21, v1
-
-    .local v21, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    move-object/from16 v22, v1
-
-    .local v22, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 v23, v1
-
-    .local v23, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v1, Ljava/util/List;
-
-    move-object/from16 p3, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-object/from16 v26, p2
-
-    move-object/from16 v28, v3
-
-    move-wide/from16 v29, v7
-
-    move-wide/from16 v31, v14
-
-    move-object/from16 v8, v20
-
-    move-object/from16 v3, v23
-
-    move-object/from16 v20, p4
-
-    move-wide/from16 v23, v5
-
-    move-wide v14, v9
-
-    move-wide v6, v11
-
-    move/from16 v10, v17
-
-    move-object/from16 v17, v1
-
-    move-object v11, v2
-
-    move-object v5, v4
-
-    move-object/from16 v4, v21
-
-    move-object/from16 v2, p3
-
-    move-object/from16 v1, v18
-
-    goto/16 :goto_8
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "now":J
-    .end local v7    # "mark":J
-    .end local v9    # "lastLog":J
-    .end local v11    # "deadline":J
-    .end local v13    # "resends":I
-    .end local v14    # "since":J
-    .end local v17    # "retries":I
-    .end local v18    # "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local v19    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v20    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v21    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    :pswitch_5
-    iget-wide v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .restart local v5    # "now":J
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .restart local v7    # "mark":J
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .restart local v9    # "lastLog":J
-    iget v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v1, "retries":I
-    iget-wide v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .restart local v11    # "deadline":J
-    iget v13, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    .restart local v13    # "resends":I
-    iget-wide v14, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    move/from16 v17, v1
-
-    .end local v1    # "retries":I
-    .restart local v14    # "since":J
-    .restart local v17    # "retries":I
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiNode;
-
-    move-object/from16 v18, v1
-
-    .restart local v18    # "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    move-object/from16 v19, v1
-
-    .restart local v19    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-object/from16 v20, v1
-
-    .restart local v20    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-object/from16 v21, v1
-
-    .restart local v21    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    move-object/from16 v22, v1
-
-    .restart local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 v23, v1
-
-    .restart local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v1, Ljava/util/List;
-
-    move-object/from16 p3, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-object/from16 v26, p2
-
-    move-object/from16 v28, v3
-
-    move-wide/from16 v29, v7
-
-    move v7, v13
-
-    move-object/from16 v8, v20
-
-    move-object/from16 v3, v23
-
-    move-object/from16 v20, p4
-
-    move-wide/from16 v23, v5
-
-    move-wide v5, v11
-
-    move-wide v12, v14
-
-    move-object v11, v2
-
-    move-wide v14, v9
-
-    move/from16 v10, v17
-
-    move-object/from16 v2, p3
-
-    move-object v9, v4
-
-    move-object/from16 v4, v21
-
-    goto/16 :goto_7
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "now":J
-    .end local v7    # "mark":J
-    .end local v9    # "lastLog":J
-    .end local v11    # "deadline":J
-    .end local v13    # "resends":I
-    .end local v14    # "since":J
-    .end local v17    # "retries":I
-    .end local v18    # "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local v19    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v20    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v21    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    :pswitch_6
-    iget-wide v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .restart local v5    # "now":J
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .restart local v7    # "mark":J
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .restart local v9    # "lastLog":J
-    iget v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v1, "retries":I
-    iget-wide v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .restart local v11    # "deadline":J
-    iget v13, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    .restart local v13    # "resends":I
-    iget-wide v14, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    move/from16 v17, v1
-
-    .end local v1    # "retries":I
-    .restart local v14    # "since":J
-    .restart local v17    # "retries":I
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiNode;
-
-    move-object/from16 v18, v1
-
-    .local v18, "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    move-object/from16 v19, v1
-
-    .restart local v19    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-object/from16 v20, v1
-
-    .restart local v20    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-object/from16 v21, v1
-
-    .restart local v21    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    move-object/from16 v22, v1
-
-    .restart local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 v23, v1
-
-    .restart local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v1, Ljava/util/List;
-
-    move-object/from16 p3, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-wide/from16 v26, v11
-
-    move-object v11, v2
-
-    move-object/from16 v2, v23
-
-    move-wide/from16 v23, v14
-
-    move v15, v13
-
-    move-wide/from16 v13, v26
-
-    move-object/from16 v26, p2
-
-    move-object v12, v4
-
-    move-object/from16 v27, v20
-
-    move-object/from16 v20, p4
-
-    move-object v4, v1
-
-    move-object/from16 v1, v22
-
-    move-wide/from16 v33, v5
-
-    move-object/from16 v5, p3
-
-    move-object v6, v3
-
-    move-object/from16 v3, v21
-
-    move-wide/from16 v21, v9
-
-    move-wide v9, v7
-
-    move-wide/from16 v7, v33
-
-    goto/16 :goto_5
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "now":J
-    .end local v7    # "mark":J
-    .end local v9    # "lastLog":J
-    .end local v11    # "deadline":J
-    .end local v13    # "resends":I
-    .end local v14    # "since":J
-    .end local v17    # "retries":I
-    .end local v18    # "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local v19    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v20    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v21    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local p1    # "pkg":Ljava/lang/String;
-    :pswitch_7
-    iget-wide v5, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    .local v5, "mark":J
-    iget-wide v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    .local v7, "lastLog":J
-    iget v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    .local v1, "retries":I
-    iget-wide v9, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    .local v9, "deadline":J
-    iget v11, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    .local v11, "resends":I
-    iget-wide v12, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    .local v12, "since":J
-    iget-object v14, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    check-cast v14, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    .local v14, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v15, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    check-cast v15, Ljava/util/List;
-
-    move/from16 v17, v1
-
-    .end local v1    # "retries":I
-    .end local p3    # "names":Ljava/util/List;
-    .local v15, "names":Ljava/util/List;
-    .restart local v17    # "retries":I
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    check-cast v1, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-object/from16 p2, v1
-
-    iget-object v1, v2, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    check-cast v1, Ljava/lang/String;
-
-    .end local p1    # "pkg":Ljava/lang/String;
-    .local v1, "pkg":Ljava/lang/String;
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    move-wide/from16 p0, v9
-
-    move-object/from16 v9, p2
-
-    move-wide/from16 p2, p0
-
-    move/from16 p0, v11
-
-    move-object v11, v2
-
-    move/from16 v2, p0
-
-    move-wide/from16 p0, v7
-
-    move-object v8, v15
-
-    move/from16 v10, v17
-
-    move-object/from16 v33, v1
-
-    move-object/from16 v1, p4
-
-    move-object/from16 v34, v4
-
-    move-object/from16 v4, v33
-
-    move-wide/from16 v35, v12
-
-    move-object v12, v3
-
-    move-object/from16 v13, v34
-
-    move-wide/from16 v33, v5
-
-    move-object v5, v14
-
-    move-wide/from16 v14, v33
-
-    move-wide/from16 v6, v35
-
-    goto/16 :goto_2
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v5    # "mark":J
-    .end local v7    # "lastLog":J
-    .end local v9    # "deadline":J
-    .end local v11    # "resends":I
-    .end local v12    # "since":J
-    .end local v14    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v15    # "names":Ljava/util/List;
-    .end local v17    # "retries":I
-    .restart local p1    # "pkg":Ljava/lang/String;
-    .restart local p3    # "names":Ljava/util/List;
-    :pswitch_8
-    invoke-static {v3}, Lkotlin/ResultKt;->throwOnFailure(Ljava/lang/Object;)V
-
-    .line 659
-    move-object/from16 v1, p2
-
-    .line 660
-    .local v1, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
-
-    move-result-wide v5
-
-    .line 661
-    .local v5, "since":J
-    const/4 v7, 0x0
-
-    .line 662
-    .local v7, "resends":I
-    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
-
-    move-result-wide v8
-
-    iget-object v10, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->settings:Lio/github/ewfefrs/g2snap/Settings;
-
-    invoke-virtual {v10}, Lio/github/ewfefrs/g2snap/Settings;->getAnswerTimeoutSec()I
-
-    move-result v10
-
-    int-to-long v10, v10
-
-    const-wide/16 v12, 0x3e8
-
-    mul-long/2addr v10, v12
-
-    add-long/2addr v8, v10
-
-    .line 663
-    .local v8, "deadline":J
-    const/4 v10, 0x0
-
-    .line 664
-    .local v10, "retries":I
-    const-wide/16 v11, 0x0
-
-    move-object/from16 p0, p2
-
-    move-wide v14, v5
-
-    move v13, v7
-
-    move-object v5, v2
-
-    move-object v6, v3
-
-    move-object v7, v4
-
-    move-object/from16 v3, p3
-
-    move-object/from16 v4, p4
-
-    move-object v2, v1
-
-    move-object/from16 v1, p1
-
-    .line 665
-    .end local v7    # "resends":I
-    .end local p1    # "pkg":Ljava/lang/String;
-    .end local p2    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local p3    # "names":Ljava/util/List;
-    .end local p4    # "$completion":Lkotlin/coroutines/Continuation;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "pkg":Ljava/lang/String;
-    .local v2, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v3, "names":Ljava/util/List;
-    .local v4, "$completion":Lkotlin/coroutines/Continuation;
-    .local v5, "$continuation":Lkotlin/coroutines/Continuation;
-    .local v6, "$result":Ljava/lang/Object;
-    .local v11, "lastLog":J
-    .restart local v13    # "resends":I
-    .local v14, "since":J
-    .local p0, "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    :goto_1
-    nop
-
-    .line 666
-    move-object/from16 p1, v4
-
-    .end local v4    # "$completion":Lkotlin/coroutines/Continuation;
-    .local p1, "$completion":Lkotlin/coroutines/Continuation;
-    iget-object v4, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->svc:Lio/github/ewfefrs/g2snap/automation/SnapService;
-
-    move-object/from16 p2, v6
-
-    move-object/from16 v17, v7
-
-    .end local v6    # "$result":Ljava/lang/Object;
-    .local p2, "$result":Ljava/lang/Object;
-    invoke-virtual {v4}, Lio/github/ewfefrs/g2snap/automation/SnapService;->uiMark()J
-
-    move-result-wide v6
-
-    .line 667
-    .local v6, "mark":J
-    iput-object v1, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    invoke-static/range {p0 .. p0}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    iput-object v4, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v3, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v2, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    const/4 v4, 0x0
-
-    iput-object v4, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    iput-object v4, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    iput-object v4, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    iput-object v4, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    iput-object v4, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    iput-wide v14, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v13, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v8, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v10, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v11, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    iput-wide v6, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    const/4 v4, 0x1
-
-    iput v4, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    invoke-direct {v0, v5}, Lio/github/ewfefrs/g2snap/automation/Runner;->capture(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    move-object/from16 v18, v0
-
-    move-object/from16 v0, v17
-
-    .end local v0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v18, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    if-ne v4, v0, :cond_1
-
-    .line 658
+    .locals 1
+    invoke-static {p0, p1, p2, p3, p4}, Lio/github/ewfefrs/g2snap/automation/ProviderMonitor;->waitForAnswer(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/AnswerWatcher;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    move-result-object v0
     return-object v0
-
-    .line 667
-    :cond_1
-    move-wide/from16 v33, v14
-
-    move-wide v14, v6
-
-    move-wide/from16 v6, v33
-
-    move-wide/from16 v33, v8
-
-    move-object/from16 v9, p0
-
-    move-object v8, v3
-
-    move-object v3, v4
-
-    move-object v4, v1
-
-    move-object/from16 v1, p1
-
-    move-wide/from16 p0, v11
-
-    move-object/from16 v12, p2
-
-    move-object v11, v5
-
-    move-wide/from16 p2, v33
-
-    move-object v5, v2
-
-    move v2, v13
-
-    move-object v13, v0
-
-    move-object/from16 v0, v18
-
-    .line 658
-    .end local v3    # "names":Ljava/util/List;
-    .end local v13    # "resends":I
-    .end local v18    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .end local p1    # "$completion":Lkotlin/coroutines/Continuation;
-    .restart local v0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "$completion":Lkotlin/coroutines/Continuation;
-    .local v2, "resends":I
-    .local v4, "pkg":Ljava/lang/String;
-    .local v5, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v6, "since":J
-    .local v8, "names":Ljava/util/List;
-    .local v9, "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v11, "$continuation":Lkotlin/coroutines/Continuation;
-    .local v12, "$result":Ljava/lang/Object;
-    .local v14, "mark":J
-    .local p0, "lastLog":J
-    .local p2, "deadline":J
-    :goto_2
-    check-cast v3, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-
-    .line 668
-    .local v3, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    move-object/from16 v17, v3
-
-    .end local v3    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v17, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    invoke-virtual/range {v17 .. v17}, Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;->getSnap()Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-
-    move-result-object v3
-
-    .line 669
-    .local v3, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    move-wide/from16 v18, v6
-
-    .end local v6    # "since":J
-    .local v18, "since":J
-    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
-
-    move-result-wide v6
-
-    .line 670
-    .local v6, "now":J
-    move-object/from16 p4, v8
-
-    .end local v8    # "names":Ljava/util/List;
-    .local p4, "names":Ljava/util/List;
-    invoke-direct {v0, v3, v4}, Lio/github/ewfefrs/g2snap/automation/Runner;->sample(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-
-    move-result-object v8
-
-    # PATCH: no internet while waiting for the answer -> stop early with a clear error
-    invoke-static {v0}, Lio/github/ewfefrs/g2snap/automation/FixGuards;->answerCheck(Lio/github/ewfefrs/g2snap/automation/Runner;)V
-
-    .line 671
-    .local v8, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    move-object/from16 v20, v1
-
-    .end local v1    # "$completion":Lkotlin/coroutines/Continuation;
-    .local v20, "$completion":Lkotlin/coroutines/Continuation;
-    invoke-virtual {v5, v6, v7, v8}, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;->update(JLio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;)Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    move-result-object v1
-
-    .line 672
-    .local v1, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    sub-long v21, v6, p0
-
-    const-wide/16 v23, 0x2710
-
-    cmp-long v21, v21, v23
-
-    if-lez v21, :cond_2
-
-    .line 673
-    move-wide/from16 v21, v6
-
-    .line 674
-    .end local p0    # "lastLog":J
-    .local v21, "lastLog":J
-    move-object/from16 v23, v5
-
-    .end local v5    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v5, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
-
-    move-wide/from16 v24, v6
-
-    .end local v6    # "now":J
-    .local v24, "now":J
-    invoke-virtual {v8}, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;->getGenerating()Z
-
-    move-result v6
-
-    invoke-virtual {v8}, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;->getCopyButtons()I
-
-    move-result v7
-
-    invoke-virtual {v3}, Lio/github/ewfefrs/g2snap/core/UiSnapshot;->getNodes()Ljava/util/List;
-
-    move-result-object v26
-
-    move-object/from16 v27, v8
-
-    .end local v8    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .local v27, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    invoke-interface/range {v26 .. v26}, Ljava/util/List;->size()I
-
-    move-result v8
-
-    move-object/from16 v26, v9
-
-    .end local v9    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v26, "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    new-instance v9, Ljava/lang/StringBuilder;
-
-    invoke-direct {v9}, Ljava/lang/StringBuilder;-><init>()V
-
-    move-object/from16 v28, v12
-
-    .end local v12    # "$result":Ljava/lang/Object;
-    .local v28, "$result":Ljava/lang/Object;
-    const-string v12, "\u2026\u0436\u0434\u0443: \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f="
-
-    invoke-virtual {v9, v12}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v9
-
-    invoke-virtual {v9, v6}, Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    const-string v9, ", \u00ab\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c\u00bb="
-
-    invoke-virtual {v6, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    const-string v7, ", \u044d\u043b\u0435\u043c\u0435\u043d\u0442\u043e\u0432="
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6, v8}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v6
-
-    invoke-virtual {v5, v6}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
-
-    goto :goto_3
-
-    .line 672
-    .end local v21    # "lastLog":J
-    .end local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v24    # "now":J
-    .end local v26    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v27    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v28    # "$result":Ljava/lang/Object;
-    .restart local v5    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local v6    # "now":J
-    .restart local v8    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .restart local v9    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local v12    # "$result":Ljava/lang/Object;
-    .restart local p0    # "lastLog":J
-    :cond_2
-    move-object/from16 v23, v5
-
-    move-wide/from16 v24, v6
-
-    move-object/from16 v27, v8
-
-    move-object/from16 v26, v9
-
-    move-object/from16 v28, v12
-
-    .end local v5    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v6    # "now":J
-    .end local v8    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v9    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v12    # "$result":Ljava/lang/Object;
-    .restart local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local v24    # "now":J
-    .restart local v26    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local v27    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .restart local v28    # "$result":Ljava/lang/Object;
-    move-wide/from16 v21, p0
-
-    .line 676
-    .end local p0    # "lastLog":J
-    .restart local v21    # "lastLog":J
-    :goto_3
-    invoke-direct {v0}, Lio/github/ewfefrs/g2snap/automation/Runner;->toastLog()V
-
-    .line 679
-    sget-object v5, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;->WAITING:Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-
-    const/4 v9, 0x2
-
-    if-ne v1, v5, :cond_7
-
-    invoke-virtual/range {v23 .. v23}, Lio/github/ewfefrs/g2snap/core/AnswerWatcher;->getActive()Z
-
-    move-result v5
-
-    if-nez v5, :cond_7
-
-    sub-long v6, v24, v18
-
-    const-wide/16 v29, 0x1770
-
-    cmp-long v5, v6, v29
-
-    if-lez v5, :cond_7
-
-    if-ge v2, v9, :cond_7
-
-    .line 680
-    sget-object v5, Lio/github/ewfefrs/g2snap/core/Finder;->INSTANCE:Lio/github/ewfefrs/g2snap/core/Finder;
-
-    move-object/from16 v6, p4
-
-    check-cast v6, Ljava/util/Collection;
-
-    invoke-virtual {v5, v3, v4, v6}, Lio/github/ewfefrs/g2snap/core/Finder;->photosInComposer(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/util/Collection;)Z
-
-    move-result v5
-
-    if-eqz v5, :cond_6
-
-    .line 682
-    move v5, v2
-
-    .end local v2    # "resends":I
-    .local v5, "resends":I
-    sget-object v2, Lio/github/ewfefrs/g2snap/core/Finder;->INSTANCE:Lio/github/ewfefrs/g2snap/core/Finder;
-
-    sget-object v6, Lio/github/ewfefrs/g2snap/core/UiLabels;->INSTANCE:Lio/github/ewfefrs/g2snap/core/UiLabels;
-
-    invoke-virtual {v6}, Lio/github/ewfefrs/g2snap/core/UiLabels;->getSEND()Ljava/util/List;
-
-    move-result-object v6
-
-    check-cast v6, Ljava/util/Collection;
-
-    const/16 v7, 0x8
-
-    const/4 v8, 0x0
-
-    move v12, v5
-
-    move-object v5, v6
-
-    .end local v5    # "resends":I
-    .local v12, "resends":I
-    const/4 v6, 0x0
-
-    move-object/from16 p1, v1
-
-    move v9, v12
-
-    move-wide/from16 v31, v18
-
-    move-object/from16 v1, p4
-
-    move-wide/from16 v18, v14
-
-    move-wide/from16 v14, v21
-
-    move-object/from16 v33, v17
-
-    move-object/from16 v17, v13
-
-    move-wide/from16 v12, p2
-
-    move-object/from16 p2, v33
-
-    .end local v17    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v21    # "lastLog":J
-    .end local p4    # "names":Ljava/util/List;
-    .local v1, "names":Ljava/util/List;
-    .local v9, "resends":I
-    .local v12, "deadline":J
-    .local v14, "lastLog":J
-    .local v18, "mark":J
-    .local v31, "since":J
-    .local p1, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local p2, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    invoke-static/range {v2 .. v8}, Lio/github/ewfefrs/g2snap/core/Finder;->button$default(Lio/github/ewfefrs/g2snap/core/Finder;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/util/Collection;IILjava/lang/Object;)Lio/github/ewfefrs/g2snap/core/UiNode;
-
-    move-result-object v2
-
-    if-eqz v2, :cond_3
-
-    move-object v5, v2
-
-    .line 1771
-    .local v5, "it\\1":Lio/github/ewfefrs/g2snap/core/UiNode;
-    const/4 v6, 0x0
-
-    .line 682
-    .local v6, "$i$a$-takeIf-Runner$waitAnswer$btn$1\\1\\682\\0":I
-    invoke-virtual {v5}, Lio/github/ewfefrs/g2snap/core/UiNode;->getEnabled()Z
-
-    move-result v5
-
-    .end local v5    # "it\\1":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local v6    # "$i$a$-takeIf-Runner$waitAnswer$btn$1\\1\\682\\0":I
-    if-eqz v5, :cond_3
-
-    goto :goto_4
-
-    :cond_3
-    const/4 v2, 0x0
-
-    .line 683
-    .local v2, "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    :goto_4
-    if-eqz v2, :cond_5
-
-    .line 684
-    add-int/lit8 v5, v9, 0x1
-
-    .line 685
-    .end local v9    # "resends":I
-    .local v5, "resends":I
-    iget-object v6, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
-
-    const-string v7, "\u041e\u0442\u0432\u0435\u0442\u0430 \u043d\u0435\u0442, \u0444\u043e\u0442\u043e \u0432\u0441\u0451 \u0435\u0449\u0451 \u0432 \u043f\u043e\u043b\u0435 \u0432\u0432\u043e\u0434\u0430 \u2014 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043d\u0435 \u0443\u0448\u043b\u043e, \u0436\u043c\u0443 \u00ab\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c\u00bb"
-
-    invoke-virtual {v6, v7}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
-
-    .line 686
-    invoke-direct {v0, v3, v4}, Lio/github/ewfefrs/g2snap/automation/Runner;->newWatcher(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-result-object v6
-
-    .line 687
-    .end local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v6, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    move-wide/from16 v7, v24
-
-    .line 688
-    .end local v31    # "since":J
-    .local v7, "since":J
-    iget-object v9, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->act:Lio/github/ewfefrs/g2snap/automation/Actor;
-
-    iput-object v4, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    move-object/from16 v21, v0
-
-    .end local v0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v21, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    invoke-static/range {v26 .. v26}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v6, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    invoke-static/range {p2 .. p2}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    invoke-static {v3}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    invoke-static/range {v27 .. v27}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    invoke-static/range {p1 .. p1}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    invoke-static {v2}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    iput-wide v7, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v5, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v12, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v10, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v14, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    move/from16 p3, v5
-
-    move-object/from16 p4, v6
-
-    move-wide/from16 v5, v18
-
-    .end local v6    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v18    # "mark":J
-    .local v5, "mark":J
-    .local p3, "resends":I
-    .local p4, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iput-wide v5, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    move-wide/from16 v18, v7
-
-    .end local v24    # "now":J
-    .local v7, "now":J
-    .local v18, "since":J
-    iput-wide v7, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    const/4 v0, 0x2
-
-    iput v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    move-object/from16 v0, p2
-
-    .end local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v0, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    invoke-virtual {v9, v0, v2, v11}, Lio/github/ewfefrs/g2snap/automation/Actor;->click(Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;Lio/github/ewfefrs/g2snap/core/UiNode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v9
-
-    move-object/from16 p2, v2
-
-    move-object/from16 v2, v17
-
-    .end local v2    # "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .local p2, "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    if-ne v9, v2, :cond_4
-
-    .line 658
-    return-object v2
-
-    .line 688
-    :cond_4
-    move/from16 v17, v10
-
-    move-wide/from16 v23, v18
-
-    move-object/from16 v19, p1
-
-    move-object/from16 v18, p2
-
-    move-wide v9, v5
-
-    move-object/from16 v6, v28
-
-    move-object v5, v1
-
-    move-object v1, v0
-
-    move-object/from16 v0, v21
-
-    move-wide/from16 v21, v14
-
-    move/from16 v15, p3
-
-    move-wide v13, v12
-
-    move-object v12, v2
-
-    move-object/from16 v2, p4
-
-    .line 689
-    .end local v10    # "retries":I
-    .end local v12    # "deadline":J
-    .end local v14    # "lastLog":J
-    .end local v28    # "$result":Ljava/lang/Object;
-    .end local p1    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local p2    # "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local p3    # "resends":I
-    .end local p4    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v2, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v5, "names":Ljava/util/List;
-    .local v6, "$result":Ljava/lang/Object;
-    .local v9, "mark":J
-    .local v13, "deadline":J
-    .local v15, "resends":I
-    .local v17, "retries":I
-    .local v18, "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .restart local v19    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v21, "lastLog":J
-    .local v23, "since":J
-    :goto_5
-    move-object v1, v4
-
-    move-object v3, v5
-
-    move-object v5, v11
-
-    move-object v7, v12
-
-    move-wide v8, v13
-
-    move v13, v15
-
-    move/from16 v10, v17
-
-    move-object/from16 v4, v20
-
-    move-wide/from16 v11, v21
-
-    move-wide/from16 v14, v23
-
-    move-object/from16 p0, v26
-
-    goto/16 :goto_1
-
-    .line 683
-    .end local v5    # "names":Ljava/util/List;
-    .end local v6    # "$result":Ljava/lang/Object;
-    .end local v7    # "now":J
-    .end local v13    # "deadline":J
-    .end local v15    # "resends":I
-    .end local v17    # "retries":I
-    .end local v19    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v21    # "lastLog":J
-    .local v1, "names":Ljava/util/List;
-    .local v2, "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .local v9, "resends":I
-    .restart local v10    # "retries":I
-    .restart local v12    # "deadline":J
-    .restart local v14    # "lastLog":J
-    .local v18, "mark":J
-    .local v23, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .restart local v24    # "now":J
-    .restart local v28    # "$result":Ljava/lang/Object;
-    .restart local v31    # "since":J
-    .restart local p1    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local p2, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    :cond_5
-    move-object/from16 v21, v0
-
-    move-wide/from16 v5, v18
-
-    move-wide/from16 v7, v24
-
-    move-object/from16 v0, p2
-
-    move-object/from16 p2, v2
-
-    move-object/from16 v2, v17
-
-    .end local v2    # "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local v18    # "mark":J
-    .end local v24    # "now":J
-    .local v0, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v5, "mark":J
-    .restart local v7    # "now":J
-    .local v21, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local p2, "btn":Lio/github/ewfefrs/g2snap/core/UiNode;
-    goto :goto_6
-
-    .line 680
-    .end local v5    # "mark":J
-    .end local v7    # "now":J
-    .end local v9    # "resends":I
-    .end local v12    # "deadline":J
-    .end local v31    # "since":J
-    .end local p1    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v2, "resends":I
-    .local v14, "mark":J
-    .local v17, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v18, "since":J
-    .local v21, "lastLog":J
-    .restart local v24    # "now":J
-    .local p2, "deadline":J
-    .local p4, "names":Ljava/util/List;
-    :cond_6
-    move-object/from16 p1, v1
-
-    move v9, v2
-
-    move-object v2, v13
-
-    move-wide v5, v14
-
-    move-wide/from16 v31, v18
-
-    move-wide/from16 v14, v21
-
-    move-wide/from16 v7, v24
-
-    move-wide/from16 v12, p2
-
-    move-object/from16 v1, p4
-
-    move-object/from16 v21, v0
-
-    move-object/from16 v0, v17
-
-    .end local v2    # "resends":I
-    .end local v17    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v18    # "since":J
-    .end local v24    # "now":J
-    .end local p2    # "deadline":J
-    .end local p4    # "names":Ljava/util/List;
-    .local v0, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v1, "names":Ljava/util/List;
-    .restart local v5    # "mark":J
-    .restart local v7    # "now":J
-    .restart local v9    # "resends":I
-    .restart local v12    # "deadline":J
-    .local v14, "lastLog":J
-    .local v21, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .restart local v31    # "since":J
-    .restart local p1    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    goto :goto_6
-
-    .line 679
-    .end local v5    # "mark":J
-    .end local v7    # "now":J
-    .end local v9    # "resends":I
-    .end local v12    # "deadline":J
-    .end local v31    # "since":J
-    .end local p1    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .restart local v2    # "resends":I
-    .local v14, "mark":J
-    .restart local v17    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local v18    # "since":J
-    .local v21, "lastLog":J
-    .restart local v24    # "now":J
-    .restart local p2    # "deadline":J
-    .restart local p4    # "names":Ljava/util/List;
-    :cond_7
-    move-object/from16 p1, v1
-
-    move v9, v2
-
-    move-object v2, v13
-
-    move-wide v5, v14
-
-    move-wide/from16 v31, v18
-
-    move-wide/from16 v14, v21
-
-    move-wide/from16 v7, v24
-
-    move-wide/from16 v12, p2
-
-    move-object/from16 v1, p4
-
-    move-object/from16 v21, v0
-
-    move-object/from16 v0, v17
-
-    .line 692
-    .end local v2    # "resends":I
-    .end local v17    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v18    # "since":J
-    .end local v24    # "now":J
-    .end local p2    # "deadline":J
-    .end local p4    # "names":Ljava/util/List;
-    .local v0, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v1, "names":Ljava/util/List;
-    .restart local v5    # "mark":J
-    .restart local v7    # "now":J
-    .restart local v9    # "resends":I
-    .restart local v12    # "deadline":J
-    .local v14, "lastLog":J
-    .local v21, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .restart local v31    # "since":J
-    .restart local p1    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    :goto_6
-    sget-object v17, Lio/github/ewfefrs/g2snap/automation/Runner$WhenMappings;->$EnumSwitchMapping$1:[I
-
-    invoke-virtual/range {p1 .. p1}, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;->ordinal()I
-
-    move-result v18
-
-    aget v17, v17, v18
-
-    packed-switch v17, :pswitch_data_1
-
-    move-object/from16 p2, v0
-
-    .end local v0    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local p2, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    new-instance v0, Lkotlin/NoWhenBranchMatchedException;
-
-    invoke-direct {v0}, Lkotlin/NoWhenBranchMatchedException;-><init>()V
-
-    throw v0
-
-    .line 703
-    .end local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local v0    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    :pswitch_9
-    move-object/from16 v19, p1
-
-    move-object/from16 v22, v0
-
-    move-wide/from16 v17, v5
-
-    move-wide/from16 p0, v7
-
-    move v7, v9
-
-    move-wide v5, v12
-
-    move-object/from16 v0, v21
-
-    move-object/from16 v8, v27
-
-    move-object v9, v2
-
-    move-object v2, v1
-
-    move-object v1, v3
-
-    move-object/from16 v3, v23
-
-    move-wide/from16 v12, v31
-
-    goto/16 :goto_9
-
-    .line 695
-    :pswitch_a
-    move-object/from16 v17, v2
-
-    const/4 v2, 0x2
-
-    if-ge v10, v2, :cond_14
-
-    .line 696
-    sget-object v2, Lio/github/ewfefrs/g2snap/core/Finder;->INSTANCE:Lio/github/ewfefrs/g2snap/core/Finder;
-
-    sget-object v18, Lio/github/ewfefrs/g2snap/core/UiLabels;->INSTANCE:Lio/github/ewfefrs/g2snap/core/UiLabels;
-
-    invoke-virtual/range {v18 .. v18}, Lio/github/ewfefrs/g2snap/core/UiLabels;->getRETRY()Ljava/util/List;
-
-    move-result-object v18
-
-    move/from16 v19, v10
-
-    .end local v10    # "retries":I
-    .local v19, "retries":I
-    move-object/from16 v10, v18
-
-    check-cast v10, Ljava/util/Collection;
-
-    move-object/from16 p2, v0
-
-    .end local v0    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    const/16 v0, 0x3c
-
-    invoke-virtual {v2, v3, v4, v10, v0}, Lio/github/ewfefrs/g2snap/core/Finder;->first(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Ljava/util/Collection;I)Lio/github/ewfefrs/g2snap/core/UiNode;
-
-    move-result-object v0
-
-    if-eqz v0, :cond_13
-
-    .line 697
-    .local v0, "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    add-int/lit8 v10, v19, 0x1
-
-    .line 698
-    .end local v19    # "retries":I
-    .restart local v10    # "retries":I
-    move-object/from16 p0, v0
-
-    move-object/from16 v2, v21
-
-    .end local v0    # "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local v21    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v2, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local p0, "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    iget-object v0, v2, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
-
-    move-wide/from16 v24, v7
-
-    .end local v7    # "now":J
-    .restart local v24    # "now":J
-    new-instance v7, Ljava/lang/StringBuilder;
-
-    invoke-direct {v7}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v8, "\u0421\u0435\u0440\u0432\u0435\u0440 \u0437\u0430\u043d\u044f\u0442 \u2014 \u043f\u043e\u0432\u0442\u043e\u0440 \u2116"
-
-    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v7
-
-    invoke-virtual {v7, v10}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    move-result-object v7
-
-    invoke-virtual {v7}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v7
-
-    invoke-virtual {v0, v7}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
-
-    .line 699
-    invoke-direct {v2, v3, v4}, Lio/github/ewfefrs/g2snap/automation/Runner;->newWatcher(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-
-    move-result-object v0
-
-    .line 700
-    .end local v23    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v0, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    iget-object v7, v2, Lio/github/ewfefrs/g2snap/automation/Runner;->act:Lio/github/ewfefrs/g2snap/automation/Actor;
-
-    iput-object v4, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    invoke-static/range {v26 .. v26}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    invoke-static/range {p2 .. p2}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    iput-object v3, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    move-object/from16 v8, v27
-
-    .end local v27    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .restart local v8    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    iput-object v8, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    move-object/from16 p3, v0
-
-    .end local v0    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local p3, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    invoke-static/range {p1 .. p1}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    invoke-static/range {p0 .. p0}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    move-object/from16 p4, v1
-
-    move-wide/from16 v0, v31
-
-    .end local v1    # "names":Ljava/util/List;
-    .end local v31    # "since":J
-    .local v0, "since":J
-    .restart local p4    # "names":Ljava/util/List;
-    iput-wide v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v9, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v12, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v10, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v14, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    iput-wide v5, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    move-wide/from16 v0, v24
-
-    .end local v24    # "now":J
-    .local v0, "now":J
-    .restart local v31    # "since":J
-    iput-wide v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .end local v0    # "now":J
-    .restart local v24    # "now":J
-    const/4 v0, 0x3
-
-    iput v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    move-object/from16 v1, p0
-
-    move-object/from16 v0, p2
-
-    .end local p0    # "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v0, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v1, "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    invoke-virtual {v7, v0, v1, v11}, Lio/github/ewfefrs/g2snap/automation/Actor;->click(Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;Lio/github/ewfefrs/g2snap/core/UiNode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v7
-
-    move-object/from16 v0, v17
-
-    .end local v0    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    if-ne v7, v0, :cond_8
-
-    .line 658
-    return-object v0
-
-    .line 700
-    :cond_8
-    move-object/from16 v19, p1
-
-    move-object/from16 v22, p2
-
-    move-object/from16 v18, v1
-
-    move-object v1, v4
-
-    move-wide/from16 v29, v5
-
-    move v7, v9
-
-    move-wide v5, v12
-
-    move-wide/from16 v23, v24
-
-    move-wide/from16 v12, v31
-
-    move-object v9, v0
-
-    move-object v0, v2
-
-    move-object v4, v3
-
-    move-object/from16 v3, p3
-
-    move-object/from16 v2, p4
-
-    .line 701
-    .end local v9    # "resends":I
-    .end local v24    # "now":J
-    .end local v31    # "since":J
-    .end local p1    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local p3    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local p4    # "names":Ljava/util/List;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "pkg":Ljava/lang/String;
-    .local v2, "names":Ljava/util/List;
-    .local v3, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v4, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v5, "deadline":J
-    .local v7, "resends":I
-    .local v12, "since":J
-    .local v18, "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .local v19, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .restart local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v23, "now":J
-    .local v29, "mark":J
-    :goto_7
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    move-object/from16 p0, v0
-
-    .end local v0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local p0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    invoke-static/range {v26 .. v26}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v2, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v3, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    invoke-static/range {v22 .. v22}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    iput-object v4, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    iput-object v8, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    invoke-static/range {v19 .. v19}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    invoke-static/range {v18 .. v18}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    iput-object v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    iput-wide v12, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v7, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v5, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v10, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v14, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    move-object/from16 v17, v1
-
-    move-wide/from16 v0, v29
-
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v29    # "mark":J
-    .local v0, "mark":J
-    .local v17, "pkg":Ljava/lang/String;
-    iput-wide v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    move-wide/from16 v0, v23
-
-    .end local v23    # "now":J
-    .local v0, "now":J
-    .restart local v29    # "mark":J
-    iput-wide v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .end local v0    # "now":J
-    .restart local v23    # "now":J
-    const/4 v0, 0x4
-
-    iput v0, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    const-wide/16 v0, 0xbb8
-
-    invoke-static {v0, v1, v11}, Lkotlinx/coroutines/DelayKt;->delay(JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    move-object v1, v9
-
-    if-ne v0, v1, :cond_9
-
-    .line 658
-    return-object v1
-
-    .line 701
-    :cond_9
-    move-object/from16 v0, p0
-
-    move-wide/from16 v31, v12
-
-    move v13, v7
-
-    move-wide v6, v5
-
-    move-object v5, v1
-
-    move-object/from16 v1, v18
-
-    .end local v5    # "deadline":J
-    .end local v7    # "resends":I
-    .end local v12    # "since":J
-    .end local v18    # "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .end local p0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "retry":Lio/github/ewfefrs/g2snap/core/UiNode;
-    .local v6, "deadline":J
-    .local v13, "resends":I
-    .restart local v31    # "since":J
-    :goto_8
-    move-object v1, v4
-
-    move-object v9, v5
-
-    move-wide v5, v6
-
-    move v7, v13
-
-    move-object/from16 v4, v17
-
-    move-wide/from16 p0, v23
-
-    move-wide/from16 v17, v29
-
-    move-wide/from16 v12, v31
-
-    .line 705
-    .end local v6    # "deadline":J
-    .end local v13    # "resends":I
-    .end local v23    # "now":J
-    .end local v29    # "mark":J
-    .end local v31    # "since":J
-    .local v1, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v4, "pkg":Ljava/lang/String;
-    .restart local v5    # "deadline":J
-    .restart local v7    # "resends":I
-    .restart local v12    # "since":J
-    .local v17, "mark":J
-    .local p0, "now":J
-    :goto_9
-    cmp-long v21, p0, v5
-
-    if-gtz v21, :cond_12
-
-    .line 706
-    invoke-virtual {v1}, Lio/github/ewfefrs/g2snap/core/UiSnapshot;->getWindows()Ljava/util/List;
-
-    move-result-object v21
-
-    invoke-static/range {v21 .. v21}, Lkotlin/collections/CollectionsKt;->firstOrNull(Ljava/util/List;)Ljava/lang/Object;
-
-    move-result-object v21
-
-    check-cast v21, Lio/github/ewfefrs/g2snap/core/UiWindow;
-
-    if-eqz v21, :cond_a
-
-    invoke-virtual/range {v21 .. v21}, Lio/github/ewfefrs/g2snap/core/UiWindow;->getPackageName()Ljava/lang/String;
-
-    move-result-object v21
-
-    move-object/from16 p2, v1
-
-    move-object/from16 v1, v21
-
-    goto :goto_a
-
-    :cond_a
-    move-object/from16 p2, v1
-
-    const/4 v1, 0x0
-
-    .end local v1    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local p2, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    :goto_a
-    invoke-static {v1, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_c
-
-    .line 707
-    iget-object v1, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->log:Lio/github/ewfefrs/g2snap/automation/RunLog;
-
-    move-object/from16 p3, v9
-
-    const-string v9, "DeepSeek \u0443\u0448\u0451\u043b \u0441 \u044d\u043a\u0440\u0430\u043d\u0430 \u2014 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u044e"
-
-    invoke-virtual {v1, v9}, Lio/github/ewfefrs/g2snap/automation/RunLog;->line(Ljava/lang/String;)V
-
-    .line 708
-    sget-object v1, Lio/github/ewfefrs/g2snap/Apps;->INSTANCE:Lio/github/ewfefrs/g2snap/Apps;
-
-    iget-object v9, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->svc:Lio/github/ewfefrs/g2snap/automation/SnapService;
-
-    check-cast v9, Landroid/content/Context;
-
-    invoke-virtual {v1, v9, v4}, Lio/github/ewfefrs/g2snap/Apps;->launch(Landroid/content/Context;Ljava/lang/String;)Z
-
-    .line 709
-    iput-object v4, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    invoke-static/range {v26 .. v26}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v1
-
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v2, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v3, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    invoke-static/range {v22 .. v22}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v1
-
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    invoke-static/range {p2 .. p2}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v1
-
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    iput-object v8, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    invoke-static/range {v19 .. v19}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v1
-
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    const/4 v1, 0x0
-
-    iput-object v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    iput-wide v12, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v7, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v5, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v10, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v14, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    move-object v9, v2
-
-    move-wide/from16 v1, v17
-
-    .end local v2    # "names":Ljava/util/List;
-    .end local v17    # "mark":J
-    .local v1, "mark":J
-    .local v9, "names":Ljava/util/List;
-    iput-wide v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    move-wide/from16 v1, p0
-
-    .end local p0    # "now":J
-    .local v1, "now":J
-    .restart local v17    # "mark":J
-    iput-wide v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    move-wide/from16 v23, v1
-
-    .end local v1    # "now":J
-    .restart local v23    # "now":J
-    const/4 v1, 0x5
-
-    iput v1, v11, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    const-wide/16 v1, 0x5dc
-
-    invoke-direct {v0, v1, v2, v11}, Lio/github/ewfefrs/g2snap/automation/Runner;->settle(JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v1
-
-    move-object/from16 v2, p3
-
-    if-ne v1, v2, :cond_b
-
-    .line 658
-    return-object v2
-
-    .line 709
-    :cond_b
-    move-object v1, v4
-
-    move-object/from16 v21, v22
-
-    move-object v4, v2
-
-    move-object/from16 v2, p2
-
-    move/from16 v33, v10
-
-    move v10, v7
-
-    move-object/from16 v34, v19
-
-    move-object/from16 v19, v8
-
-    move-wide/from16 v7, v17
-
-    move-object/from16 v18, v34
-
-    move/from16 v17, v33
-
-    move-wide/from16 v33, v12
-
-    move-wide v12, v5
-
-    move-wide/from16 v5, v23
-
-    move-wide/from16 v22, v33
-
-    .line 713
-    .end local v4    # "pkg":Ljava/lang/String;
-    .end local v8    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v23    # "now":J
-    .end local p2    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v1, "pkg":Ljava/lang/String;
-    .local v2, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v5, "now":J
-    .local v7, "mark":J
-    .local v10, "resends":I
-    .local v12, "deadline":J
-    .local v17, "retries":I
-    .local v18, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v19, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .local v21, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v22, "since":J
-    :goto_b
-    move-object/from16 p1, v2
-
-    move-object/from16 p0, v19
-
-    move-object/from16 v33, v4
-
-    move-object v4, v1
-
-    move-wide v1, v12
-
-    move v13, v10
-
-    move/from16 v10, v17
-
-    move-object/from16 v17, v20
-
-    move-wide/from16 v19, v5
-
-    move-wide/from16 v5, v22
-
-    move-wide/from16 v34, v7
-
-    move-object/from16 v7, v33
-
-    move-object v8, v11
-
-    move-wide/from16 v11, v34
-
-    move-object/from16 v29, v28
-
-    move-object/from16 v28, v26
-
-    goto :goto_c
-
-    .line 706
-    .end local v1    # "pkg":Ljava/lang/String;
-    .end local v9    # "names":Ljava/util/List;
-    .end local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v2, "names":Ljava/util/List;
-    .restart local v4    # "pkg":Ljava/lang/String;
-    .local v5, "deadline":J
-    .local v7, "resends":I
-    .restart local v8    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .local v10, "retries":I
-    .local v12, "since":J
-    .local v17, "mark":J
-    .local v19, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v22, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local p0    # "now":J
-    .restart local p2    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    :cond_c
-    move-object/from16 v23, v9
-
-    move-object v9, v2
-
-    move-object/from16 v2, v23
-
-    move-wide/from16 v23, p0
-
-    .end local v2    # "names":Ljava/util/List;
-    .end local p0    # "now":J
-    .restart local v9    # "names":Ljava/util/List;
-    .restart local v23    # "now":J
-    move/from16 p0, v7
-
-    move-object v7, v2
-
-    move-wide v1, v5
-
-    move-wide v5, v12
-
-    move/from16 v13, p0
-
-    move-object/from16 p1, p2
-
-    move-object/from16 p0, v8
-
-    move-object v8, v11
-
-    move-wide/from16 v11, v17
-
-    move-object/from16 v18, v19
-
-    move-object/from16 v17, v20
-
-    move-object/from16 v21, v22
-
-    move-wide/from16 v19, v23
-
-    move-object/from16 v29, v28
-
-    move-object/from16 v28, v26
-
-    .line 713
-    .end local v7    # "resends":I
-    .end local v12    # "since":J
-    .end local v20    # "$completion":Lkotlin/coroutines/Continuation;
-    .end local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v23    # "now":J
-    .end local v26    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local p2    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v1, "deadline":J
-    .local v5, "since":J
-    .local v8, "$continuation":Lkotlin/coroutines/Continuation;
-    .local v11, "mark":J
-    .restart local v13    # "resends":I
-    .local v17, "$completion":Lkotlin/coroutines/Continuation;
-    .restart local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v19, "now":J
-    .restart local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v28, "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v29, "$result":Ljava/lang/Object;
-    .local p0, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .local p1, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    :goto_c
-    invoke-virtual/range {p0 .. p0}, Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;->getGenerating()Z
-
-    move-result v22
-
-    if-eqz v22, :cond_e
-
-    iput-object v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    move-object/from16 v30, v4
-
-    .end local v4    # "pkg":Ljava/lang/String;
-    .local v30, "pkg":Ljava/lang/String;
-    invoke-static/range {v28 .. v28}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    iput-object v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v9, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v3, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    invoke-static/range {v21 .. v21}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    iput-object v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    invoke-static/range {p1 .. p1}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    iput-object v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    invoke-static/range {p0 .. p0}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    iput-object v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    invoke-static/range {v18 .. v18}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    iput-object v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    const/4 v4, 0x0
-
-    iput-object v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    iput-wide v5, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v13, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v1, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v10, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v14, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    iput-wide v11, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    move-wide/from16 v23, v11
-
-    move-wide/from16 v11, v19
-
-    .end local v19    # "now":J
-    .local v11, "now":J
-    .local v23, "mark":J
-    iput-wide v11, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    const/4 v4, 0x6
-
-    iput v4, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    .end local v11    # "now":J
-    .restart local v19    # "now":J
-    const-wide/16 v11, 0xfa
-
-    invoke-static {v11, v12, v8}, Lkotlinx/coroutines/DelayKt;->delay(JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v4
-
-    if-ne v4, v7, :cond_d
-
-    .line 658
-    return-object v7
-
-    .line 713
-    :cond_d
-    move-wide v11, v1
-
-    move-object v2, v3
-
-    move-object v3, v9
-
-    move-object/from16 v4, v17
-
-    move-object/from16 v1, v21
-
-    move-wide/from16 v21, v5
-
-    move-wide/from16 v5, v19
-
-    move-object/from16 v19, p0
-
-    move-object/from16 v20, p1
-
-    .end local v9    # "names":Ljava/util/List;
-    .end local v17    # "$completion":Lkotlin/coroutines/Continuation;
-    .end local p0    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local p1    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v1, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v2, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v3, "names":Ljava/util/List;
-    .local v4, "$completion":Lkotlin/coroutines/Continuation;
-    .local v5, "now":J
-    .local v11, "deadline":J
-    .local v19, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .local v20, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v21, "since":J
-    :goto_d
-    move-object v5, v8
-
-    move-wide v8, v11
-
-    move-wide v11, v14
-
-    move-wide/from16 v14, v21
-
-    move-object/from16 p0, v28
-
-    move-object/from16 v6, v29
-
-    move-object/from16 v1, v30
-
-    goto/16 :goto_1
-
-    .end local v2    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v23    # "mark":J
-    .end local v30    # "pkg":Ljava/lang/String;
-    .local v1, "deadline":J
-    .local v3, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v4, "pkg":Ljava/lang/String;
-    .local v5, "since":J
-    .restart local v9    # "names":Ljava/util/List;
-    .local v11, "mark":J
-    .restart local v17    # "$completion":Lkotlin/coroutines/Continuation;
-    .local v19, "now":J
-    .local v21, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local p0    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .restart local p1    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    :cond_e
-    move-object/from16 v30, v4
-
-    move-wide/from16 v23, v11
-
-    .end local v4    # "pkg":Ljava/lang/String;
-    .end local v11    # "mark":J
-    .restart local v23    # "mark":J
-    .restart local v30    # "pkg":Ljava/lang/String;
-    iget-object v4, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->svc:Lio/github/ewfefrs/g2snap/automation/SnapService;
-
-    move-object/from16 v11, v30
-
-    .end local v30    # "pkg":Ljava/lang/String;
-    .local v11, "pkg":Ljava/lang/String;
-    iput-object v11, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    invoke-static/range {v28 .. v28}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v12
-
-    iput-object v12, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v9, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v3, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    invoke-static/range {v21 .. v21}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v12
-
-    iput-object v12, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    invoke-static/range {p1 .. p1}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v12
-
-    iput-object v12, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    invoke-static/range {p0 .. p0}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v12
-
-    iput-object v12, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    invoke-static/range {v18 .. v18}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v12
-
-    iput-object v12, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    const/4 v12, 0x0
-
-    iput-object v12, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$8:Ljava/lang/Object;
-
-    iput-wide v5, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v13, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v1, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v10, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v14, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    move/from16 v16, v13
-
-    move-wide/from16 v12, v23
-
-    .end local v13    # "resends":I
-    .end local v23    # "mark":J
-    .local v12, "mark":J
-    .local v16, "resends":I
-    iput-wide v12, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    move-object/from16 v31, v0
-
-    move-wide/from16 p2, v1
-
-    move-wide/from16 v0, v19
-
-    .end local v1    # "deadline":J
-    .end local v19    # "now":J
-    .local v0, "now":J
-    .local v31, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local p2, "deadline":J
-    iput-wide v0, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    const/4 v2, 0x7
-
-    iput v2, v8, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    const-wide/16 v25, 0x78
-
-    move-object/from16 v22, v4
-
-    move-object/from16 v27, v8
-
-    .end local v8    # "$continuation":Lkotlin/coroutines/Continuation;
-    .end local v12    # "mark":J
-    .restart local v23    # "mark":J
-    .local v27, "$continuation":Lkotlin/coroutines/Continuation;
-    invoke-virtual/range {v22 .. v27}, Lio/github/ewfefrs/g2snap/automation/SnapService;->awaitUiChange(JJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v2
-
-    if-ne v2, v7, :cond_f
-
-    .line 658
-    return-object v7
-
-    .line 713
-    :cond_f
-    move-object/from16 v19, p0
-
-    move-object/from16 v20, p1
-
-    move-wide/from16 v12, p2
-
-    move-object/from16 p1, v2
-
-    move-object v2, v3
-
-    move-wide v3, v14
-
-    move-object/from16 p2, v17
-
-    move-wide/from16 v14, v23
-
-    move-object/from16 p4, v29
-
-    move-object/from16 p0, v31
-
-    move/from16 v33, v10
-
-    move-object v10, v7
-
-    move-wide v6, v5
-
-    move-object/from16 v5, v27
-
-    move-wide/from16 v34, v0
-
-    move/from16 v0, v33
-
-    move/from16 v1, v16
-
-    move-wide/from16 v16, v34
-
-    move-object/from16 p3, v21
-
-    .end local v10    # "retries":I
-    .end local v17    # "$completion":Lkotlin/coroutines/Continuation;
-    .end local v21    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v23    # "mark":J
-    .end local v27    # "$continuation":Lkotlin/coroutines/Continuation;
-    .end local v29    # "$result":Ljava/lang/Object;
-    .end local v31    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .end local p1    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v0, "retries":I
-    .local v1, "resends":I
-    .restart local v2    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v3, "lastLog":J
-    .local v5, "$continuation":Lkotlin/coroutines/Continuation;
-    .local v6, "since":J
-    .local v12, "deadline":J
-    .local v14, "mark":J
-    .local v16, "now":J
-    .local v19, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .restart local v20    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local p0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local p2, "$completion":Lkotlin/coroutines/Continuation;
-    .local p3, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local p4, "$result":Ljava/lang/Object;
-    :goto_e
-    move-object/from16 v8, p1
-
-    check-cast v8, Ljava/lang/Boolean;
-
-    invoke-virtual {v8}, Ljava/lang/Boolean;->booleanValue()Z
-
-    move-result v8
-
-    if-eqz v8, :cond_11
-
-    iput-object v11, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$0:Ljava/lang/Object;
-
-    invoke-static/range {v28 .. v28}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$1:Ljava/lang/Object;
-
-    iput-object v9, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$2:Ljava/lang/Object;
-
-    iput-object v2, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$3:Ljava/lang/Object;
-
-    invoke-static/range {p3 .. p3}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$4:Ljava/lang/Object;
-
-    invoke-static/range {v20 .. v20}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$5:Ljava/lang/Object;
-
-    invoke-static/range {v19 .. v19}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$6:Ljava/lang/Object;
-
-    invoke-static/range {v18 .. v18}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->L$7:Ljava/lang/Object;
-
-    iput-wide v6, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$0:J
-
-    iput v1, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$0:I
-
-    iput-wide v12, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$1:J
-
-    iput v0, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->I$1:I
-
-    iput-wide v3, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$2:J
-
-    iput-wide v14, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$3:J
-
-    move v8, v0
-
-    move/from16 v21, v1
-
-    move-wide/from16 v0, v16
-
-    .end local v1    # "resends":I
-    .end local v16    # "now":J
-    .local v0, "now":J
-    .local v8, "retries":I
-    .local v21, "resends":I
-    iput-wide v0, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->J$4:J
-
-    .end local v0    # "now":J
-    .restart local v16    # "now":J
-    const/16 v0, 0x8
-
-    iput v0, v5, Lio/github/ewfefrs/g2snap/automation/Runner$waitAnswer$1;->label:I
-
-    const-wide/16 v0, 0x28
-
-    invoke-static {v0, v1, v5}, Lkotlinx/coroutines/DelayKt;->delay(JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    if-ne v0, v10, :cond_10
-
-    .line 658
-    return-object v10
-
-    .line 713
-    :cond_10
-    move-object/from16 v0, p0
-
-    move-object/from16 v1, p3
-
-    move-wide/from16 v22, v6
-
-    move-object/from16 v6, p4
-
-    move-wide/from16 v33, v3
-
-    move-object/from16 v4, p2
-
-    move-object v3, v9
-
-    move v9, v8
-
-    move-wide/from16 v7, v16
-
-    move-wide/from16 v16, v33
-
-    .end local v8    # "retries":I
-    .end local p0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .end local p2    # "$completion":Lkotlin/coroutines/Continuation;
-    .end local p3    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local p4    # "$result":Ljava/lang/Object;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v3, "names":Ljava/util/List;
-    .local v4, "$completion":Lkotlin/coroutines/Continuation;
-    .local v6, "$result":Ljava/lang/Object;
-    .local v7, "now":J
-    .local v9, "retries":I
-    .local v16, "lastLog":J
-    .local v22, "since":J
-    :goto_f
-    move-object v7, v10
-
-    move-object v1, v11
-
-    move-wide/from16 v14, v22
-
-    move-object/from16 p0, v28
-
-    move v10, v9
-
-    move-wide v8, v12
-
-    move-wide/from16 v11, v16
-
-    move/from16 v13, v21
-
-    goto/16 :goto_1
-
-    .end local v4    # "$completion":Lkotlin/coroutines/Continuation;
-    .end local v7    # "now":J
-    .end local v21    # "resends":I
-    .end local v22    # "since":J
-    .local v0, "retries":I
-    .local v1, "resends":I
-    .local v3, "lastLog":J
-    .local v6, "since":J
-    .local v9, "names":Ljava/util/List;
-    .local v16, "now":J
-    .restart local p0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .restart local p2    # "$completion":Lkotlin/coroutines/Continuation;
-    .restart local p3    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local p4    # "$result":Ljava/lang/Object;
-    :cond_11
-    move v8, v0
-
-    move/from16 v21, v1
-
-    .end local v0    # "retries":I
-    .end local v1    # "resends":I
-    .restart local v8    # "retries":I
-    .restart local v21    # "resends":I
-    move-object/from16 v0, p0
-
-    move-wide v14, v6
-
-    move-object v7, v10
-
-    move-object v1, v11
-
-    move-object/from16 p0, v28
-
-    move-object/from16 v6, p4
-
-    move v10, v8
-
-    move-wide/from16 v33, v3
-
-    move-object/from16 v4, p2
-
-    move-object v3, v9
-
-    move-wide v8, v12
-
-    move/from16 v13, v21
-
-    move-wide/from16 v11, v33
-
-    goto/16 :goto_1
-
-    .line 705
-    .end local v6    # "since":J
-    .end local v9    # "names":Ljava/util/List;
-    .end local v16    # "now":J
-    .end local v18    # "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .end local v21    # "resends":I
-    .end local p2    # "$completion":Lkotlin/coroutines/Continuation;
-    .end local p3    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local p4    # "$result":Ljava/lang/Object;
-    .local v0, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v1, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v2, "names":Ljava/util/List;
-    .local v3, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v4, "pkg":Ljava/lang/String;
-    .local v5, "deadline":J
-    .local v7, "resends":I
-    .local v8, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .restart local v10    # "retries":I
-    .local v11, "$continuation":Lkotlin/coroutines/Continuation;
-    .local v12, "since":J
-    .local v14, "lastLog":J
-    .local v17, "mark":J
-    .local v19, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local v20, "$completion":Lkotlin/coroutines/Continuation;
-    .local v22, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local v26    # "initial":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v28, "$result":Ljava/lang/Object;
-    .local p0, "now":J
-    :cond_12
-    move-object/from16 p2, v1
-
-    move-object v9, v2
-
-    .end local v1    # "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .end local v2    # "names":Ljava/util/List;
-    .restart local v9    # "names":Ljava/util/List;
-    .local p2, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    iget-object v1, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->settings:Lio/github/ewfefrs/g2snap/Settings;
-
-    invoke-virtual {v1}, Lio/github/ewfefrs/g2snap/Settings;->getAnswerTimeoutSec()I
-
-    move-result v1
-
-    new-instance v2, Ljava/lang/StringBuilder;
-
-    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
-
-    move-object/from16 v16, v3
-
-    .end local v3    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v16, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    const-string v3, "DeepSeek \u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u0437\u0430 "
-
-    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v2
-
-    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    move-result-object v1
-
-    const-string v2, " \u0441"
-
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v1
-
-    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v1
-
-    invoke-direct {v0, v1}, Lio/github/ewfefrs/g2snap/automation/Runner;->fail(Ljava/lang/String;)Ljava/lang/Void;
-
-    new-instance v1, Lkotlin/KotlinNothingValueException;
-
-    invoke-direct {v1}, Lkotlin/KotlinNothingValueException;-><init>()V
-
-    throw v1
-
-    .line 696
-    .end local v0    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .end local v8    # "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .end local v10    # "retries":I
-    .end local v16    # "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .end local v17    # "mark":J
-    .end local v22    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local p0    # "now":J
-    .local v1, "names":Ljava/util/List;
-    .local v3, "s":Lio/github/ewfefrs/g2snap/core/UiSnapshot;
-    .local v5, "mark":J
-    .local v7, "now":J
-    .local v9, "resends":I
-    .local v12, "deadline":J
-    .local v19, "retries":I
-    .local v21, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v23, "watcher":Lio/github/ewfefrs/g2snap/core/AnswerWatcher;
-    .local v27, "probe":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$Sample;
-    .local v31, "since":J
-    .local p1, "state":Lio/github/ewfefrs/g2snap/core/AnswerWatcher$State;
-    .local p2, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    :cond_13
-    move-object/from16 v2, v21
-
-    .end local v21    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .local v2, "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    const-string v0, "DeepSeek: \u0441\u0435\u0440\u0432\u0435\u0440 \u0437\u0430\u043d\u044f\u0442"
-
-    invoke-direct {v2, v0}, Lio/github/ewfefrs/g2snap/automation/Runner;->fail(Ljava/lang/String;)Ljava/lang/Void;
-
-    new-instance v0, Lkotlin/KotlinNothingValueException;
-
-    invoke-direct {v0}, Lkotlin/KotlinNothingValueException;-><init>()V
-
-    throw v0
-
-    .line 695
-    .end local v2    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .end local v19    # "retries":I
-    .end local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .local v0, "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local v10    # "retries":I
-    .restart local v21    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    :cond_14
-    move-object/from16 p2, v0
-
-    move-object/from16 v2, v21
-
-    .end local v0    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .end local v21    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .restart local v2    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .restart local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    const-string v0, "DeepSeek: \u0441\u0435\u0440\u0432\u0435\u0440 \u0437\u0430\u043d\u044f\u0442, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u043f\u043e\u0437\u0436\u0435"
-
-    invoke-direct {v2, v0}, Lio/github/ewfefrs/g2snap/automation/Runner;->fail(Ljava/lang/String;)Ljava/lang/Void;
-
-    new-instance v0, Lkotlin/KotlinNothingValueException;
-
-    invoke-direct {v0}, Lkotlin/KotlinNothingValueException;-><init>()V
-
-    throw v0
-
-    .line 693
-    .end local v2    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    .end local p2    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local v0    # "live":Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;
-    .restart local v21    # "this":Lio/github/ewfefrs/g2snap/automation/Runner;
-    :pswitch_b
-    return-object v3
-
-    :pswitch_data_0
-    .packed-switch 0x0
-        :pswitch_8
-        :pswitch_7
-        :pswitch_6
-        :pswitch_5
-        :pswitch_4
-        :pswitch_3
-        :pswitch_2
-        :pswitch_1
-        :pswitch_0
-    .end packed-switch
-
-    :pswitch_data_1
-    .packed-switch 0x1
-        :pswitch_b
-        :pswitch_a
-        :pswitch_9
-    .end packed-switch
 .end method
 
 .method private final waitFor(JJLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -59935,35 +56098,11 @@
 
     .line 317
     .local v12, "trusted":Z
-    const-wide/16 v13, 0x190
-
-    if-eqz v12, :cond_1
-
     move/from16 v17, v12
+    iget-object v11, v0, Lio/github/ewfefrs/g2snap/automation/Runner;->settings:Lio/github/ewfefrs/g2snap/Settings;
+    invoke-static {v11, v10}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->uploadWait(Lio/github/ewfefrs/g2snap/Settings;I)J
+    move-result-wide v14
 
-    move-wide v14, v13
-
-    goto :goto_1
-
-    :cond_1
-    add-int/lit8 v15, v10, -0x1
-
-    move/from16 v17, v12
-
-    .end local v12    # "trusted":Z
-    .local v17, "trusted":Z
-    int-to-long v11, v15
-
-    mul-long/2addr v11, v13
-
-    const-wide/16 v13, 0x708
-
-    add-long/2addr v13, v11
-
-    move-wide v14, v13
-
-    .line 318
-    .local v14, "minMs":J
     :goto_1
     new-instance v11, Lkotlin/jvm/internal/Ref$LongRef;
 
@@ -60048,6 +56187,10 @@
     .local v17, "$result":Ljava/lang/Object;
     .local v22, "$continuation":Lkotlin/coroutines/Continuation;
     invoke-direct/range {v0 .. v16}, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;-><init>(Lkotlin/jvm/internal/Ref$ObjectRef;Ljava/lang/String;Ljava/util/List;Lio/github/ewfefrs/g2snap/automation/Runner;Lkotlin/jvm/internal/Ref$LongRef;JILkotlin/jvm/internal/Ref$LongRef;Lkotlin/jvm/internal/Ref$LongRef;ZLkotlin/jvm/internal/Ref$LongRef;Lkotlin/jvm/internal/Ref$LongRef;JLkotlin/coroutines/Continuation;)V
+    # provider expected attachment count
+    move/from16 v2, p3
+    iput v2, v0, Lio/github/ewfefrs/g2snap/automation/Runner$waitPhotos$result$1;->$expectedCount:I
+
 
     move-object v2, v0
 
@@ -60202,6 +56345,13 @@
 
     .line 364
     .local v8, "result":Ljava/lang/String;
+    # Restore provider after coroutine resumption (p1 is then null).
+    move-object/from16 v1, p0
+    iget-object v1, v1, Lio/github/ewfefrs/g2snap/automation/Runner;->settings:Lio/github/ewfefrs/g2snap/Settings;
+    invoke-virtual {v1}, Lio/github/ewfefrs/g2snap/Settings;->getDeepSeekPackage()Ljava/lang/String;
+    move-result-object v1
+    invoke-static {v1, v8}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->checkPhotoResult(Ljava/lang/String;Ljava/lang/String;)V
+
     invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
 
     move-result-wide v22
@@ -61850,7 +58000,7 @@
     if-ne v3, v5, :cond_d
 
     .line 135
-    const-string v3, "\u041e\u0442\u0432\u0435\u0442 DeepSeek \u043f\u043e\u043b\u0443\u0447\u0435\u043d"
+    const-string v3, "Ответ ИИ-приложения получен"
 
     iput-object v13, v4, Lio/github/ewfefrs/g2snap/automation/Runner$run$1;->L$0:Ljava/lang/Object;
 
@@ -62717,5 +58867,12 @@
 
     move-result-object v0
 
+    return-object v0
+.end method
+
+.method private final copyAnswer(Ljava/lang/String;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    .locals 1
+    invoke-static {p0, p1, p2, p3, p4}, Lio/github/ewfefrs/g2snap/automation/ProviderAnswer;->copy(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    move-result-object v0
     return-object v0
 .end method

@@ -121,7 +121,7 @@
 
     new-array v2, v2, [Lkotlin/Pair;
 
-    const-string v3, "DeepSeek"
+    const-string v3, "ИИ-приложение"
 
     invoke-virtual {v0}, Lio/github/ewfefrs/g2snap/Settings;->getDeepSeekPackage()Ljava/lang/String;
 

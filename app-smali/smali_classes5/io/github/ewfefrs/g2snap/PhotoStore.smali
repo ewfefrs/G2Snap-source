@@ -340,6 +340,15 @@
 
     invoke-static {v0, v2}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullExpressionValue(Ljava/lang/Object;Ljava/lang/String;)V
 
+    # CameraX writes its unpublished JPEG beside the final IMG file before rename.
+    const-string v2, "CameraX[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}[.]jpg"
+
+    invoke-virtual {v0, v2}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
+
+    move-result v2
+
+    if-nez v2, :cond_0
+
     const/4 v2, 0x2
 
     const/4 v3, 0x0

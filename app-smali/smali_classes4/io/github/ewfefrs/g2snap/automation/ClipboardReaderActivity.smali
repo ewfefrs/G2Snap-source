@@ -56,6 +56,9 @@
     .line 50
     invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
 
+    const-string v0, "reader_created"
+    invoke-static {p0, v0}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->reader(Landroid/app/Activity;Ljava/lang/String;)V
+
     .line 52
     const/4 v0, 0x0
 
@@ -83,6 +86,9 @@
 
     .line 58
     :cond_0
+    const-string v0, "reader_focused"
+    invoke-static {p0, v0}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->reader(Landroid/app/Activity;Ljava/lang/String;)V
+
     const/4 v0, 0x1
 
     iput-boolean v0, p0, Lio/github/ewfefrs/g2snap/automation/ClipboardReaderActivity;->done:Z
@@ -192,6 +198,8 @@
     :catch_0
     move-exception v2
 
+    invoke-static {p0, v2}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->readerError(Landroid/app/Activity;Ljava/lang/Throwable;)V
+
     .line 68
     .local v2, "<unused var>":Ljava/lang/Exception;
     nop
@@ -199,13 +207,17 @@
     .line 59
     .end local v2    # "<unused var>":Ljava/lang/Exception;
     :goto_4
+    invoke-static {p0, v1}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->readerResult(Landroid/app/Activity;Ljava/lang/Object;)V
+
     nop
 
     .line 70
     .local v1, "clip":Lio/github/ewfefrs/g2snap/automation/Clip;
-    sget-object v2, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->INSTANCE:Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;
+    invoke-virtual {p0}, Lio/github/ewfefrs/g2snap/automation/ClipboardReaderActivity;->getIntent()Landroid/content/Intent;
 
-    invoke-virtual {v2, v1}, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->deliver$app(Lio/github/ewfefrs/g2snap/automation/Clip;)V
+    move-result-object v2
+
+    invoke-static {v1, v2}, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->deliver$app(Lio/github/ewfefrs/g2snap/automation/Clip;Landroid/content/Intent;)V
 
     .line 71
     invoke-virtual {p0}, Lio/github/ewfefrs/g2snap/automation/ClipboardReaderActivity;->finish()V

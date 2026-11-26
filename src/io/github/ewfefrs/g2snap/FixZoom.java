@@ -16,28 +16,23 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import androidx.camera.core.Camera;
-import androidx.camera.core.ZoomState;
-
-import java.lang.reflect.Field;
 import java.util.Locale;
 
 /**
- * Camera zoom for the main screen: pinch on the preview, or tap the 1× / 2× / 3× pills above
- * the bottom panel. A single-finger tap still focuses (original listener). The chosen zoom is
+ * Camera zoom for the main screen: pinch on the preview, or tap the 0.5× / 0.6× / 1× / 2× / 3× pills
+ * above the bottom panel. Each app launch starts at 0.6× where the camera really supports it. A single-finger tap still focuses (original listener). The chosen zoom is
  * re-applied after the camera reopens (CameraX resets it to 1× when DeepSeek/Even were in front).
  */
 public final class FixZoom {
     static final String TAG = "G2SnapFix";
-    private static final float[] PRESETS = {1f, 2f, 3f};
-    private static final float CAP = 10f;
+    private static final float[] PRESETS = {0.5f, 0.6f, 1f, 2f, 3f};
     private static final int ACCENT = 0xff37d67a, TEXT = 0xfff2f2f2;
     private static final long[] REAPPLY_MS = {250, 600, 1100, 2000};
 
-    /** Wanted zoom; kept for the life of the process so a send round-trip does not reset it. */
-    private static float wanted = 1f;
-    private static Field cameraField;
+    /** Effective magnification; ZoomCamera keeps the requested lens/zoom across reopens. */
+    private float wanted = ZoomCamera.wanted();
 
     private final MainActivity act;
     private final View preview;
@@ -46,6 +41,23 @@ public final class FixZoom {
     private final TextView[] pill = new TextView[PRESETS.length];
     private float min = 1f, max = PRESETS[PRESETS.length - 1];
     private boolean multi;
+    private boolean destroyed;
+    private final Runnable zoomChanged = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            readRange();
+            render();
+        }
+    };
+    private final Lifecycle lifecycle = new Lifecycle();
+    private final Runnable reapply = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            readRange();
+            apply();
+            render();
+        }
+    };
 
     public static void attach(MainActivity act, View preview) {
         try {
@@ -71,8 +83,10 @@ public final class FixZoom {
             }
         });
         pills = buildPills();
+        act.registerActivityLifecycleCallbacks(lifecycle);
+        ZoomCamera.observe(act, zoomChanged);
+        wanted = ZoomCamera.wanted(); // A new launch resets to the startup zoom.
         render();
-        act.registerActivityLifecycleCallbacks(new Lifecycle());
         reapplySoon();
     }
 
@@ -86,66 +100,41 @@ public final class FixZoom {
     }
 
     private void setZoom(float z) {
-        float hi = Math.min(max, CAP);
-        wanted = Math.max(min, Math.min(hi, z));
-        apply();
+        if (destroyed) return;
+        try {
+            wanted = ZoomCamera.setZoom(act, Math.max(min, Math.min(max, z)));
+        } catch (RuntimeException failure) {
+            Log.w(TAG, "zoom gesture; camera recovery scheduled", failure);
+            Toast.makeText(act, "Не удалось переключить камеру. Повторяем подключение.",
+                    Toast.LENGTH_SHORT).show();
+            // The scheduled apply path contains failures and never schedules itself.
+            // Recover the remaining rear lens without turning one gesture into a loop.
+            reapplySoon();
+        }
+        readRange();
         render();
     }
 
     private void apply() {
-        Camera c = camera();
-        if (c == null) return;
         try {
-            c.getCameraControl().setZoomRatio(wanted);
+            wanted = ZoomCamera.setZoom(act, wanted);
         } catch (Throwable t) {
-            Log.w(TAG, "setZoomRatio", t);
+            Log.w(TAG, "zoom apply", t);
         }
     }
 
     /** Camera is (re)opened asynchronously: retry a few times until its zoom matches ours. */
     private void reapplySoon() {
+        preview.removeCallbacks(reapply);
         for (long ms : REAPPLY_MS) {
-            preview.postDelayed(new Runnable() {
-                @Override public void run() {
-                    readRange();
-                    render();
-                    ZoomState zs = zoomState();
-                    if (zs != null && Math.abs(zs.getZoomRatio() - wanted) > 0.01f) apply();
-                }
-            }, ms);
+            preview.postDelayed(reapply, ms);
         }
     }
 
     private void readRange() {
-        ZoomState zs = zoomState();
-        if (zs == null) return;
-        min = Math.max(zs.getMinZoomRatio(), 0.5f);
-        max = Math.max(zs.getMaxZoomRatio(), 1f);
-    }
-
-    private ZoomState zoomState() {
-        Camera c = camera();
-        if (c == null) return null;
-        try {
-            Object v = c.getCameraInfo().getZoomState().getValue();
-            return v instanceof ZoomState ? (ZoomState) v : null;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private Camera camera() {
-        try {
-            if (cameraField == null) {
-                Field f = MainActivity.class.getDeclaredField("camera");
-                f.setAccessible(true);
-                cameraField = f;
-            }
-            return (Camera) cameraField.get(act);
-        } catch (Throwable t) {
-            Log.w(TAG, "camera field", t);
-            return null;
-        }
+        min = ZoomCamera.minimum(act);
+        max = ZoomCamera.maximum(act);
+        wanted = ZoomCamera.wanted();
     }
 
     private LinearLayout buildPills() {
@@ -198,18 +187,30 @@ public final class FixZoom {
 
     /** Active pill = largest preset not above the zoom; it shows the exact value while pinching. */
     private void render() {
-        int active = 0;
-        for (int i = 0; i < PRESETS.length; i++) if (wanted + 0.05f >= PRESETS[i]) active = i;
+        boolean failed = ZoomCamera.hasZoomError(act);
+        boolean[] shown = new boolean[PRESETS.length];
+        int active = -1, first = -1;
+        for (int i = 0; i < PRESETS.length; i++) {
+            float z = PRESETS[i];
+            // Sub-one pills need a real lens/range for that exact preset, not just any wide lens.
+            shown[i] = z >= 1f ? z <= max + 0.01f
+                    : z < .55f ? ZoomCamera.supportsHalf(act) : ZoomCamera.supportsPointSix(act);
+            if (!shown[i]) continue;
+            if (first < 0) first = i;
+            if (wanted + 0.05f >= z) active = i;
+        }
+        if (active < 0) active = first;
         for (int i = 0; i < PRESETS.length; i++) {
             TextView t = pill[i];
-            boolean on = i == active;
-            t.setVisibility(PRESETS[i] <= max + 0.01f || i == 0 ? View.VISIBLE : View.GONE);
+            boolean on = !failed && i == active;
+            t.setVisibility(shown[i] ? View.VISIBLE : View.GONE);
             t.setText(on ? label(wanted) : label(PRESETS[i]));
             t.setTextColor(on ? ACCENT : TEXT);
             t.setTypeface(Typeface.DEFAULT, on ? Typeface.BOLD : Typeface.NORMAL);
             t.setBackground(on ? round(0x66000000, Color.TRANSPARENT, dp(20)) : null);
         }
-        pills.setVisibility(max > 1.2f ? View.VISIBLE : View.GONE);
+        pills.setVisibility(min < 1f || max > 1.2f ? View.VISIBLE : View.GONE);
+        pills.setAlpha(failed ? .5f : 1f);
     }
 
     private static String label(float z) {
@@ -236,9 +237,17 @@ public final class FixZoom {
         }
         @Override public void onActivityCreated(Activity a, Bundle b) {}
         @Override public void onActivityStarted(Activity a) {}
-        @Override public void onActivityPaused(Activity a) {}
+        @Override public void onActivityPaused(Activity a) {
+            if (a == act) ZoomCamera.cancelPendingCapture(act);
+        }
         @Override public void onActivityStopped(Activity a) {}
         @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
-        @Override public void onActivityDestroyed(Activity a) {}
+        @Override public void onActivityDestroyed(Activity a) {
+            if (a != act) return;
+            destroyed = true;
+            preview.removeCallbacks(reapply);
+            act.unregisterActivityLifecycleCallbacks(this);
+            ZoomCamera.release(act);
+        }
     }
 }

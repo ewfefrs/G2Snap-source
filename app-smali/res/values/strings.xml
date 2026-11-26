@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_description">G2 Snap нажимает кнопки в DeepSeek и Even Realities за вас: отправляет фото с промптом, ждёт ответ, копирует его и вставляет в Teleprompt. Служба работает только после нажатия «Отправить» (или во время обучения кнопок), ничего не собирает и не отправляет в интернет.</string>
-    <string name="a11y_label">G2 Snap: DeepSeek → очки</string>
+    <string name="a11y_description">G2 Snap нажимает кнопки в ИИ-приложении и Even Realities за вас: отправляет фото с промптом, ждёт ответ, копирует его и вставляет в Teleprompt. Служба работает при ручной и автоматической отправке или во время обучения кнопок, ничего не собирает и не отправляет в интернет.</string>
+    <string name="a11y_label">G2 Snap: ИИ → очки</string>
     <string name="abc_action_bar_home_description">Navigate home</string>
     <string name="abc_action_bar_up_description">Navigate up</string>
     <string name="abc_action_menu_overflow_description">More options</string>
@@ -50,7 +50,7 @@
     <string name="cover_name">Заметки</string>
     <string name="delete">Удалить</string>
     <string name="delete_photo">Удалить это фото?</string>
-    <string name="enable_text">"Чтобы приложение само работало в DeepSeek и Even, включите службу:
+    <string name="enable_text">"Чтобы приложение само работало в ИИ-приложении и Even, включите службу:
 
 Настройки → Спец. возможности → Установленные приложения (или «Скачанные службы») → G2 Snap → Вкл.
 

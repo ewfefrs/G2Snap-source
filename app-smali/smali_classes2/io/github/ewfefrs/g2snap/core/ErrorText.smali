@@ -156,7 +156,7 @@
 
     if-eqz v3, :cond_1
 
-    const-string v3, "DeepSeek \u0437\u0430\u043d\u044f\u0442"
+    const-string v3, "ИИ-приложение занято"
 
     const-string v4, "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 \u043c\u0438\u043d\u0443\u0442\u0443"
 
@@ -251,7 +251,7 @@
 
     if-eqz v3, :cond_4
 
-    const-string v3, "DeepSeek \u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b"
+    const-string v3, "ИИ-приложение не ответило"
 
     invoke-static {v3, v1}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
 
@@ -275,9 +275,9 @@
 
     if-eqz v3, :cond_5
 
-    const-string v3, "\u043d\u0435\u0442 \u0432\u0445\u043e\u0434\u0430 \u0432 DeepSeek"
+    const-string v3, "нет входа в ИИ-приложение"
 
-    const-string v4, "\u0412\u043e\u0439\u0434\u0438\u0442\u0435 \u0432 DeepSeek"
+    const-string v4, "Войдите в ИИ-приложение"
 
     invoke-static {v3, v4}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
 
@@ -303,7 +303,7 @@
 
     const-string v3, "\u043d\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f"
 
-    const-string v4, "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 DeepSeek \u0438 Even"
+    const-string v4, "Установите ИИ-приложение и Even"
 
     invoke-static {v3, v4}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
 
@@ -349,7 +349,7 @@
 
     if-eqz v3, :cond_8
 
-    const-string v3, "DeepSeek \u043d\u0435 \u043e\u0442\u043a\u0440\u044b\u043b\u0441\u044f"
+    const-string v3, "ИИ-приложение не открылось"
 
     invoke-static {v3, v1}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
 
@@ -445,7 +445,7 @@
 
     if-eqz v3, :cond_c
 
-    const-string v3, "\u043d\u0435\u0442 \u043e\u0442\u0432\u0435\u0442\u0430 DeepSeek"
+    const-string v3, "нет ответа ИИ-приложения"
 
     invoke-static {v3, v1}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
 

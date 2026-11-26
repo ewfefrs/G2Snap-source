@@ -86,6 +86,8 @@ public final class FixVision {
      */
     public static boolean photoCheck(Runner r, UiSnapshot snap, String pkg, UiNode input, boolean textFailed)
             throws Exception {
+        // Red-frame geometry is verified for DeepSeek only, not other chat interfaces.
+        if (!ProviderPolicy.isDeepSeek(pkg)) return false;
         long now = SystemClock.elapsedRealtime();
         if (run != r) reset(r, now);
         SnapService svc = field(r, "svc");

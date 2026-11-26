@@ -1780,7 +1780,7 @@
 
 
 # virtual methods
-.method public final attachButton(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
+.method public final attachButtonLegacy(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
     .locals 8
     .param p1, "snap"    # Lio/github/ewfefrs/g2snap/core/UiSnapshot;
     .param p2, "pkg"    # Ljava/lang/String;
@@ -1854,7 +1854,7 @@
     return-object p1
 .end method
 
-.method public final attachments(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;Ljava/util/Collection;)Lio/github/ewfefrs/g2snap/core/Finder$Attachments;
+.method public final attachmentsLegacy(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;Ljava/util/Collection;)Lio/github/ewfefrs/g2snap/core/Finder$Attachments;
     .locals 31
     .param p1, "snap"    # Lio/github/ewfefrs/g2snap/core/UiSnapshot;
     .param p2, "pkg"    # Ljava/lang/String;
@@ -8953,7 +8953,7 @@
     return-object v1
 .end method
 
-.method public final newChatButton(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/UiNode;
+.method public final newChatButtonLegacy(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/UiNode;
     .locals 8
     .param p1, "snap"    # Lio/github/ewfefrs/g2snap/core/UiSnapshot;
     .param p2, "pkg"    # Ljava/lang/String;
@@ -11671,7 +11671,7 @@
     return-object v1
 .end method
 
-.method public final sendButton(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
+.method public final sendButtonLegacy(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
     .locals 8
     .param p1, "snap"    # Lio/github/ewfefrs/g2snap/core/UiSnapshot;
     .param p2, "pkg"    # Ljava/lang/String;
@@ -12997,4 +12997,32 @@
 
     .line 376
     return-object v5
+.end method
+
+.method public final sendButton(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
+    .locals 1
+    invoke-static {p0, p1, p2, p3}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->send(Lio/github/ewfefrs/g2snap/core/Finder;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
+    move-result-object v0
+    return-object v0
+.end method
+
+.method public final attachButton(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
+    .locals 1
+    invoke-static {p0, p1, p2, p3}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->attach(Lio/github/ewfefrs/g2snap/core/Finder;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;)Lio/github/ewfefrs/g2snap/core/UiNode;
+    move-result-object v0
+    return-object v0
+.end method
+
+.method public final newChatButton(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/UiNode;
+    .locals 1
+    invoke-static {p0, p1, p2}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->newChat(Lio/github/ewfefrs/g2snap/core/Finder;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/UiNode;
+    move-result-object v0
+    return-object v0
+.end method
+
+.method public final attachments(Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;Ljava/util/Collection;)Lio/github/ewfefrs/g2snap/core/Finder$Attachments;
+    .locals 1
+    invoke-static {p0, p1, p2, p3, p4}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->attachments(Lio/github/ewfefrs/g2snap/core/Finder;Lio/github/ewfefrs/g2snap/core/UiSnapshot;Ljava/lang/String;Lio/github/ewfefrs/g2snap/core/UiNode;Ljava/util/Collection;)Lio/github/ewfefrs/g2snap/core/Finder$Attachments;
+    move-result-object v0
+    return-object v0
 .end method

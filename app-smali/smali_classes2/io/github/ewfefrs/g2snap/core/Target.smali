@@ -151,7 +151,7 @@
 
     const/4 v2, 0x0
 
-    const-string v4, "DeepSeek: \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u041d\u043e\u0432\u044b\u0439 \u0447\u0430\u0442\u00bb"
+    const-string v4, "ИИ-приложение: кнопка «Новый чат»"
 
     const/4 v5, 0x0
 
@@ -172,7 +172,7 @@
 
     const/4 v3, 0x1
 
-    const-string v5, "DeepSeek: \u043a\u043d\u043e\u043f\u043a\u0430 \u0432\u043b\u043e\u0436\u0435\u043d\u0438\u0439 (+)"
+    const-string v5, "ИИ-приложение: кнопка вложений (+)"
 
     const/4 v6, 0x0
 
@@ -193,7 +193,7 @@
 
     const/4 v4, 0x2
 
-    const-string v6, "DeepSeek: \u043f\u0443\u043d\u043a\u0442 \u00ab\u0424\u043e\u0442\u043e/\u0410\u043b\u044c\u0431\u043e\u043c\u00bb \u0432 \u043c\u0435\u043d\u044e \u0432\u043b\u043e\u0436\u0435\u043d\u0438\u0439"
+    const-string v6, "ИИ-приложение: пункт «Фото/Альбом» в меню вложений"
 
     const/4 v7, 0x0
 
@@ -235,7 +235,7 @@
 
     const/4 v6, 0x4
 
-    const-string v8, "DeepSeek: \u043f\u043e\u043b\u0435 \u0432\u0432\u043e\u0434\u0430 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044f"
+    const-string v8, "ИИ-приложение: поле ввода сообщения"
 
     const/4 v9, 0x0
 
@@ -256,7 +256,7 @@
 
     const/4 v7, 0x5
 
-    const-string v9, "DeepSeek: \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c\u00bb"
+    const-string v9, "ИИ-приложение: кнопка «Отправить»"
 
     const/4 v10, 0x0
 
@@ -269,7 +269,7 @@
 
     sget-object v9, Lio/github/ewfefrs/g2snap/core/TargetApp;->DEEPSEEK:Lio/github/ewfefrs/g2snap/core/TargetApp;
 
-    const-string v10, "DeepSeek: \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c\u00bb \u043f\u043e\u0434 \u043e\u0442\u0432\u0435\u0442\u043e\u043c"
+    const-string v10, "ИИ-приложение: кнопка «Копировать» под ответом"
 
     const/4 v11, 0x1
 

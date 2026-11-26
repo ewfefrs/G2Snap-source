@@ -1159,45 +1159,21 @@
 .end method
 
 .method public final getBusy()Z
-    .locals 3
-
-    .line 86
+    .locals 1
+    # lifecycle-exclusive-until-completed: cancellation starts cleanup, not ownership release.
     iget-object v0, p0, Lio/github/ewfefrs/g2snap/automation/SnapService;->job:Lkotlinx/coroutines/Job;
-
-    const/4 v1, 0x1
-
-    const/4 v2, 0x0
-
-    if-eqz v0, :cond_0
-
-    invoke-interface {v0}, Lkotlinx/coroutines/Job;->isActive()Z
-
+    if-eqz v0, :ownership_calibration
+    invoke-interface {v0}, Lkotlinx/coroutines/Job;->isCompleted()Z
     move-result v0
-
-    if-ne v0, v1, :cond_0
-
-    move v0, v1
-
-    goto :goto_0
-
-    :cond_0
-    move v0, v2
-
-    :goto_0
-    if-nez v0, :cond_2
-
+    if-eqz v0, :ownership_busy
+    :ownership_calibration
     iget-object v0, p0, Lio/github/ewfefrs/g2snap/automation/SnapService;->calibrator:Lio/github/ewfefrs/g2snap/automation/Calibrator;
-
-    if-eqz v0, :cond_1
-
-    goto :goto_1
-
-    :cond_1
-    move v1, v2
-
-    :cond_2
-    :goto_1
-    return v1
+    if-nez v0, :ownership_busy
+    const/4 v0, 0x0
+    return v0
+    :ownership_busy
+    const/4 v0, 0x1
+    return v0
 .end method
 
 .method public final getIme()Ljava/lang/Object;

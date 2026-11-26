@@ -639,7 +639,7 @@
     .line 47
     new-instance v0, Lkotlin/ranges/IntRange;
 
-    const/4 v3, 0x5
+    const/4 v3, 0x0
 
     const/16 v4, 0x258
 
@@ -647,13 +647,16 @@
 
     const-string v3, "auto_send_sec"
 
-    const/16 v4, 0x3c
+    const/16 v4, 0x0
 
     invoke-direct {p0, v3, v4, v0}, Lio/github/ewfefrs/g2snap/Settings;->int(Ljava/lang/String;ILkotlin/ranges/IntRange;)Lio/github/ewfefrs/g2snap/Settings$int$1;
 
     move-result-object v0
 
     iput-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->autoSendSec$delegate:Lio/github/ewfefrs/g2snap/Settings$int$1;
+
+    # restore quiet upper bound
+    const/16 v4, 0x3c
 
     .line 49
     const-string v0, "search_off"
@@ -746,7 +749,7 @@
 
     const-string v1, "max_chars"
 
-    const/16 v2, 0xbb8
+    const/4 v2, 0x0
 
     invoke-direct {p0, v1, v2, v0}, Lio/github/ewfefrs/g2snap/Settings;->int(Ljava/lang/String;ILkotlin/ranges/IntRange;)Lio/github/ewfefrs/g2snap/Settings$int$1;
 
@@ -800,269 +803,9 @@
 
 # virtual methods
 .method public final forgetLearned()V
-    .locals 19
-
-    .line 89
-    move-object/from16 v0, p0
-
-    iget-object v1, v0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
-
-    .line 197
-    .local v1, "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    nop
-
-    .line 198
-    const/4 v2, 0x0
-
-    .line 197
-    .local v2, "commit\\1":Z
-    const/4 v3, 0x0
-
-    .line 201
-    .local v3, "$i$f$edit\\1\\89":I
-    invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
-
-    move-result-object v4
-
-    .line 202
-    .local v4, "editor\\1":Landroid/content/SharedPreferences$Editor;
-    invoke-static {v4}, Lkotlin/jvm/internal/Intrinsics;->checkNotNull(Ljava/lang/Object;)V
-
-    move-object v5, v4
-
-    .local v5, "$this$forgetLearned_u24lambda_u240\\2":Landroid/content/SharedPreferences$Editor;
-    const/4 v6, 0x0
-
-    .line 90
-    .local v6, "$i$a$-edit$default-Settings$forgetLearned$1\\2\\202\\0":I
-    iget-object v7, v0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
-
-    invoke-interface {v7}, Landroid/content/SharedPreferences;->getAll()Ljava/util/Map;
-
-    move-result-object v7
-
-    invoke-interface {v7}, Ljava/util/Map;->keySet()Ljava/util/Set;
-
-    move-result-object v7
-
-    check-cast v7, Ljava/lang/Iterable;
-
-    .local v7, "$this$filter\\3":Ljava/lang/Iterable;
-    const/4 v8, 0x0
-
-    .line 203
-    .local v8, "$i$f$filter\\3\\90":I
-    new-instance v9, Ljava/util/ArrayList;
-
-    invoke-direct {v9}, Ljava/util/ArrayList;-><init>()V
-
-    check-cast v9, Ljava/util/Collection;
-
-    .local v9, "destination\\4":Ljava/util/Collection;
-    move-object v10, v7
-
-    .local v10, "$this$filterTo\\4":Ljava/lang/Iterable;
-    const/4 v11, 0x0
-
-    .line 204
-    .local v11, "$i$f$filterTo\\4\\203":I
-    invoke-interface {v10}, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
-
-    move-result-object v12
-
-    :goto_0
-    invoke-interface {v12}, Ljava/util/Iterator;->hasNext()Z
-
-    move-result v13
-
-    if-eqz v13, :cond_3
-
-    invoke-interface {v12}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-
-    move-result-object v13
-
-    .local v13, "element\\4":Ljava/lang/Object;
-    move-object v14, v13
-
-    check-cast v14, Ljava/lang/String;
-
-    .local v14, "it\\5":Ljava/lang/String;
-    const/4 v15, 0x0
-
-    .line 90
-    .local v15, "$i$a$-filter-Settings$forgetLearned$1$1\\5\\204\\2":I
-    invoke-static {v14}, Lkotlin/jvm/internal/Intrinsics;->checkNotNull(Ljava/lang/Object;)V
-
-    const/4 v0, 0x0
-
-    move-object/from16 v16, v1
-
-    .end local v1    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .local v16, "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    const-string v1, "learn_"
-
-    move/from16 v17, v2
-
-    .end local v2    # "commit\\1":Z
-    .local v17, "commit\\1":Z
-    const/4 v2, 0x0
-
-    move/from16 v18, v3
-
-    const/4 v3, 0x2
-
-    .end local v3    # "$i$f$edit\\1\\89":I
-    .local v18, "$i$f$edit\\1\\89":I
-    invoke-static {v14, v1, v2, v3, v0}, Lkotlin/text/StringsKt;->startsWith$default(Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Z
-
-    move-result v0
-
-    if-nez v0, :cond_0
-
-    const-string v0, "body_tap"
-
-    invoke-static {v14, v0}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
-
-    move-result v0
-
-    if-nez v0, :cond_0
-
-    const-string v0, "upload_signal"
-
-    invoke-static {v14, v0}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_1
-
-    :cond_0
-    const/4 v2, 0x1
-
-    .line 204
-    .end local v14    # "it\\5":Ljava/lang/String;
-    .end local v15    # "$i$a$-filter-Settings$forgetLearned$1$1\\5\\204\\2":I
-    :cond_1
-    if-eqz v2, :cond_2
-
-    invoke-interface {v9, v13}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
-
-    :cond_2
-    move-object/from16 v0, p0
-
-    move-object/from16 v1, v16
-
-    move/from16 v2, v17
-
-    move/from16 v3, v18
-
-    goto :goto_0
-
-    .line 205
-    .end local v13    # "element\\4":Ljava/lang/Object;
-    .end local v16    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .end local v17    # "commit\\1":Z
-    .end local v18    # "$i$f$edit\\1\\89":I
-    .restart local v1    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .restart local v2    # "commit\\1":Z
-    .restart local v3    # "$i$f$edit\\1\\89":I
-    :cond_3
-    move-object/from16 v16, v1
-
-    move/from16 v17, v2
-
-    move/from16 v18, v3
-
-    .end local v1    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .end local v2    # "commit\\1":Z
-    .end local v3    # "$i$f$edit\\1\\89":I
-    .end local v9    # "destination\\4":Ljava/util/Collection;
-    .end local v10    # "$this$filterTo\\4":Ljava/lang/Iterable;
-    .end local v11    # "$i$f$filterTo\\4\\203":I
-    .restart local v16    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .restart local v17    # "commit\\1":Z
-    .restart local v18    # "$i$f$edit\\1\\89":I
-    move-object v0, v9
-
-    check-cast v0, Ljava/util/List;
-
-    .line 203
-    nop
-
-    .end local v7    # "$this$filter\\3":Ljava/lang/Iterable;
-    .end local v8    # "$i$f$filter\\3\\90":I
-    check-cast v0, Ljava/lang/Iterable;
-
-    .line 90
-    nop
-
-    .local v0, "$this$forEach\\6":Ljava/lang/Iterable;
-    const/4 v1, 0x0
-
-    .line 206
-    .local v1, "$i$f$forEach\\6\\90":I
-    invoke-interface {v0}, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
-
-    move-result-object v2
-
-    :goto_1
-    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
-
-    move-result v3
-
-    if-eqz v3, :cond_4
-
-    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-
-    move-result-object v3
-
-    .local v3, "element\\6":Ljava/lang/Object;
-    move-object v7, v3
-
-    check-cast v7, Ljava/lang/String;
-
-    .local v7, "it\\7":Ljava/lang/String;
-    const/4 v8, 0x0
-
-    .line 90
-    .local v8, "$i$a$-forEach-Settings$forgetLearned$1$2\\7\\206\\2":I
-    invoke-interface {v5, v7}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
-
-    .line 206
-    .end local v7    # "it\\7":Ljava/lang/String;
-    .end local v8    # "$i$a$-forEach-Settings$forgetLearned$1$2\\7\\206\\2":I
-    nop
-
-    .end local v3    # "element\\6":Ljava/lang/Object;
-    goto :goto_1
-
-    .line 207
-    :cond_4
-    nop
-
-    .line 91
-    .end local v0    # "$this$forEach\\6":Ljava/lang/Iterable;
-    .end local v1    # "$i$f$forEach\\6\\90":I
-    nop
-
-    .line 202
-    .end local v5    # "$this$forgetLearned_u24lambda_u240\\2":Landroid/content/SharedPreferences$Editor;
-    .end local v6    # "$i$a$-edit$default-Settings$forgetLearned$1\\2\\202\\0":I
-    nop
-
-    .line 208
-    nop
-
-    .line 211
-    invoke-interface {v4}, Landroid/content/SharedPreferences$Editor;->apply()V
-
-    .line 213
-    nop
-
-    .line 91
-    .end local v4    # "editor\\1":Landroid/content/SharedPreferences$Editor;
-    .end local v16    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .end local v17    # "commit\\1":Z
-    .end local v18    # "$i$f$edit\\1\\89":I
+    .locals 1
+    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
+    invoke-static {v0}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->forgetLearned(Landroid/content/SharedPreferences;)V
     return-void
 .end method
 
@@ -1448,25 +1191,8 @@
 .end method
 
 .method public final getMaxChars()I
-    .locals 3
-
-    .line 62
-    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->maxChars$delegate:Lio/github/ewfefrs/g2snap/Settings$int$1;
-
-    sget-object v1, Lio/github/ewfefrs/g2snap/Settings;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
-
-    const/16 v2, 0x13
-
-    aget-object v1, v1, v2
-
-    invoke-virtual {v0, p0, v1}, Lio/github/ewfefrs/g2snap/Settings$int$1;->getValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Integer;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
-
-    move-result v0
-
+    .locals 1
+    const/4 v0, 0x0
     return v0
 .end method
 
@@ -1746,25 +1472,9 @@
 .end method
 
 .method public final getUploadSignal()Z
-    .locals 3
-
-    .line 57
-    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->uploadSignal$delegate:Lio/github/ewfefrs/g2snap/Settings$bool$1;
-
-    sget-object v1, Lio/github/ewfefrs/g2snap/Settings;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
-
-    const/16 v2, 0xf
-
-    aget-object v1, v1, v2
-
-    invoke-virtual {v0, p0, v1}, Lio/github/ewfefrs/g2snap/Settings$bool$1;->getValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Boolean;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-
+    .locals 1
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->getSignal(Lio/github/ewfefrs/g2snap/Settings;)Z
     move-result v0
-
     return v0
 .end method
 
@@ -1793,49 +1503,17 @@
 
 .method public final learned(Lio/github/ewfefrs/g2snap/core/Target;)Lio/github/ewfefrs/g2snap/core/NodeSignature;
     .locals 5
-    .param p1, "t"    # Lio/github/ewfefrs/g2snap/core/Target;
-
-    const-string v0, "t"
-
-    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 78
-    sget-object v0, Lio/github/ewfefrs/g2snap/core/NodeSignature;->Companion:Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;
-
-    iget-object v1, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
-
-    invoke-virtual {p1}, Lio/github/ewfefrs/g2snap/core/Target;->name()Ljava/lang/String;
-
-    move-result-object v2
-
-    new-instance v3, Ljava/lang/StringBuilder;
-
-    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v4, "learn_"
-
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v3
-
-    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v2
-
-    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v2
-
-    const/4 v3, 0x0
-
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
+    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
+    invoke-virtual {p0}, Lio/github/ewfefrs/g2snap/Settings;->getDeepSeekPackage()Ljava/lang/String;
     move-result-object v1
-
-    invoke-virtual {v0, v1}, Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;->parse(Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/NodeSignature;
-
+    invoke-virtual {p1}, Lio/github/ewfefrs/g2snap/core/Target;->name()Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "learn_"
+    invoke-static {v0, v1, v2, v3}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->read(Landroid/content/SharedPreferences;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
-
+    sget-object v1, Lio/github/ewfefrs/g2snap/core/NodeSignature;->Companion:Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;
+    invoke-virtual {v1, v0}, Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;->parse(Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/NodeSignature;
+    move-result-object v0
     return-object v0
 .end method
 
@@ -1871,6 +1549,15 @@
     aget-object v1, v1, v2
 
     invoke-virtual {v0, p0, v1, p1}, Lio/github/ewfefrs/g2snap/Settings$bool$1;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Z)V
+
+    # autosend-cancel-on-disable
+    if-nez p1, :autosend_setting_done
+    sget-object v0, Lio/github/ewfefrs/g2snap/automation/SnapService;->Companion:Lio/github/ewfefrs/g2snap/automation/SnapService$Companion;
+    invoke-virtual {v0}, Lio/github/ewfefrs/g2snap/automation/SnapService$Companion;->getInstance()Lio/github/ewfefrs/g2snap/automation/SnapService;
+    move-result-object v0
+    if-eqz v0, :autosend_setting_done
+    invoke-virtual {v0}, Lio/github/ewfefrs/g2snap/automation/SnapService;->cancelAutoSend()V
+    :autosend_setting_done
 
     return-void
 .end method
@@ -2286,135 +1973,31 @@
 .end method
 
 .method public final setLearned(Lio/github/ewfefrs/g2snap/core/Target;Lio/github/ewfefrs/g2snap/core/NodeSignature;)V
-    .locals 9
-    .param p1, "t"    # Lio/github/ewfefrs/g2snap/core/Target;
-    .param p2, "sig"    # Lio/github/ewfefrs/g2snap/core/NodeSignature;
-
-    const-string v0, "t"
-
-    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 80
+    .locals 5
     iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
-
-    .line 173
-    .local v0, "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    nop
-
-    .line 174
-    const/4 v1, 0x0
-
-    .line 173
-    .local v1, "commit\\1":Z
-    const/4 v2, 0x0
-
-    .line 177
-    .local v2, "$i$f$edit\\1\\80":I
-    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
-
-    move-result-object v3
-
-    .line 178
-    .local v3, "editor\\1":Landroid/content/SharedPreferences$Editor;
-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->checkNotNull(Ljava/lang/Object;)V
-
-    move-object v4, v3
-
-    .local v4, "$this$setLearned_u24lambda_u240\\2":Landroid/content/SharedPreferences$Editor;
-    const/4 v5, 0x0
-
-    .line 81
-    .local v5, "$i$a$-edit$default-Settings$setLearned$1\\2\\178\\0":I
-    const-string v6, "learn_"
-
+    invoke-virtual {p0}, Lio/github/ewfefrs/g2snap/Settings;->getDeepSeekPackage()Ljava/lang/String;
+    move-result-object v1
     invoke-virtual {p1}, Lio/github/ewfefrs/g2snap/core/Target;->name()Ljava/lang/String;
-
-    move-result-object v7
-
-    new-instance v8, Ljava/lang/StringBuilder;
-
-    if-nez p2, :cond_0
-
-    invoke-direct {v8}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {v8, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v6
-
-    invoke-interface {v4, v6}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
-
-    goto :goto_0
-
-    :cond_0
-    invoke-direct {v8}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {v8, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v6
-
+    move-result-object v2
+    const-string v3, "learn_"
+    const/4 v4, 0x0
+    if-eqz p2, :empty
     invoke-virtual {p2}, Lio/github/ewfefrs/g2snap/core/NodeSignature;->serialize()Ljava/lang/String;
-
-    move-result-object v7
-
-    invoke-interface {v4, v6, v7}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
-
-    .line 82
-    :goto_0
-    nop
-
-    .line 178
-    .end local v4    # "$this$setLearned_u24lambda_u240\\2":Landroid/content/SharedPreferences$Editor;
-    .end local v5    # "$i$a$-edit$default-Settings$setLearned$1\\2\\178\\0":I
-    nop
-
-    .line 179
-    nop
-
-    .line 182
-    invoke-interface {v3}, Landroid/content/SharedPreferences$Editor;->apply()V
-
-    .line 184
-    nop
-
-    .line 82
-    .end local v0    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .end local v1    # "commit\\1":Z
-    .end local v2    # "$i$f$edit\\1\\80":I
-    .end local v3    # "editor\\1":Landroid/content/SharedPreferences$Editor;
+    move-result-object v4
+    :empty
+    invoke-static {v0, v1, v2, v3, v4}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->write(Landroid/content/SharedPreferences;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
     return-void
 .end method
 
 .method public final setMaxChars(I)V
-    .locals 3
-    .param p1, "<set-?>"    # I
-
-    .line 62
-    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->maxChars$delegate:Lio/github/ewfefrs/g2snap/Settings$int$1;
-
-    sget-object v1, Lio/github/ewfefrs/g2snap/Settings;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
-
-    const/16 v2, 0x13
-
-    aget-object v1, v1, v2
-
-    invoke-virtual {v0, p0, v1, p1}, Lio/github/ewfefrs/g2snap/Settings$int$1;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;I)V
-
+    .locals 2
+    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    const-string v1, "max_chars"
+    const/4 p1, 0x0
+    invoke-interface {v0, v1, p1}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
     return-void
 .end method
 
@@ -2642,117 +2225,19 @@
 .end method
 
 .method public final setSignature(Lio/github/ewfefrs/g2snap/core/Target;Lio/github/ewfefrs/g2snap/core/NodeSignature;)V
-    .locals 9
-    .param p1, "t"    # Lio/github/ewfefrs/g2snap/core/Target;
-    .param p2, "sig"    # Lio/github/ewfefrs/g2snap/core/NodeSignature;
-
-    const-string v0, "t"
-
-    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 70
+    .locals 5
     iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
-
-    .line 161
-    .local v0, "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    nop
-
-    .line 162
-    const/4 v1, 0x0
-
-    .line 161
-    .local v1, "commit\\1":Z
-    const/4 v2, 0x0
-
-    .line 165
-    .local v2, "$i$f$edit\\1\\70":I
-    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
-
-    move-result-object v3
-
-    .line 166
-    .local v3, "editor\\1":Landroid/content/SharedPreferences$Editor;
-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->checkNotNull(Ljava/lang/Object;)V
-
-    move-object v4, v3
-
-    .local v4, "$this$setSignature_u24lambda_u240\\2":Landroid/content/SharedPreferences$Editor;
-    const/4 v5, 0x0
-
-    .line 71
-    .local v5, "$i$a$-edit$default-Settings$setSignature$1\\2\\166\\0":I
-    const-string v6, "sig_"
-
+    invoke-virtual {p0}, Lio/github/ewfefrs/g2snap/Settings;->getDeepSeekPackage()Ljava/lang/String;
+    move-result-object v1
     invoke-virtual {p1}, Lio/github/ewfefrs/g2snap/core/Target;->name()Ljava/lang/String;
-
-    move-result-object v7
-
-    new-instance v8, Ljava/lang/StringBuilder;
-
-    if-nez p2, :cond_0
-
-    invoke-direct {v8}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {v8, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v6
-
-    invoke-interface {v4, v6}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
-
-    goto :goto_0
-
-    :cond_0
-    invoke-direct {v8}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {v8, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v6
-
+    move-result-object v2
+    const-string v3, "sig_"
+    const/4 v4, 0x0
+    if-eqz p2, :empty
     invoke-virtual {p2}, Lio/github/ewfefrs/g2snap/core/NodeSignature;->serialize()Ljava/lang/String;
-
-    move-result-object v7
-
-    invoke-interface {v4, v6, v7}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
-
-    .line 72
-    :goto_0
-    nop
-
-    .line 166
-    .end local v4    # "$this$setSignature_u24lambda_u240\\2":Landroid/content/SharedPreferences$Editor;
-    .end local v5    # "$i$a$-edit$default-Settings$setSignature$1\\2\\166\\0":I
-    nop
-
-    .line 167
-    nop
-
-    .line 170
-    invoke-interface {v3}, Landroid/content/SharedPreferences$Editor;->apply()V
-
-    .line 172
-    nop
-
-    .line 72
-    .end local v0    # "$this$edit_u24default\\1":Landroid/content/SharedPreferences;
-    .end local v1    # "commit\\1":Z
-    .end local v2    # "$i$f$edit\\1\\70":I
-    .end local v3    # "editor\\1":Landroid/content/SharedPreferences$Editor;
+    move-result-object v4
+    :empty
+    invoke-static {v0, v1, v2, v3, v4}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->write(Landroid/content/SharedPreferences;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
     return-void
 .end method
 
@@ -2775,20 +2260,8 @@
 .end method
 
 .method public final setUploadSignal(Z)V
-    .locals 3
-    .param p1, "<set-?>"    # Z
-
-    .line 57
-    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->uploadSignal$delegate:Lio/github/ewfefrs/g2snap/Settings$bool$1;
-
-    sget-object v1, Lio/github/ewfefrs/g2snap/Settings;->$$delegatedProperties:[Lkotlin/reflect/KProperty;
-
-    const/16 v2, 0xf
-
-    aget-object v1, v1, v2
-
-    invoke-virtual {v0, p0, v1, p1}, Lio/github/ewfefrs/g2snap/Settings$bool$1;->setValue(Ljava/lang/Object;Lkotlin/reflect/KProperty;Z)V
-
+    .locals 0
+    invoke-static {p0, p1}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->setSignal(Lio/github/ewfefrs/g2snap/Settings;Z)V
     return-void
 .end method
 
@@ -2812,48 +2285,22 @@
 
 .method public final signature(Lio/github/ewfefrs/g2snap/core/Target;)Lio/github/ewfefrs/g2snap/core/NodeSignature;
     .locals 5
-    .param p1, "t"    # Lio/github/ewfefrs/g2snap/core/Target;
-
-    const-string v0, "t"
-
-    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 68
-    sget-object v0, Lio/github/ewfefrs/g2snap/core/NodeSignature;->Companion:Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;
-
-    iget-object v1, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
-
-    invoke-virtual {p1}, Lio/github/ewfefrs/g2snap/core/Target;->name()Ljava/lang/String;
-
-    move-result-object v2
-
-    new-instance v3, Ljava/lang/StringBuilder;
-
-    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v4, "sig_"
-
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v3
-
-    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v2
-
-    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v2
-
-    const/4 v3, 0x0
-
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
+    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
+    invoke-virtual {p0}, Lio/github/ewfefrs/g2snap/Settings;->getDeepSeekPackage()Ljava/lang/String;
     move-result-object v1
-
-    invoke-virtual {v0, v1}, Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;->parse(Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/NodeSignature;
-
+    invoke-virtual {p1}, Lio/github/ewfefrs/g2snap/core/Target;->name()Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "sig_"
+    invoke-static {v0, v1, v2, v3}, Lio/github/ewfefrs/g2snap/automation/ProviderPreferences;->read(Landroid/content/SharedPreferences;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
+    sget-object v1, Lio/github/ewfefrs/g2snap/core/NodeSignature;->Companion:Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;
+    invoke-virtual {v1, v0}, Lio/github/ewfefrs/g2snap/core/NodeSignature$Companion;->parse(Ljava/lang/String;)Lio/github/ewfefrs/g2snap/core/NodeSignature;
+    move-result-object v0
+    return-object v0
+.end method
 
+.method public final getProviderPreferences()Landroid/content/SharedPreferences;
+    .locals 1
+    iget-object v0, p0, Lio/github/ewfefrs/g2snap/Settings;->p:Landroid/content/SharedPreferences;
     return-object v0
 .end method

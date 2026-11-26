@@ -1,0 +1,214 @@
+package io.github.ewfefrs.g2snap.automation;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.accessibility.AccessibilityNodeInfo;
+import io.github.ewfefrs.g2snap.core.UiNode;
+import io.github.ewfefrs.g2snap.core.UiSnapshot;
+import io.github.ewfefrs.g2snap.core.UiWindow;
+import java.lang.ref.WeakReference;
+import java.util.Locale;
+import java.util.concurrent.CancellationException;
+import kotlin.ResultKt;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.intrinsics.IntrinsicsKt;
+import kotlin.jvm.functions.Function1;
+import kotlinx.coroutines.Job;
+
+/**
+ * Claude (com.anthropic.claude) answers Android Share with a "Куда отправить" sheet:
+ * "Новый чат", an "always send to a new chat" switch and the recent chats. The engine
+ * picks only "Новый чат" — never a recent chat, never the switch (a user setting).
+ */
+public final class ProviderClaude {
+    static final String TAG = "G2SnapFix";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static long lastTapAt;
+    private ProviderClaude() {}
+
+    /** The "Новый чат" row of the destination sheet, or null when the sheet is not in front. */
+    public static UiNode newChatOption(UiSnapshot s, String pkg) {
+        if (!ProviderPolicy.CLAUDE.equals(pkg) || s.getWindows().isEmpty()
+                || !pkg.equals(((UiWindow) s.getWindows().get(0)).getPackageName())) return null;
+        boolean sheet = false;
+        UiNode option = null;
+        for (Object o : s.getNodes()) {
+            UiNode n = (UiNode) o;
+            if (!pkg.equals(n.getPackageName()) || !n.getVisible()) continue;
+            String t = label(n);
+            if (t.equals("куда отправить") || t.equals("where to send") || t.equals("send to")
+                    || t.startsWith("всегда отправлять в новый чат") || t.startsWith("always send to new chat")
+                    || t.startsWith("always send to a new chat")) sheet = true;
+            if ((t.equals("новый чат") || t.equals("new chat")) && !n.getEditable()) {
+                UiNode target = n.clickTarget(3);
+                if (target != null && target.getClickable() && target.getEnabled()) option = target;
+            }
+        }
+        return sheet ? option : null;
+    }
+
+    /** Runs on every UI capture; taps "Новый чат" at most once per 1.5 s. */
+    public static void onCapture(LiveSnapshot live) {
+        try {
+            UiSnapshot s = live.getSnap();
+            UiNode option = newChatOption(s, ProviderPolicy.CLAUDE);
+            if (option == null) return;
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastTapAt < 1500) return;
+            AccessibilityNodeInfo info = live.info(option);
+            if (info == null || !info.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return;
+            lastTapAt = now;
+            Log.i(TAG, "Claude share sheet: new chat");
+            WeakReference<Runner> ref = FixGuards.currentRef();
+            final Runner r = ref == null ? null : ref.get();
+            if (r != null) MAIN.post(() -> FixVision.log(r, "Claude спросил, куда отправить фото — выбираю «Новый чат»"));
+        } catch (Throwable t) {
+            Log.w(TAG, "claude sheet", t);
+        }
+    }
+
+    /**
+     * Claude turns a long committed/pasted text into a "Вставленное содержимое" (Pasted content)
+     * card instead of field text, so the original prompt step never verified it and kept retrying
+     * (IME, clipboard, menu paste: three duplicate cards). For Claude the prompt is committed once
+     * and either that card or the text in the field confirms it; Claude reads the card as part of
+     * the message. Other providers keep the original step.
+     */
+    @SuppressWarnings("unchecked")
+    public static Function1 promptStep(Runner r, Function1 original) {
+        String pkg = FixVision.field(original, "$pkg");
+        String prompt = FixVision.field(original, "$prompt");
+        if (!ProviderPolicy.CLAUDE.equals(pkg) || prompt == null || prompt.trim().isEmpty()) return original;
+        return new Function1() {
+            @Override public Object invoke(Object cont) {
+                new PromptEntry(r, prompt.trim(), (Continuation<Object>) cont).start();
+                return IntrinsicsKt.getCOROUTINE_SUSPENDED();
+            }
+        };
+    }
+
+    private static final class PromptEntry implements Runnable {
+        private static final long FOCUS_MS = 2500, CONFIRM_MS = 6000, POLL_MS = 200;
+        private final Runner r;
+        private final String prompt;
+        private final Continuation<Object> cont;
+        private final SnapService svc;
+        private long started;
+        private long committedAt;
+        private int pastedBefore;
+        private boolean done;
+
+        PromptEntry(Runner r, String prompt, Continuation<Object> cont) {
+            this.r = r; this.prompt = prompt; this.cont = cont;
+            this.svc = FixVision.field(r, "svc");
+        }
+
+        void start() {
+            started = SystemClock.elapsedRealtime();
+            MAIN.post(this);
+        }
+
+        @Override public void run() {
+            if (done) return;
+            try {
+                Job job = (Job) cont.getContext().get(Job.Key);
+                if (job != null && !job.isActive()) {
+                    finish(ResultKt.createFailure(new CancellationException("cancelled during Claude prompt")));
+                    return;
+                }
+                if (svc == null) throw new Runner.StepFailed("Служба недоступна для ввода промпта в Claude");
+                AccessibilityNodeInfo root = claudeRoot();
+                long now = SystemClock.elapsedRealtime();
+                if (committedAt == 0) {
+                    if (root != null && fieldHasPrompt(root)) { ok("Промпт уже в поле Claude"); return; }
+                    android.accessibilityservice.InputMethod ime = svc.getInputMethod();
+                    android.accessibilityservice.InputMethod.AccessibilityInputConnection c =
+                            ime == null || !ime.getCurrentInputStarted() ? null : ime.getCurrentInputConnection();
+                    if (c == null) {
+                        // The service keyboard attaches when Claude's field has input focus.
+                        AccessibilityNodeInfo field = root == null ? null : find(root, true, null);
+                        if (field != null) field.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                        if (now - started > FOCUS_MS) throw new Runner.StepFailed(
+                                "Не удалось открыть поле ввода Claude для промпта. Откройте новый чат Claude и повторите.");
+                        MAIN.postDelayed(this, 300);
+                        return;
+                    }
+                    pastedBefore = root == null ? 0 : countPasted(root);
+                    c.performContextMenuAction(android.R.id.selectAll);
+                    c.commitText(prompt, 1, null);
+                    committedAt = now;
+                    MAIN.postDelayed(this, POLL_MS);
+                    return;
+                }
+                if (root != null && countPasted(root) > pastedBefore) {
+                    ok("Промпт добавлен в Claude как «Вставленное содержимое» (длинный текст Claude прикрепляет файлом)");
+                    return;
+                }
+                if (root != null && fieldHasPrompt(root)) { ok("Промпт в поле Claude"); return; }
+                if (now - committedAt > CONFIRM_MS) throw new Runner.StepFailed(
+                        "Claude не принял промпт: нет ни текста в поле, ни карточки «Вставленное содержимое». Повторно не вставляю, чтобы не было дублей.");
+                MAIN.postDelayed(this, POLL_MS);
+            } catch (Throwable t) {
+                finish(ResultKt.createFailure(t));
+            }
+        }
+
+        private void ok(String line) {
+            FixVision.log(r, line);
+            finish(Unit.INSTANCE);
+        }
+
+        private void finish(Object value) {
+            if (done) return;
+            done = true;
+            cont.resumeWith(value);
+        }
+
+        private AccessibilityNodeInfo claudeRoot() {
+            AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+            return root != null && root.getPackageName() != null
+                    && ProviderPolicy.CLAUDE.contentEquals(root.getPackageName()) ? root : null;
+        }
+
+        private boolean fieldHasPrompt(AccessibilityNodeInfo root) {
+            AccessibilityNodeInfo field = find(root, true, null);
+            CharSequence t = field == null ? null : field.getText();
+            if (t == null || field.isShowingHintText()) return false;
+            String head = prompt.substring(0, Math.min(20, prompt.length())).toLowerCase(Locale.ROOT);
+            return t.toString().toLowerCase(Locale.ROOT).contains(head);
+        }
+
+        private static int countPasted(AccessibilityNodeInfo root) {
+            int[] n = new int[1];
+            find(root, false, n);
+            return n[0];
+        }
+
+        /** editable=true: first editable node; otherwise counts pasted-content cards into n[0]. */
+        private static AccessibilityNodeInfo find(AccessibilityNodeInfo node, boolean editable, int[] n) {
+            if (node == null) return null;
+            if (editable && node.isEditable()) return node;
+            if (!editable && isPasted(node.getText()) || !editable && isPasted(node.getContentDescription())) n[0]++;
+            for (int i = 0; i < node.getChildCount(); i++) {
+                AccessibilityNodeInfo hit = find(node.getChild(i), editable, n);
+                if (hit != null) return hit;
+            }
+            return null;
+        }
+    }
+
+    static boolean isPasted(CharSequence s) {
+        if (s == null) return false;
+        String t = s.toString().trim().toLowerCase(Locale.ROOT);
+        return t.equals("вставленное содержимое") || t.equals("pasted content") || t.equals("pasted text");
+    }
+
+    private static String label(UiNode n) {
+        String d = n.getDesc();
+        String t = d == null || d.trim().isEmpty() ? n.getText() : d;
+        return t == null ? "" : t.trim().toLowerCase(Locale.ROOT).replace('ё', 'е');
+    }
+}

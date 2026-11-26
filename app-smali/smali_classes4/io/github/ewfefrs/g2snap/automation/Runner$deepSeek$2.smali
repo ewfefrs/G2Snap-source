@@ -478,7 +478,7 @@
     .restart local v2    # "store":Lio/github/ewfefrs/g2snap/PhotoStore;
     .restart local v4    # "text":Ljava/lang/String;
     :cond_3
-    const-string v1, "DeepSeek \u043d\u0435 \u043f\u0440\u0438\u043d\u044f\u043b \u0444\u043e\u0442\u043e \u0447\u0435\u0440\u0435\u0437 \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb"
+    const-string v1, "ИИ-приложение не приняло фото через «Поделиться»"
 
     invoke-static {v6, v1}, Lio/github/ewfefrs/g2snap/automation/Runner;->access$fail(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;)Ljava/lang/Void;
 
@@ -536,7 +536,12 @@
 
     const/4 v13, 0x0
 
-    invoke-static/range {v4 .. v13}, Lio/github/ewfefrs/g2snap/automation/Runner;->find$default(Lio/github/ewfefrs/g2snap/automation/Runner;JJZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+    # Verify shared photos before replacing a restored composer draft.
+    iget-object v14, v0, Lio/github/ewfefrs/g2snap/automation/Runner$deepSeek$2;->$pkg:Ljava/lang/String;
+    iget-object v15, v0, Lio/github/ewfefrs/g2snap/automation/Runner$deepSeek$2;->$files:Ljava/util/List;
+    iget-boolean v2, v0, Lio/github/ewfefrs/g2snap/automation/Runner$deepSeek$2;->$shareMode:Z
+    move/from16 v16, v2
+    invoke-static/range {v4 .. v16}, Lio/github/ewfefrs/g2snap/automation/ProviderShare;->find(Lio/github/ewfefrs/g2snap/automation/Runner;JJZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;Ljava/lang/String;Ljava/util/List;Z)Ljava/lang/Object;
 
     move-result-object v2
 
@@ -614,7 +619,7 @@
     :cond_7
     iget-object v1, v0, Lio/github/ewfefrs/g2snap/automation/Runner$deepSeek$2;->this$0:Lio/github/ewfefrs/g2snap/automation/Runner;
 
-    const-string v2, "DeepSeek \u043d\u0435 \u043e\u0442\u043a\u0440\u044b\u043b\u0441\u044f \u0438\u043b\u0438 \u043d\u0435 \u0432\u0438\u0434\u043d\u043e \u043f\u043e\u043b\u044f \u0432\u0432\u043e\u0434\u0430 (\u043d\u0443\u0436\u043d\u043e \u0432\u043e\u0439\u0442\u0438 \u0432 \u0430\u043a\u043a\u0430\u0443\u043d\u0442?)"
+    const-string v2, "ИИ-приложение не открылось или не видно поля ввода (нужно войти в аккаунт?)"
 
     invoke-static {v1, v2}, Lio/github/ewfefrs/g2snap/automation/Runner;->access$fail(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;)Ljava/lang/Void;
 
@@ -628,7 +633,7 @@
     :cond_8
     iget-object v1, v0, Lio/github/ewfefrs/g2snap/automation/Runner$deepSeek$2;->this$0:Lio/github/ewfefrs/g2snap/automation/Runner;
 
-    const-string v2, "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c DeepSeek"
+    const-string v2, "Не удалось открыть ИИ-приложение"
 
     invoke-static {v1, v2}, Lio/github/ewfefrs/g2snap/automation/Runner;->access$fail(Lio/github/ewfefrs/g2snap/automation/Runner;Ljava/lang/String;)Ljava/lang/Void;
 

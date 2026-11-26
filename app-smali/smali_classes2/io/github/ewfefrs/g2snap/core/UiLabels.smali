@@ -2754,36 +2754,20 @@
 
 # virtual methods
 .method public final getATTACH()Ljava/util/List;
-    .locals 1
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()",
-            "Ljava/util/List<",
-            "Ljava/lang/String;",
-            ">;"
-        }
-    .end annotation
-
-    .line 30
+    .locals 2
     sget-object v0, Lio/github/ewfefrs/g2snap/core/UiLabels;->ATTACH:Ljava/util/List;
-
+    const-string v1, "ATTACH"
+    invoke-static {v0, v1}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->labels(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+    move-result-object v0
     return-object v0
 .end method
 
 .method public final getATTACH_PHOTOS()Ljava/util/List;
-    .locals 1
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()",
-            "Ljava/util/List<",
-            "Ljava/lang/String;",
-            ">;"
-        }
-    .end annotation
-
-    .line 34
+    .locals 2
     sget-object v0, Lio/github/ewfefrs/g2snap/core/UiLabels;->ATTACH_PHOTOS:Ljava/util/List;
-
+    const-string v1, "ATTACH_PHOTOS"
+    invoke-static {v0, v1}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->labels(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+    move-result-object v0
     return-object v0
 .end method
 
@@ -2873,19 +2857,11 @@
 .end method
 
 .method public final getCOPY()Ljava/util/List;
-    .locals 1
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()",
-            "Ljava/util/List<",
-            "Ljava/lang/String;",
-            ">;"
-        }
-    .end annotation
-
-    .line 49
+    .locals 2
     sget-object v0, Lio/github/ewfefrs/g2snap/core/UiLabels;->COPY:Ljava/util/List;
-
+    const-string v1, "COPY"
+    invoke-static {v0, v1}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->labels(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+    move-result-object v0
     return-object v0
 .end method
 
@@ -2958,19 +2934,11 @@
 .end method
 
 .method public final getNEW_CHAT()Ljava/util/List;
-    .locals 1
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()",
-            "Ljava/util/List<",
-            "Ljava/lang/String;",
-            ">;"
-        }
-    .end annotation
-
-    .line 26
+    .locals 2
     sget-object v0, Lio/github/ewfefrs/g2snap/core/UiLabels;->NEW_CHAT:Ljava/util/List;
-
+    const-string v1, "NEW_CHAT"
+    invoke-static {v0, v1}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->labels(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+    move-result-object v0
     return-object v0
 .end method
 
@@ -3077,19 +3045,11 @@
 .end method
 
 .method public final getSEND()Ljava/util/List;
-    .locals 1
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()",
-            "Ljava/util/List<",
-            "Ljava/lang/String;",
-            ">;"
-        }
-    .end annotation
-
-    .line 44
+    .locals 2
     sget-object v0, Lio/github/ewfefrs/g2snap/core/UiLabels;->SEND:Ljava/util/List;
-
+    const-string v1, "SEND"
+    invoke-static {v0, v1}, Lio/github/ewfefrs/g2snap/automation/ProviderUi;->labels(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+    move-result-object v0
     return-object v0
 .end method
 

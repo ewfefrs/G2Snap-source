@@ -51,6 +51,8 @@
     .end annotation
 .end field
 
+.field private static pendingId:Ljava/lang/String;
+
 
 # direct methods
 .method static constructor <clinit>()V
@@ -94,20 +96,85 @@
 
 
 # virtual methods
-.method public final deliver$app(Lio/github/ewfefrs/g2snap/automation/Clip;)V
-    .locals 1
-    .param p1, "clip"    # Lio/github/ewfefrs/g2snap/automation/Clip;
+.method private static declared-synchronized begin(Lkotlinx/coroutines/CompletableDeferred;Landroid/content/Intent;)V
+    .locals 3
+
+    const-class v2, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;
+    monitor-enter v2
+    :try_start_begin
+    invoke-static {}, Ljava/util/UUID;->randomUUID()Ljava/util/UUID;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/util/UUID;->toString()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "g2snap.clipboard.request"
+    invoke-virtual {p1, v1, v0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    sput-object v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pendingId:Ljava/lang/String;
+    sput-object p0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
+    :try_end_begin
+    monitor-exit v2
+    return-void
+    :catchall_begin
+    move-exception v0
+    monitor-exit v2
+    throw v0
+    .catchall {:try_start_begin .. :try_end_begin} :catchall_begin
+.end method
+
+.method private static declared-synchronized clearIf(Lkotlinx/coroutines/CompletableDeferred;)V
+    .locals 2
+
+    const-class v1, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;
+    monitor-enter v1
+    :try_start_clear
+    sget-object v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
+    if-ne v0, p0, :done
+    const/4 v0, 0x0
+    sput-object v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
+    sput-object v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pendingId:Ljava/lang/String;
+    :done
+    :try_end_clear
+    monitor-exit v1
+    return-void
+    :catchall_clear
+    move-exception v0
+    monitor-exit v1
+    throw v0
+    .catchall {:try_start_clear .. :try_end_clear} :catchall_clear
+.end method
+
+.method public static declared-synchronized deliver$app(Lio/github/ewfefrs/g2snap/automation/Clip;Landroid/content/Intent;)V
+    .locals 3
+
+    const-class v2, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;
+    monitor-enter v2
+    :try_start_deliver
+    if-eqz p1, :cond_0
+    sget-object v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pendingId:Ljava/lang/String;
+    if-eqz v0, :cond_0
+    const-string v1, "g2snap.clipboard.request"
+    invoke-virtual {p1, v1}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :cond_0
 
     .line 42
     sget-object v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
 
     if-eqz v0, :cond_0
 
-    invoke-interface {v0, p1}, Lkotlinx/coroutines/CompletableDeferred;->complete(Ljava/lang/Object;)Z
+    invoke-interface {v0, p0}, Lkotlinx/coroutines/CompletableDeferred;->complete(Ljava/lang/Object;)Z
 
     .line 43
     :cond_0
+    :try_end_deliver
+    monitor-exit v2
     return-void
+    :catchall_deliver
+    move-exception v0
+    monitor-exit v2
+    throw v0
+    .catchall {:try_start_deliver .. :try_end_deliver} :catchall_deliver
 .end method
 
 .method public final read(Landroid/content/Context;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -243,7 +310,7 @@
 
     .line 27
     .local v5, "d":Lkotlinx/coroutines/CompletableDeferred;
-    sput-object v5, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
+    nop
 
     .line 28
     new-instance v6, Landroid/content/Intent;
@@ -272,7 +339,14 @@
 
     .line 32
     :try_start_1
+    invoke-static {v5, v6}, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->begin(Lkotlinx/coroutines/CompletableDeferred;Landroid/content/Intent;)V
+
+    invoke-static {v6}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->started(Landroid/content/Intent;)V
+
     invoke-virtual {p1, v6}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+
+    const-string v8, "launch_returned"
+    invoke-static {v6, v8}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->mark(Landroid/content/Intent;Ljava/lang/String;)V
 
     .line 33
     new-instance v7, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge$read$2;
@@ -287,17 +361,11 @@
 
     iput-object v8, v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge$read$1;->L$0:Ljava/lang/Object;
 
-    invoke-static {v5}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
+    # Keep this read's owner across suspension; cleanup must not clear a newer read.
+    iput-object v5, v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge$read$1;->L$1:Ljava/lang/Object;
 
-    move-result-object v8
-
-    iput-object v8, v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge$read$1;->L$1:Ljava/lang/Object;
-
-    invoke-static {v6}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v8
-
-    iput-object v8, v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge$read$1;->L$2:Ljava/lang/Object;
+    # Keep the request identity for its resumed terminal trace.
+    iput-object v6, v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge$read$1;->L$2:Ljava/lang/Object;
 
     iput-wide p2, v0, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge$read$1;->J$0:J
 
@@ -330,7 +398,9 @@
     .catchall {:try_start_2 .. :try_end_2} :catchall_1
 
     .line 37
-    sput-object v4, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
+    invoke-static {v2, v3}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->finished(Landroid/content/Intent;Ljava/lang/Object;)V
+
+    invoke-static {v5}, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->clearIf(Lkotlinx/coroutines/CompletableDeferred;)V
 
     .line 38
     move-object v4, v3
@@ -378,7 +448,9 @@
     .restart local v2    # "intent":Landroid/content/Intent;
     .restart local v3    # "d":Lkotlinx/coroutines/CompletableDeferred;
     :goto_2
-    sput-object v4, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
+    invoke-static {v2, v5}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->failure(Landroid/content/Intent;Ljava/lang/Throwable;)V
+
+    invoke-static {v3}, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->clearIf(Lkotlinx/coroutines/CompletableDeferred;)V
 
     throw v5
 
@@ -402,11 +474,16 @@
     .restart local v3    # "d":Lkotlinx/coroutines/CompletableDeferred;
     .local v5, "<unused var>":Ljava/lang/Exception;
     :goto_3
-    nop
+    # Stop/deadline cancellation must reach Runner instead of looking like an empty clipboard.
+    instance-of v6, v5, Ljava/util/concurrent/CancellationException;
+
+    if-nez v6, :goto_2
+
+    invoke-static {v2, v5}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->failure(Landroid/content/Intent;Ljava/lang/Throwable;)V
 
     .line 37
     .end local v5    # "<unused var>":Ljava/lang/Exception;
-    sput-object v4, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->pending:Lkotlinx/coroutines/CompletableDeferred;
+    invoke-static {v3}, Lio/github/ewfefrs/g2snap/automation/ClipboardBridge;->clearIf(Lkotlinx/coroutines/CompletableDeferred;)V
 
     .line 38
     move-object v5, v3

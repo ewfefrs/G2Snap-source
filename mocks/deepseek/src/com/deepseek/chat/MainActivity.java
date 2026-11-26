@@ -35,6 +35,12 @@ public class MainActivity extends Activity {
     static boolean failAlways = false; // every upload attempt fails
     static boolean failText = false;   // failure shown as text instead of a red frame
     static int answerDelay = 1500;      // ms until the answer appears
+    // Deterministic wait/send regressions, configured by adb intent extras.
+    static boolean thinkingStatus = false, noStop = false, explicitError = false, noAnswer = false;
+    static boolean oldError = false;
+    static boolean hideSubmittedPrompt = false;
+    static int stopGapAt = 0, stopGapDuration = 4000, acceptDelay = 0;
+    static int copyAfterBlur = 0;
 
     static final int UPLOADING = 0, OK = 1, FAILED = 2;
 
@@ -44,7 +50,10 @@ public class MainActivity extends Activity {
     final List<Thumb> thumbs = new ArrayList<>();
     final List<String> messages = new ArrayList<>();
     String prompt = "";
+    String pendingCopy;
     boolean generating;
+    boolean stopGap, sendPending, responseError;
+    int sendClicks, responseEpoch;
     boolean settingsTab;
     boolean preview;
     FrameLayout root;
@@ -69,11 +78,35 @@ public class MainActivity extends Activity {
         render();
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused && pendingCopy != null) {
+            final String answer = pendingCopy;
+            pendingCopy = null;
+            if (copyAfterBlur < 0) { Log.i(TAG, "COPY remains empty"); return; }
+            h.postDelayed(() -> {
+                ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("answer", answer));
+                Log.i(TAG, "COPY clipboard ready");
+            }, copyAfterBlur);
+        }
+    }
+
     void handle(Intent i) {
         if (i == null) return;
         if (i.hasExtra("failNext")) { failNext = i.getIntExtra("failNext", 0); Log.i(TAG, "failNext=" + failNext); }
         if (i.hasExtra("failAlways")) failAlways = i.getBooleanExtra("failAlways", false);
         if (i.hasExtra("answerDelay")) answerDelay = i.getIntExtra("answerDelay", 1500);
+        if (i.hasExtra("thinkingStatus")) thinkingStatus = i.getBooleanExtra("thinkingStatus", false);
+        if (i.hasExtra("noStop")) noStop = i.getBooleanExtra("noStop", false);
+        if (i.hasExtra("explicitError")) explicitError = i.getBooleanExtra("explicitError", false);
+        if (i.hasExtra("noAnswer")) noAnswer = i.getBooleanExtra("noAnswer", false);
+        if (i.hasExtra("oldError")) oldError = i.getBooleanExtra("oldError", false);
+        if (i.hasExtra("hideSubmittedPrompt")) hideSubmittedPrompt = i.getBooleanExtra("hideSubmittedPrompt", false);
+        if (i.hasExtra("stopGapAt")) stopGapAt = i.getIntExtra("stopGapAt", 0);
+        if (i.hasExtra("stopGapDuration")) stopGapDuration = i.getIntExtra("stopGapDuration", 4000);
+        if (i.hasExtra("acceptDelay")) acceptDelay = i.getIntExtra("acceptDelay", 0);
+        if (i.hasExtra("copyAfterBlur")) copyAfterBlur = i.getIntExtra("copyAfterBlur", 0);
+        Log.i(TAG, "SCENARIO thinking=" + thinkingStatus + " oldError=" + oldError + " answerDelay=" + answerDelay);
         if (i.hasExtra("failText")) failText = i.getBooleanExtra("failText", false);
         if (i.getBooleanExtra("stickTab", false)) { settingsTab = true; Log.i(TAG, "stuck on Settings tab"); }
         String a = i.getAction();
@@ -148,17 +181,29 @@ public class MainActivity extends Activity {
         }
         button("New chat", 900, 110, 150, 130, v -> {
             Log.i(TAG, "NEW CHAT");
+            responseEpoch++;
             messages.clear(); thumbs.clear(); prompt = ""; generating = false; render();
         });
         text("DeepSeek", 380, 140, 400, 80, 22);
         int y = 300;
+        if (oldError) {
+            text("Something went wrong. Please try again.", 60, y, 960, 100, 20);
+            button("Retry", 60, y + 110, 140, 90, v -> Log.e(TAG, "OLD ERROR RETRY CLICKED"));
+            y += 240;
+        }
         for (String m : messages) {
+            if (hideSubmittedPrompt && !m.startsWith("ANSWER:")) continue;
             if (m.startsWith("ANSWER:")) {
                 text(m.substring(7), 60, y, 960, 260, 18);
                 y += 280;
                 final String ans = m.substring(7);
                 button("Copy", 60, y, 110, 90, v -> {
-                    ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("answer", ans));
+                    ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (copyAfterBlur != 0) {
+                        clipboard.clearPrimaryClip();
+                        pendingCopy = ans;
+                        Log.i(TAG, "COPY deferred until reader focus");
+                    } else clipboard.setPrimaryClip(ClipData.newPlainText("answer", ans));
                     Log.i(TAG, "COPY pressed");
                 });
                 y += 120;
@@ -166,6 +211,11 @@ public class MainActivity extends Activity {
                 text(m, 300, y, 740, 150, 18).setBackgroundColor(0xFFE8EEFF);
                 y += 180;
             }
+        }
+        if (generating && thinkingStatus) text("Thinking…", 60, y, 960, 100, 20);
+        if (responseError) {
+            text("Something went wrong. Please try again.", 60, y, 960, 140, 20);
+            button("Retry", 60, y + 150, 140, 90, v -> Log.e(TAG, "ERROR RETRY CLICKED"));
         }
         // composer: thumbnails row above the input
         int x = 40;
@@ -207,7 +257,7 @@ public class MainActivity extends Activity {
         input.setHint("Message DeepSeek");
         input.setText(prompt);
         root.addView(input, at(160, 2120, 700, 140));
-        if (generating) {
+        if (generating && !noStop && !stopGap) {
             button("Stop", 900, 2130, 140, 110, v -> { generating = false; render(); });
         } else {
             View send = button("Send", 900, 2130, 140, 110, v -> send());
@@ -217,16 +267,45 @@ public class MainActivity extends Activity {
     }
 
     void send() {
+        sendClicks++;
+        Log.i(TAG, "SEND CLICK " + sendClicks + " pending=" + sendPending);
+        if (sendPending) { Log.e(TAG, "DUPLICATE SEND CLICK"); return; }
         if (!canSend()) { Log.i(TAG, "send pressed while disabled"); return; }
+        if (acceptDelay > 0) {
+            sendPending = true;
+            h.postDelayed(() -> { sendPending = false; acceptSend(); }, acceptDelay);
+        } else acceptSend();
+    }
+
+    void acceptSend() {
         String p = input.getText().toString();
         Log.i(TAG, "SENT prompt=" + p.length() + " chars, photos=" + thumbs.size());
         messages.add((p.isEmpty() ? "" : p.substring(0, Math.min(60, p.length()))) + " [" + thumbs.size() + " фото]");
         thumbs.clear();
         prompt = "";
+        input.setText("");
         generating = true;
+        responseError = false;
+        final int epoch = ++responseEpoch;
         render();
+        if (stopGapAt > 0) h.postDelayed(() -> {
+            if (epoch != responseEpoch || !generating) return;
+            stopGap = true;
+            Log.i(TAG, "STOP GAP START"); render();
+            h.postDelayed(() -> {
+                if (epoch != responseEpoch || !generating) return;
+                stopGap = false;
+                Log.i(TAG, "STOP GAP END"); render();
+            }, stopGapDuration);
+        }, stopGapAt);
+        if (noAnswer) return;
         h.postDelayed(() -> {
+            if (epoch != responseEpoch) return;
             generating = false;
+            if (explicitError) {
+                responseError = true;
+                Log.i(TAG, "ERROR shown"); render(); return;
+            }
             messages.add("ANSWER:Ответ: 42\nНе видно: —");
             Log.i(TAG, "ANSWER shown");
             render();

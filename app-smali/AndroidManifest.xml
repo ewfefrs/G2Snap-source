@@ -41,6 +41,12 @@
             </intent-filter>
         </activity-alias>
         <activity android:exported="false" android:launchMode="singleTask" android:name="io.github.ewfefrs.g2snap.SettingsActivity" android:windowSoftInputMode="adjustResize"/>
+        <activity android:excludeFromRecents="true" android:exported="true" android:icon="@mipmap/ic_launcher" android:label="G2 Lock" android:name="io.github.ewfefrs.g2snap.automation.LockNowActivity" android:noHistory="true" android:roundIcon="@mipmap/ic_launcher" android:taskAffinity="io.github.ewfefrs.g2snap.lock" android:theme="@style/Theme.G2Snap.Invisible">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
         <activity android:excludeFromRecents="true" android:exported="false" android:name="io.github.ewfefrs.g2snap.automation.ClipboardReaderActivity" android:noHistory="true" android:taskAffinity="io.github.ewfefrs.g2snap.clipboard" android:theme="@style/Theme.G2Snap.Invisible"/>
         <activity android:excludeFromRecents="true" android:exported="false" android:name="io.github.ewfefrs.g2snap.automation.WakeActivity" android:noHistory="true" android:showWhenLocked="true" android:taskAffinity="io.github.ewfefrs.g2snap.wake" android:theme="@style/Theme.G2Snap.Invisible" android:turnScreenOn="true"/>
         <service android:exported="true" android:label="@string/a11y_label" android:name="io.github.ewfefrs.g2snap.automation.SnapService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

@@ -660,7 +660,7 @@
 
     invoke-direct {v6}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v7, "DeepSeek ("
+    const-string v7, "ИИ-приложение ("
 
     invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -1804,7 +1804,7 @@
 
     invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v2, "DeepSeek \u043e\u0442\u0432\u0435\u0442\u0438\u043b:\n"
+    const-string v2, "ИИ-приложение ответило:\n"
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -2274,6 +2274,8 @@
     invoke-virtual {v0, v1}, Lio/github/ewfefrs/g2snap/Settings;->setEvenPackage(Ljava/lang/String;)V
 
     .line 201
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/automation/EngineSettingsUi;->save(Landroid/app/Activity;)V
+
     return-void
 .end method
 
@@ -3674,6 +3676,8 @@
     invoke-static/range {v3 .. v8}, Lkotlinx/coroutines/BuildersKt;->launch$default(Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/CoroutineContext;Lkotlinx/coroutines/CoroutineStart;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkotlinx/coroutines/Job;
 
     .line 153
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/automation/EngineSettingsUi;->attach(Landroid/app/Activity;)V
+
     return-void
 .end method
 

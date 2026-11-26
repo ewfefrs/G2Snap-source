@@ -74,7 +74,7 @@ public final class FixGuards {
             return;
         }
         if (now - st[0] >= OFFLINE_GIVE_UP_MS) {
-            throw new Runner.StepFailed("Нет интернета на телефоне — DeepSeek не ответит");
+            throw new Runner.StepFailed("Нет интернета на телефоне — ИИ-приложение не ответит");
         }
     }
 
@@ -84,6 +84,10 @@ public final class FixGuards {
             return "Ошибка: нет интернета\nВключите интернет и повторите";
         }
         return null;
+    }
+
+    static WeakReference<Runner> currentRef() {
+        return current;
     }
 
     static void setCurrent(Runner r) {
@@ -149,6 +153,7 @@ public final class FixGuards {
             if (svc == null || live == null) return;
             UiSnapshot s = live.getSnap();
             if (s == null) return;
+            ProviderClaude.onCapture(live);
             UiNode ring = null;
             boolean guard = false;
             for (Object o : s.getNodes()) {

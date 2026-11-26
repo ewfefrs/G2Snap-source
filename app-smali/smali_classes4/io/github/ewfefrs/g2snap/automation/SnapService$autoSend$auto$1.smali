@@ -274,13 +274,7 @@
     invoke-virtual {v2}, Lio/github/ewfefrs/g2snap/automation/SnapService;->cpuHold()V
 
     .line 193
-    iget-object v2, p0, Lio/github/ewfefrs/g2snap/automation/SnapService$autoSend$auto$1;->this$0:Lio/github/ewfefrs/g2snap/automation/SnapService;
-
-    invoke-virtual {v2}, Lio/github/ewfefrs/g2snap/automation/SnapService;->getKeeper()Lio/github/ewfefrs/g2snap/automation/ScreenKeeper;
-
-    move-result-object v2
-
-    invoke-virtual {v2}, Lio/github/ewfefrs/g2snap/automation/ScreenKeeper;->hold()Z
+    # autosend-screen-may-sleep: CPU hold keeps the timer alive.
 
     .line 194
     nop
@@ -383,7 +377,17 @@
     .end local v2    # "left":I
     .restart local v4    # "left":I
     :cond_1
+    # autosend-cancel-before-send
+    invoke-static {v5}, Lkotlinx/coroutines/JobKt;->ensureActive(Lkotlinx/coroutines/Job;)V
+
     iget-object v2, p1, Lio/github/ewfefrs/g2snap/automation/SnapService$autoSend$auto$1;->this$0:Lio/github/ewfefrs/g2snap/automation/SnapService;
+
+    # autosend-preference-before-send
+    new-instance v6, Lio/github/ewfefrs/g2snap/Settings;
+    invoke-direct {v6, v2}, Lio/github/ewfefrs/g2snap/Settings;-><init>(Landroid/content/Context;)V
+    invoke-virtual {v6}, Lio/github/ewfefrs/g2snap/Settings;->getAutoSend()Z
+    move-result v6
+    if-eqz v6, :cond_2
 
     invoke-static {v2, v3}, Lio/github/ewfefrs/g2snap/automation/SnapService;->access$setAutoJob$p(Lio/github/ewfefrs/g2snap/automation/SnapService;Lkotlinx/coroutines/Job;)V
 
@@ -459,13 +463,6 @@
 
     .line 209
     :cond_4
-    iget-object v2, p1, Lio/github/ewfefrs/g2snap/automation/SnapService$autoSend$auto$1;->this$0:Lio/github/ewfefrs/g2snap/automation/SnapService;
-
-    invoke-virtual {v2}, Lio/github/ewfefrs/g2snap/automation/SnapService;->getKeeper()Lio/github/ewfefrs/g2snap/automation/ScreenKeeper;
-
-    move-result-object v2
-
-    invoke-virtual {v2}, Lio/github/ewfefrs/g2snap/automation/ScreenKeeper;->release()Z
 
     .line 210
     iget-object v2, p1, Lio/github/ewfefrs/g2snap/automation/SnapService$autoSend$auto$1;->this$0:Lio/github/ewfefrs/g2snap/automation/SnapService;
@@ -537,13 +534,6 @@
 
     .line 209
     :cond_6
-    iget-object v3, p1, Lio/github/ewfefrs/g2snap/automation/SnapService$autoSend$auto$1;->this$0:Lio/github/ewfefrs/g2snap/automation/SnapService;
-
-    invoke-virtual {v3}, Lio/github/ewfefrs/g2snap/automation/SnapService;->getKeeper()Lio/github/ewfefrs/g2snap/automation/ScreenKeeper;
-
-    move-result-object v3
-
-    invoke-virtual {v3}, Lio/github/ewfefrs/g2snap/automation/ScreenKeeper;->release()Z
 
     .line 210
     iget-object v3, p1, Lio/github/ewfefrs/g2snap/automation/SnapService$autoSend$auto$1;->this$0:Lio/github/ewfefrs/g2snap/automation/SnapService;

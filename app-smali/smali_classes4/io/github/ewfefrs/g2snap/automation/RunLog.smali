@@ -91,6 +91,8 @@
     iput-object v0, p0, Lio/github/ewfefrs/g2snap/automation/RunLog;->fmt:Ljava/text/SimpleDateFormat;
 
     .line 13
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->attached(Lio/github/ewfefrs/g2snap/automation/RunLog;)V
+
     return-void
 .end method
 
@@ -146,6 +148,8 @@
 
 .method public final save()Ljava/io/File;
     .locals 6
+
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/automation/ClipboardTrace;->log(Lio/github/ewfefrs/g2snap/automation/RunLog;)V
 
     .line 23
     new-instance v0, Ljava/io/File;

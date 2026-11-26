@@ -685,6 +685,12 @@
     .locals 6
 
     .line 235
+    # zoom-pending-startup-shutter
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/ZoomCamera;->beforeCapture(Lio/github/ewfefrs/g2snap/MainActivity;)Z
+    move-result v0
+    if-nez v0, :zoom_capture_ready
+    return-void
+    :zoom_capture_ready
     iget-object v0, p0, Lio/github/ewfefrs/g2snap/MainActivity;->imageCapture:Landroidx/camera/core/ImageCapture;
 
     if-nez v0, :cond_0
@@ -837,6 +843,12 @@
     .locals 2
 
     .line 219
+    # zoom-flash-compatibility
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/ZoomCamera;->canCycleFlash(Lio/github/ewfefrs/g2snap/MainActivity;)Z
+    move-result v0
+    if-nez v0, :zoom_flash_available
+    return-void
+    :zoom_flash_available
     iget v0, p0, Lio/github/ewfefrs/g2snap/MainActivity;->flashMode:I
 
     packed-switch v0, :pswitch_data_0
@@ -2785,7 +2797,7 @@
 
     .line 197
     :try_start_1
-    invoke-virtual {v2}, Landroidx/camera/lifecycle/ProcessCameraProvider;->unbindAll()V
+    nop # zoom-startup-unbind-is-owner-guarded
 
     .line 198
     move-object v5, p1
@@ -2808,7 +2820,7 @@
 
     aput-object v6, v9, v7
 
-    invoke-virtual {v2, v5, v8, v9}, Landroidx/camera/lifecycle/ProcessCameraProvider;->bindToLifecycle(Landroidx/lifecycle/LifecycleOwner;Landroidx/camera/core/CameraSelector;[Landroidx/camera/core/UseCase;)Landroidx/camera/core/Camera;
+    invoke-static {v2, v5, v8, v9}, Lio/github/ewfefrs/g2snap/ZoomCamera;->bind(Landroidx/camera/lifecycle/ProcessCameraProvider;Landroidx/lifecycle/LifecycleOwner;Landroidx/camera/core/CameraSelector;[Landroidx/camera/core/UseCase;)Landroidx/camera/core/Camera;
 
     move-result-object v5
 
