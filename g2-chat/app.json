@@ -1,0 +1,21 @@
+{
+  "package_id": "com.example.g2chat",
+  "edition": "202601",
+  "name": "G2 Chat",
+  "version": "0.1.0",
+  "min_app_version": "2.2.10",
+  "min_sdk_version": "0.0.10",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Sends questions to the local G2 Bridge app (ChatGPT) and voice to Groq (speech-to-text).",
+      "whitelist": ["ws://127.0.0.1:8777", "https://api.groq.com"]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Captures voice input from the glasses microphone."
+    }
+  ],
+  "supported_languages": ["en"]
+}
