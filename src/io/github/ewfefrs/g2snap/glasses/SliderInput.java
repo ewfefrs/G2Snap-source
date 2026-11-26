@@ -5,12 +5,13 @@ import java.util.Arrays;
 /**
  * Chat question input for the glasses: the EvenStudy "blocks + slider" mechanic (es_solve_action /
  * es_solve_frame). One full-screen text page lists every non-empty block on its own line; swipes pick a
- * block, a tap enters it, swipes move the slider inside, a tap inserts the item and returns to the
- * «дальше» block, which offers what usually follows the last token. Pure and immutable: every gesture
- * returns a new state.
+ * block, a tap enters it, swipes move the slider inside, a tap inserts the item and the cursor goes
+ * to item 0 of the «дальше» block (still inside it, as in g2_solve_ui.c), which offers what usually
+ * follows the last token. The input starts inside «дальше». Pure and immutable: every gesture returns
+ * a new state.
  *
  * <p>Gestures: swipe up/down (−1/+1, wrap) — outside: previous/next non-empty block, inside: slider;
- * tap — outside: enter the block (slider 0), inside: insert the item, back outside on «дальше»;
+ * tap — outside: enter the block (slider 0), inside: insert the item, then inside «дальше» at slider 0;
  * double tap — inside: leave the block, outside: erase the last token, empty text: the glasses menu;
  * long press — send. «Отправить», «Пробел», «Меню» are actions, not text.
  *
@@ -57,7 +58,7 @@ final class SliderInput {
 
     private SliderInput() {}
 
-    static State initial() { return new State("", new int[0], NEXT, false, 0, null); }
+    static State initial() { return new State("", new int[0], NEXT, true, 0, null); }
 
     static final class State {
         final String text;
@@ -75,8 +76,8 @@ final class SliderInput {
 
         int tokenCount() { return tokens.length; }
 
-        /** The same text, outside on «дальше», no hint (reopening the chat). */
-        State reopened() { return new State(text, tokens, NEXT, false, 0, null); }
+        /** The same text, inside «дальше» at slider 0, no hint (reopening the chat). */
+        State reopened() { return new State(text, tokens, NEXT, true, 0, null); }
 
         /** The last token, or null when the text is empty. */
         String lastToken() {
@@ -128,7 +129,7 @@ final class SliderInput {
                 case SEND: return send();
                 case MENU: return new Result(reopened(), Action.MENU, null);
                 case SPACE:
-                    if (text.isEmpty() || text.endsWith(" ")) return changed(new State(text, tokens, NEXT, false, 0, null));
+                    if (text.isEmpty() || text.endsWith(" ")) return changed(new State(text, tokens, NEXT, true, 0, null));
                     return insert(" ");
                 default: return insert(item);
             }
@@ -145,16 +146,16 @@ final class SliderInput {
 
         private Result send() {
             String q = text.trim();
-            if (q.isEmpty()) return changed(new State(text, tokens, NEXT, false, 0, EMPTY_HINT));
+            if (q.isEmpty()) return changed(new State(text, tokens, block, inside, slider, EMPTY_HINT));   // stays put
             return new Result(new State(text, tokens, NEXT, false, 0, null), Action.SEND, q);
         }
 
         private Result insert(String item) {
             int n = text.codePointCount(0, text.length()) + item.codePointCount(0, item.length());
-            if (n > MAX_CODE_POINTS) return changed(new State(text, tokens, NEXT, false, 0, LIMIT_HINT));
+            if (n > MAX_CODE_POINTS) return changed(new State(text, tokens, block, inside, slider, LIMIT_HINT));   // stays put
             int[] t = Arrays.copyOf(tokens, tokens.length + 1);
             t[tokens.length] = item.length();
-            return changed(new State(text + item, t, NEXT, false, 0, null));
+            return changed(new State(text + item, t, NEXT, true, 0, null));   // «дальше», still inside
         }
 
         private static Result changed(State s) { return new Result(s, Action.CHANGED, null); }
