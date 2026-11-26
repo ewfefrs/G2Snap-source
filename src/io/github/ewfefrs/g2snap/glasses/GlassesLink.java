@@ -128,8 +128,8 @@ public final class GlassesLink {
                 return;
             }
         }
+        live.arm();                                          // first: a drop from here on reports lost()
         wantHeartbeat = true;
-        live.arm();
         h.removeCallbacks(heartbeat);                        // never two heartbeat chains
         h.postDelayed(heartbeat, 1200);
         ui.status("Очки подключены");
@@ -218,9 +218,13 @@ public final class GlassesLink {
         ++request;                                           // cancel queued pages
         ui.status("Связь с " + (a == R ? "правой" : "левой") + " дужкой потеряна. Нажмите «Подключить».");
         ui.lost();
+        // lost() may have called connect(): that doConnect runs first and, if it re-armed,
+        // owns the new heartbeat and GATTs. Only a still-dead link is cleaned up here.
         h.post(() -> {
-            h.removeCallbacks(heartbeat);
-            if (!live.armed()) { release(R); release(L); }   // unless a reconnect already won
+            if (!live.armed()) {
+                h.removeCallbacks(heartbeat);
+                release(R); release(L);
+            }
         });
     }
 

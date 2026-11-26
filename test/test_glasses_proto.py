@@ -319,6 +319,23 @@ class GlassesProtoTest(JavaCase):
         self.assertIn('h.removeCallbacks(heartbeat)', self.method(src, 'private void dropped(Arm a)'))
         self.assertIn('h.removeCallbacks(heartbeat)', self.method(src, 'public void disconnect()'))
 
+    def test_drop_release_leaves_a_reconnected_link_alone(self):
+        # lost() may call connect(): doConnect then runs before the release task, arms and
+        # posts a fresh heartbeat. The task must touch neither, so both live in the guard.
+        dropped = self.method(self.link_source(), 'private void dropped(Arm a)')
+        task = re.search(r'(?s)h\.post\(\(\) -> \{(.*?)\n        \}\);', dropped)[1]
+        guard = re.search(r'(?s)if \(!live\.armed\(\)\) \{(.*?)\n            \}', task)
+        self.assertIsNotNone(guard, task)
+        self.assertIn('h.removeCallbacks(heartbeat)', guard[1])
+        self.assertIn('release(R)', guard[1])
+        self.assertIn('release(L)', guard[1])
+        self.assertEqual(task.count('h.removeCallbacks(heartbeat)'), 1, task)
+
+    def test_link_is_armed_before_heartbeat_starts(self):
+        # A drop between "heartbeat on" and "armed" would otherwise be silently swallowed.
+        connect = self.method(self.link_source(), 'private void doConnect()')
+        self.assertLess(connect.index('live.arm()'), connect.index('wantHeartbeat = true'))
+
     def test_close_quits_link_thread_and_listener_threads_documented(self):
         close = self.method(self.link_source(), 'public void close()')
         self.assertIn('disconnect();', close)
