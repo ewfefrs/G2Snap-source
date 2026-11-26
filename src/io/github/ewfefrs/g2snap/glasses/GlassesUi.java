@@ -41,10 +41,12 @@ final class GlassesUi {
     static final int MAX_CHARS = 1000, MAX_LINES = 9, CHARS_PER_LINE = 38;
 
     private final Out out;
+    /** Word suggestions for the chat input; learns every question sent. */
+    private final WordSuggest words;
     private Screen screen = Screen.MENU;
     private boolean connected;
     private String[] menuItems = new String[0];
-    private SliderInput.State chat = SliderInput.initial();
+    private SliderInput.State chat;
 
     private String lastAnswer;
     private List<String> pages = new ArrayList<>();
@@ -52,8 +54,17 @@ final class GlassesUi {
     private byte[][] tiles;
 
     GlassesUi(Out out) {
-        this.out = out;
+        this(out, new WordSuggest());
     }
+
+    GlassesUi(Out out, WordSuggest words) {
+        this.out = out;
+        this.words = words;
+        this.chat = SliderInput.initial(words);
+    }
+
+    /** The word suggestions source (learned words are persisted by the caller). */
+    WordSuggest words() { return words; }
 
     Screen screen() { return screen; }
 
@@ -189,7 +200,8 @@ final class GlassesUi {
         switch (r.action) {
             case CHANGED: out.text(chat.render()); break;
             case SEND:
-                chat = SliderInput.initial();
+                words.learn(r.text);
+                chat = SliderInput.initial(words);
                 screen = Screen.THINKING;
                 out.text(THINKING_TEXT);
                 out.askChat(r.text);

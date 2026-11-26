@@ -1,6 +1,7 @@
 package io.github.ewfefrs.g2snap.glasses;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Chat question input for the glasses: the EvenStudy "blocks + slider" mechanic (es_solve_action /
@@ -19,6 +20,10 @@ import java.util.Arrays;
  * «(» or «√»: {@code 1 2 3 x ( √}; after a digit: {@code + − × ÷ = ) 0 Отправить}; after «,» «.»:
  * {@code 0 … 9}; after «)», x, y, π, ², ³, %: {@code + − × ÷ = ) ^ Отправить}; after a letter:
  * {@code Пробел ? Отправить}; after «?»: {@code Пробел Отправить}.
+ *
+ * <p>Word suggestions ({@link WordSuggest}): while the text ends with an unfinished word of 2+ letters,
+ * up to 5 full words come first in «дальше»; picking one replaces the unfinished word with the full
+ * word + a space as ONE token, so a double tap erases it whole.
  */
 final class SliderInput {
     /** NONE: nothing to redraw; CHANGED: redraw {@link State#render()}; SEND: {@link Result#text} is the question; MENU: to the glasses menu. */
@@ -58,7 +63,10 @@ final class SliderInput {
 
     private SliderInput() {}
 
-    static State initial() { return new State("", new int[0], NEXT, true, 0, null); }
+    static State initial() { return initial(null); }
+
+    /** The empty input, inside «дальше»; words (null: none) offers word suggestions. */
+    static State initial(WordSuggest words) { return new State("", new int[0], NEXT, true, 0, null, words); }
 
     static final class State {
         final String text;
@@ -69,15 +77,34 @@ final class SliderInput {
         final int slider;
         /** Error hint (empty send, too long), else null. */
         final String hint;
+        /** Word suggestions source, or null (no suggestions). */
+        final WordSuggest words;
 
         State(String text, int[] tokens, int block, boolean inside, int slider, String hint) {
+            this(text, tokens, block, inside, slider, hint, null);
+        }
+
+        State(String text, int[] tokens, int block, boolean inside, int slider, String hint, WordSuggest words) {
             this.text = text; this.tokens = tokens; this.block = block; this.inside = inside; this.slider = slider; this.hint = hint;
+            this.words = words;
+        }
+
+        /** The same text and suggestions source at another position. */
+        private State at(String text, int[] tokens, int block, boolean inside, int slider, String hint) {
+            return new State(text, tokens, block, inside, slider, hint, words);
+        }
+
+        /** Full words for the unfinished word at the end of the text (none without a source). */
+        String[] suggestions() {
+            if (words == null) return new String[0];
+            List<String> s = words.complete(WordSuggest.prefix(text), WordSuggest.MAX);
+            return s.toArray(new String[0]);
         }
 
         int tokenCount() { return tokens.length; }
 
         /** The same text, inside «дальше» at slider 0, no hint (reopening the chat). */
-        State reopened() { return new State(text, tokens, NEXT, true, 0, null); }
+        State reopened() { return at(text, tokens, NEXT, true, 0, null); }
 
         /** The last token, or null when the text is empty. */
         String lastToken() {
@@ -88,7 +115,13 @@ final class SliderInput {
         /** Items of block b (empty array: the block is hidden). */
         String[] items(int b) {
             switch (b) {
-                case NEXT: return next(lastToken()).clone();
+                case NEXT: {
+                    String[] s = suggestions(), n = next(lastToken());
+                    if (s.length == 0) return n.clone();
+                    String[] all = Arrays.copyOf(s, s.length + n.length);
+                    System.arraycopy(n, 0, all, s.length, n.length);
+                    return all;
+                }
                 case 1: return DIGITS.clone();
                 case 2: return SIGNS.clone();
                 case 3: return X.clone();
@@ -110,52 +143,72 @@ final class SliderInput {
                     b = Math.floorMod(b + step, BLOCKS);
                     if (items(b).length > 0) break;
                 }
-                return changed(new State(text, tokens, b, false, 0, null));
+                return changed(at(text, tokens, b, false, 0, null));
             }
             int n = items(block).length;
             int s = n == 0 ? 0 : Math.floorMod(slider + step, n);
-            return changed(new State(text, tokens, block, true, s, null));
+            return changed(at(text, tokens, block, true, s, null));
         }
 
         Result onTap() {
             String[] items = items(block);
             if (!inside) {
-                if (items.length == 0) return changed(new State(text, tokens, NEXT, false, 0, null));
-                return changed(new State(text, tokens, block, true, 0, null));
+                if (items.length == 0) return changed(at(text, tokens, NEXT, false, 0, null));
+                return changed(at(text, tokens, block, true, 0, null));
             }
-            if (items.length == 0) return changed(new State(text, tokens, block, false, 0, null));
-            String item = items[Math.floorMod(slider, items.length)];
+            if (items.length == 0) return changed(at(text, tokens, block, false, 0, null));
+            int k = Math.floorMod(slider, items.length);
+            String item = items[k];
+            if (block == NEXT && k < suggestions().length) return complete(item);
             switch (item) {
                 case SEND: return send();
                 case MENU: return new Result(reopened(), Action.MENU, null);
                 case SPACE:
-                    if (text.isEmpty() || text.endsWith(" ")) return changed(new State(text, tokens, NEXT, true, 0, null));
+                    if (text.isEmpty() || text.endsWith(" ")) return changed(at(text, tokens, NEXT, true, 0, null));
                     return insert(" ");
                 default: return insert(item);
             }
         }
 
         Result onDouble() {
-            if (inside) return changed(new State(text, tokens, block, false, 0, null));
+            if (inside) return changed(at(text, tokens, block, false, 0, null));
             if (tokens.length == 0) return new Result(reopened(), Action.MENU, null);
             int cut = tokens[tokens.length - 1];
-            return changed(new State(text.substring(0, text.length() - cut), Arrays.copyOf(tokens, tokens.length - 1), NEXT, false, 0, null));
+            return changed(at(text.substring(0, text.length() - cut), Arrays.copyOf(tokens, tokens.length - 1), NEXT, false, 0, null));
         }
 
         Result onLong() { return send(); }
 
         private Result send() {
             String q = text.trim();
-            if (q.isEmpty()) return changed(new State(text, tokens, block, inside, slider, EMPTY_HINT));   // stays put
-            return new Result(new State(text, tokens, NEXT, false, 0, null), Action.SEND, q);
+            if (q.isEmpty()) return changed(at(text, tokens, block, inside, slider, EMPTY_HINT));   // stays put
+            return new Result(at(text, tokens, NEXT, false, 0, null), Action.SEND, q);
         }
 
         private Result insert(String item) {
             int n = text.codePointCount(0, text.length()) + item.codePointCount(0, item.length());
-            if (n > MAX_CODE_POINTS) return changed(new State(text, tokens, block, inside, slider, LIMIT_HINT));   // stays put
+            if (n > MAX_CODE_POINTS) return changed(at(text, tokens, block, inside, slider, LIMIT_HINT));   // stays put
             int[] t = Arrays.copyOf(tokens, tokens.length + 1);
             t[tokens.length] = item.length();
-            return changed(new State(text + item, t, NEXT, true, 0, null));   // «дальше», still inside
+            return changed(at(text + item, t, NEXT, true, 0, null));   // «дальше», still inside
+        }
+
+        /**
+         * A picked suggestion: the unfinished word (its trailing letters) is replaced by word + " " as one
+         * token. Tokens covering those letters are dropped; a non-letter head of the first one is kept in the
+         * new token.
+         */
+        private Result complete(String word) {
+            int cut = WordSuggest.prefix(text).length(), len = text.length();
+            int drop = 0, sum = 0;
+            while (sum < cut && drop < tokens.length) { sum += tokens[tokens.length - 1 - drop]; drop++; }
+            String base = text.substring(0, len - sum);
+            String token = text.substring(len - sum, len - cut) + word + " ";
+            String out = base + token;
+            if (out.codePointCount(0, out.length()) > MAX_CODE_POINTS) return changed(at(text, tokens, block, inside, slider, LIMIT_HINT));
+            int[] t = Arrays.copyOf(tokens, tokens.length - drop + 1);
+            t[t.length - 1] = token.length();
+            return changed(at(out, t, NEXT, true, 0, null));
         }
 
         private static Result changed(State s) { return new Result(s, Action.CHANGED, null); }
@@ -216,7 +269,7 @@ final class SliderInput {
 
     /** «дальше» items for the last token (null: empty text). */
     static String[] next(String last) {
-        if (last == null || last.equals(" ")) return NEXT_START;
+        if (last == null || last.endsWith(" ")) return NEXT_START;   // also a picked word: "сложение "
         if (last.length() == 1) {
             char c = last.charAt(0);
             if (c >= '0' && c <= '9') return NEXT_DIGIT;

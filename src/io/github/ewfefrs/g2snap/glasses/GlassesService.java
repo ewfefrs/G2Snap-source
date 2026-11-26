@@ -23,7 +23,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class GlassesService {
     static final String TAG = "G2SnapFix";
-    static final String PREFS = "g2snap", LAST_RAW = "glasses_last_raw";
+    static final String PREFS = "g2snap", LAST_RAW = "glasses_last_raw", WORDS = "glasses_words";
     /** Same event again within this window = one touch reported twice; CHAT keeps it short so fast repeats work. */
     private static final long DEBOUNCE_MS = 350, CHAT_DEBOUNCE_MS = 120;
 
@@ -75,6 +75,8 @@ public final class GlassesService {
     private final Handler h, main = new Handler(Looper.getMainLooper());
     private final GlassesLink link;
     private final GlassesUi ui;
+    /** Chat word suggestions; glasses-UI thread only (learned words persisted under {@link #WORDS}). */
+    private final WordSuggest words = new WordSuggest();
     private final CopyOnWriteArrayList<Watcher> watchers = new CopyOnWriteArrayList<>();
     private volatile boolean connecting;
     private volatile String status = "";
@@ -89,8 +91,10 @@ public final class GlassesService {
         HandlerThread t = new HandlerThread("g2glasses-ui");
         t.start();
         h = new Handler(t.getLooper());
-        ui = new GlassesUi(new Out());
+        ui = new GlassesUi(new Out(), words);
         link = new GlassesLink(app, new Events());
+        final String learned = prefs().getString(WORDS, null);
+        h.post(() -> words.importText(learned));
         final String saved = prefs().getString(LAST_RAW, null);
         if (saved != null) h.post(() -> ui.onAnswer(saved));   // remembered, offered as «Последний ответ»
     }
@@ -144,7 +148,14 @@ public final class GlassesService {
         h.post(() -> {
             ui.onAnswer(raw);
             pendingShow = link.connected() ? null : raw;
+            words.learn(DrawParser.split(raw).text);   // Claude's words feed the chat suggestions
+            saveWords();
         });
+    }
+
+    /** Persists the learned chat words; glasses-UI thread. */
+    private void saveWords() {
+        try { prefs().edit().putString(WORDS, words.export()).apply(); } catch (RuntimeException ignored) {}
     }
 
     /** An engine error for the glasses (chat or direct-mode job). */
@@ -218,7 +229,10 @@ public final class GlassesService {
         @Override public void menu(String[] items) { link.menu(items); }
         @Override public void text(String content) { link.text(content); }
         @Override public void picture(byte[][] tiles) { link.show(tiles, null); }
-        @Override public void askChat(String question) { Delivery.startChat(app, question); }
+        @Override public void askChat(String question) {
+            saveWords();                                     // GlassesUi has just learned the question
+            Delivery.startChat(app, question);
+        }
         @Override public void startVoice() {
             link.text("Голосовой ввод пока недоступен.\n\n" + GlassesUi.MESSAGE_HINT);
         }

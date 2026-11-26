@@ -8,7 +8,7 @@ from test_glasses_proto import jdk
 
 ROOT = Path(__file__).resolve().parents[1]
 GLASSES = ROOT / 'src/io/github/ewfefrs/g2snap/glasses'
-SOURCES = [GLASSES / n for n in ('GlassesUi.java', 'SliderInput.java', 'EventGuard.java', 'AnswerText.java', 'Drawing.java', 'DrawParser.java',
+SOURCES = [GLASSES / n for n in ('GlassesUi.java', 'SliderInput.java', 'WordSuggest.java', 'EventGuard.java', 'AnswerText.java', 'Drawing.java', 'DrawParser.java',
                                  'DrawRaster.java', 'Font5x7.java', 'Bmp4.java')]
 PKG = 'io.github.ewfefrs.g2snap.glasses'
 
