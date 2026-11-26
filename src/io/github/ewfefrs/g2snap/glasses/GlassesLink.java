@@ -419,31 +419,37 @@ public final class GlassesLink {
 
     /**
      * Shows a full-lens text that takes taps and swipes (reported via {@link Listener#gesture}).
-     * {@link PageOp#forText}: CREATE with no page open, REBUILD from a list or picture page or when the
-     * text is shorter (UTF-8 bytes) than the one on the page, else the open text container is updated
-     * in place (no flicker while the chat input scrolls).
+     * {@link PageOp#forText}: CREATE with no page open, REBUILD from a list or picture page, else the
+     * open text container is updated in place (no flicker while the chat input scrolls). A text shorter
+     * (UTF-8 bytes) than the one on the page is padded with trailing spaces to its length
+     * ({@link PageOp#padded}); only if that passes the char limit is it a REBUILD.
      */
     public void text(String content) {
         final String body = Proto.clip(content, Proto.MAX_TEXT);
-        final int bytes = body.getBytes(StandardCharsets.UTF_8).length;
         final int my = ++request;
         h.post(() -> {
             if (my != request || !connected()) return;
-            PageOp op = PageOp.forText(pageReady, mode, lastTextBytes, bytes);
+            PageOp op = PageOp.forText(pageReady, mode);
+            String sent = body;
+            if (op == PageOp.UPDATE) {
+                String pad = PageOp.padded(body, lastTextBytes, Proto.MAX_TEXT);
+                if (pad == null) op = PageOp.REBUILD; else sent = pad;
+            }
+            final String out = sent;
             if (op == PageOp.CREATE) {
-                ensurePage(m -> Proto.createText(m, body), MODE_TEXT);
+                ensurePage(m -> Proto.createText(m, out), MODE_TEXT);
             } else if (op == PageOp.UPDATE) {
                 int m = nextMagic();
-                send(R, 0xE0, 0x20, Proto.textUpdate(m, body));
+                send(R, 0xE0, 0x20, Proto.textUpdate(m, out));
                 boolean ok = waitAcked(m, UPDATE_ACK_MS);   // short: an unanswered update must not stall the next gesture
                 Log.i(TAG, "upd ack=" + (ok ? "yes" : "no"));
             } else {
                 int m = nextMagic();
-                send(R, 0xE0, 0x20, Proto.rebuildText(m, body));
+                send(R, 0xE0, 0x20, Proto.rebuildText(m, out));
                 waitAcked(m, 2000);
                 quiet.after(SystemClock.uptimeMillis(), QuietWindow.MS);
             }
-            mode = MODE_TEXT; lastTextBytes = bytes;
+            mode = MODE_TEXT; lastTextBytes = out.getBytes(StandardCharsets.UTF_8).length;
             if (my == request) ui.status("Текст на очках");
         });
     }

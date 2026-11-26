@@ -116,19 +116,31 @@ public class ProtoProbe {
                 else if (c == 'x') { open = false; }
             }
             System.out.println(ops.toString().trim());
-        } else if (a[0].equals("pageOpsBytes")) {   // as pageOps, "t<n>": a text of n UTF-8 bytes; "c": sys 5/6/7 closed the page
+        } else if (a[0].equals("pageOpsPad")) {   // as GlassesLink.text: "t<n>" n x «ж» (2 bytes each), "a<n>" n x "a"; "m" list; "c" closed
             boolean open = false; int mode = PageOp.NONE, last = 0;
             StringBuilder ops = new StringBuilder();
             for (int k = 1; k < a.length; k++) {
                 String c = a[k];
-                if (c.startsWith("t")) {
-                    int n = Integer.parseInt(c.substring(1));
-                    ops.append(PageOp.forText(open, mode, last, n)).append(' ');
-                    open = true; mode = PageOp.TEXT; last = n;
+                if (c.startsWith("t") || c.startsWith("a")) {
+                    StringBuilder b = new StringBuilder();
+                    for (int i = Integer.parseInt(c.substring(1)); i > 0; i--) b.append(c.startsWith("t") ? 'ж' : 'a');
+                    String body = Proto.clip(b.toString(), Proto.MAX_TEXT), out = body;
+                    PageOp op = PageOp.forText(open, mode);
+                    if (op == PageOp.UPDATE) {
+                        String pad = PageOp.padded(body, last, Proto.MAX_TEXT);
+                        if (pad == null) op = PageOp.REBUILD; else out = pad;
+                    }
+                    boolean tailSpaces = out.substring(body.length()).trim().isEmpty() && out.startsWith(body);
+                    last = out.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                    ops.append(op).append(':').append(last).append(tailSpaces ? "" : "!").append(' ');
+                    open = true; mode = PageOp.TEXT;
                 } else if (c.equals("m")) { open = true; mode = PageOp.LIST; last = 0; }
                 else if (c.equals("c")) { open = false; mode = PageOp.NONE; last = 0; }
             }
             System.out.println(ops.toString().trim());
+        } else if (a[0].equals("padded")) {
+            String p = PageOp.padded(a[1].equals("-") ? null : utf8(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]));
+            System.out.println(p == null ? "null" : Proto.toHex(p.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         }
     }
 }
@@ -389,19 +401,41 @@ class GlassesProtoTest(JavaCase):
         self.assertEqual(self.page_ops('itt'), ['REBUILD', 'UPDATE'])                # from a picture
         self.assertEqual(self.page_ops('ttxtt'), ['CREATE', 'UPDATE', 'CREATE', 'UPDATE'])   # page closed (drop)
 
-    def test_text_page_ops_rebuild_when_shorter(self):
-        ops = self.run_java(PORT + '.ProtoProbe', 'pageOpsBytes', 't10', 't10', 't12', 't11', 't11', 'm', 't3', 't2', 'c', 't1', 't5').split()
-        self.assertEqual(ops, ['CREATE', 'UPDATE', 'UPDATE', 'REBUILD', 'UPDATE', 'REBUILD', 'REBUILD', 'CREATE', 'UPDATE'])
+    def test_shorter_text_is_padded_update_not_rebuild(self):
+        ops = self.run_java(PORT + '.ProtoProbe', 'pageOpsPad', 't10', 't10', 't12', 't11', 'a5', 't11', 'm', 't3', 't2',
+                            'c', 't1', 't5').split()
+        # bytes after each send: a shorter text keeps the old byte length (trailing spaces), never a REBUILD
+        self.assertEqual(ops, ['CREATE:20', 'UPDATE:20', 'UPDATE:24', 'UPDATE:24', 'UPDATE:24', 'UPDATE:24',
+                               'REBUILD:6', 'UPDATE:6', 'CREATE:2', 'UPDATE:10'])
+
+    def test_padding_that_passes_the_char_limit_rebuilds(self):
+        # 999 x «ж» = 1998 bytes; 990 x «ж» needs 18 spaces -> 1008 chars > 1000: REBUILD with the plain text; 1000 x 'a' cannot grow either
+        ops = self.run_java(PORT + '.ProtoProbe', 'pageOpsPad', 't999', 't990', 't990', 'a1000', 'a999').split()
+        self.assertEqual(ops, ['CREATE:1998', 'REBUILD:1980', 'UPDATE:1980', 'REBUILD:1000', 'UPDATE:1000'])
+
+    def padded(self, text, last, cap):
+        out = self.run_java(PORT + '.ProtoProbe', 'padded', text.encode('utf-8').hex() if text is not None else '-',
+                            str(last), str(cap)).strip()
+        return None if out == 'null' else bytes.fromhex(out).decode('utf-8')
+
+    def test_padded_pads_with_ascii_spaces_to_the_byte_length(self):
+        self.assertEqual(self.padded('Вопрос_', 20, 1000), 'Вопрос_' + ' ' * 7)     # 13 bytes + 7 spaces
+        self.assertEqual(self.padded('abc', 3, 1000), 'abc')                         # equal: as is
+        self.assertEqual(self.padded('abcdef', 3, 1000), 'abcdef')                   # longer: as is
+        self.assertEqual(self.padded(None, 2, 1000), '  ')
+        self.assertEqual(self.padded('ab', 10, 10), 'ab' + ' ' * 8)                  # exactly the cap
+        self.assertIsNone(self.padded('ab', 11, 10))                                 # over the cap
 
     def test_link_text_chooses_create_rebuild_update(self):
         src = re.sub(r'(?s)/\*.*?\*/|//[^\n]*', '', LINK.read_text(encoding='utf-8'))
         text = re.search(r'(?s)public void text\(String content\).*?\n    \}', src)[0]
-        self.assertIn('PageOp.forText(pageReady, mode, lastTextBytes, bytes)', text)
-        self.assertIn('body.getBytes(StandardCharsets.UTF_8).length', text)
-        self.assertIn('lastTextBytes = bytes', text)
-        self.assertIn('Proto.textUpdate(m, body)', text)
-        self.assertIn('Proto.rebuildText(m, body)', text)
-        self.assertIn('Proto.createText(m, body)', text)
+        self.assertIn('PageOp.forText(pageReady, mode)', text)
+        self.assertIn('PageOp.padded(body, lastTextBytes, Proto.MAX_TEXT)', text)
+        self.assertIn('if (pad == null) op = PageOp.REBUILD; else sent = pad;', text)
+        self.assertIn('Proto.textUpdate(m, out)', text)
+        self.assertIn('lastTextBytes = out.getBytes(StandardCharsets.UTF_8).length', text)
+        self.assertIn('Proto.rebuildText(m, out)', text)
+        self.assertIn('Proto.createText(m, out)', text)
         self.assertLess(text.index('PageOp.forText'), text.index('mode = MODE_TEXT'))
         self.assertIn('MODE_LIST = PageOp.LIST, MODE_TEXT = PageOp.TEXT, MODE_IMAGES = PageOp.IMAGES', src)
         self.assertIn('mode = MODE_LIST', re.search(r'(?s)public void menu\(String\[\] items\).*?\n    \}', src)[0])
@@ -548,7 +582,7 @@ class GlassesProtoTest(JavaCase):
         text = self.method(src, 'public void text(String content)')
         self.assertIn('boolean ok = waitAcked(m, UPDATE_ACK_MS);', text)
         self.assertIn('Log.i(TAG, "upd ack=" + (ok ? "yes" : "no"));', text)
-        self.assertLess(text.index('Proto.textUpdate(m, body)'), text.index('waitAcked(m, UPDATE_ACK_MS)'))
+        self.assertLess(text.index('Proto.textUpdate(m, out)'), text.index('waitAcked(m, UPDATE_ACK_MS)'))
         rx = self.method(src, 'private void received(Arm a, byte[] v)')
         self.assertIn('acked[m] = true', rx)
 
