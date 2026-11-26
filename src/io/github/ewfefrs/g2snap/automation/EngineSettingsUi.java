@@ -116,11 +116,38 @@ public final class EngineSettingsUi {
             Toast.makeText(a, "Математика — подробно; физика — Дано, Найти, Решение; тесты — только ответы. Промпт можно редактировать ниже.", Toast.LENGTH_LONG).show();
         });
         box.addView(detailed);
-        root.addView(box, Math.min(5, root.getChildCount()));
+        int at = Math.min(5, root.getChildCount());
+        root.addView(box, at);
+        root.addView(glasses(a), at + 1);
         LockUi.attach(a, root); // bottom of the list: not in plain sight
         field(a, "pkgDeepSeek").setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) select(a, pkg(a));
         });
+    }
+
+    /** «Вывод на очки: напрямую / через Teleprompt», pref glasses_direct (default: directly). */
+    private static LinearLayout glasses(Activity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(text(a, "Очки", true));
+        android.widget.Switch direct = new android.widget.Switch(a);
+        boolean on = prefs(a).getBoolean("glasses_direct", true);
+        direct.setChecked(on);
+        direct.setText(glassesLabel(on));
+        direct.setTextColor(Color.WHITE);
+        direct.setTextSize(15);
+        direct.setPadding(0, dp(a, 8), 0, dp(a, 8));
+        direct.setOnCheckedChangeListener((b, checked) -> {
+            prefs(a).edit().putBoolean("glasses_direct", checked).apply();
+            b.setText(glassesLabel(checked));
+        });
+        box.addView(direct);
+        box.addView(text(a, "Напрямую: G2 Snap сам показывает ответ на очках по Bluetooth — приложение Even должно быть остановлено, подключение кнопкой «Очки» на главном экране. Если очки не подключатся за 10 секунд, ответ уйдёт в Teleprompt. Через Teleprompt: как раньше, через приложение Even.", false));
+        return box;
+    }
+
+    private static String glassesLabel(boolean direct) {
+        return direct ? "Вывод на очки: напрямую" : "Вывод на очки: через Teleprompt";
     }
 
     public static void save(Activity a) {

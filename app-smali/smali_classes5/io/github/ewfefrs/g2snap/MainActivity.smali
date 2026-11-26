@@ -3396,6 +3396,9 @@
     .line 141
     invoke-direct {p0}, Lio/github/ewfefrs/g2snap/MainActivity;->setupTapToFocus()V
 
+    # glasses-button
+    invoke-static {p0}, Lio/github/ewfefrs/g2snap/glasses/GlassesUiHooks;->attach(Landroid/app/Activity;)V
+
     .line 143
     const-string v2, "android.permission.CAMERA"
 

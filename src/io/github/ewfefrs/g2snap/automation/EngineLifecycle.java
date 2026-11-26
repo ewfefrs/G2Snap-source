@@ -41,8 +41,19 @@ public final class EngineLifecycle {
         return allowed;
     }
 
+    /** Glasses chat / direct mode: show the error on the glasses (reflective, so engine-only tests need no glasses code). */
+    private static void glassesFailed(Runner runner, Exception error) {
+        try {
+            Class.forName("io.github.ewfefrs.g2snap.glasses.Delivery")
+                    .getMethod("failed", Object.class, Exception.class).invoke(null, runner, error);
+        } catch (Throwable ignored) {
+            // glasses code absent or failed: the error stays in G2 Snap as before
+        }
+    }
+
     public static boolean suppressErrorReport(Runner runner, Exception error) {
         failed(runner);
+        glassesFailed(runner, error);
         FixVision.log(runner, "Ошибка остаётся в G2 Snap: автоматическая отправка ошибки в Even отключена");
         return true;
     }

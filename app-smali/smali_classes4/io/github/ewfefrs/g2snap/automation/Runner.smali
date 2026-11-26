@@ -25394,9 +25394,14 @@
     .restart local v0    # "cancelled":Z
     :cond_4
     :goto_3
+    # glasses-chat-finish
+    invoke-static {v1}, Lio/github/ewfefrs/g2snap/glasses/Delivery;->quietFinish(Ljava/lang/Object;)Z
+    move-result v3
+    if-nez v3, :glasses_chat_finish
     const-class v3, Lio/github/ewfefrs/g2snap/SettingsActivity;
 
     invoke-direct {v1, v3}, Lio/github/ewfefrs/g2snap/automation/Runner;->openApp(Ljava/lang/Class;)V
+    :glasses_chat_finish
 
     .line 174
     sget-object v3, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
@@ -58000,7 +58005,11 @@
     if-ne v3, v5, :cond_d
 
     .line 135
+    # glasses-chat-answer
+    invoke-static {v1, v0}, Lio/github/ewfefrs/g2snap/glasses/Delivery;->chatAnswer(Ljava/lang/Object;Ljava/lang/String;)V
+
     const-string v3, "Ответ ИИ-приложения получен"
+    :glasses_direct_success
 
     iput-object v13, v4, Lio/github/ewfefrs/g2snap/automation/Runner$run$1;->L$0:Ljava/lang/Object;
 
@@ -58217,6 +58226,19 @@
     .restart local v13    # "cancelled":Lkotlin/jvm/internal/Ref$BooleanRef;
     :cond_d
     :try_start_c
+    # glasses-direct-delivery
+    iget-object v3, v1, Lio/github/ewfefrs/g2snap/automation/Runner;->req:Lio/github/ewfefrs/g2snap/automation/SnapRequest;
+    invoke-virtual {v3}, Lio/github/ewfefrs/g2snap/automation/SnapRequest;->getMode()Lio/github/ewfefrs/g2snap/automation/Mode;
+    move-result-object v3
+    sget-object v5, Lio/github/ewfefrs/g2snap/automation/Mode;->EVEN_TEST:Lio/github/ewfefrs/g2snap/automation/Mode;
+    if-eq v3, v5, :glasses_teleprompt
+    iget-object v3, v1, Lio/github/ewfefrs/g2snap/automation/Runner;->svc:Lio/github/ewfefrs/g2snap/automation/SnapService;
+    invoke-static {v3, v0}, Lio/github/ewfefrs/g2snap/glasses/Delivery;->deliver(Landroid/content/Context;Ljava/lang/String;)Z
+    move-result v3
+    if-eqz v3, :glasses_teleprompt
+    const-string v3, "\u041e\u0442\u0432\u0435\u0442 \u043d\u0430 \u043e\u0447\u043a\u0430\u0445 (\u043d\u0430\u043f\u0440\u044f\u043c\u0443\u044e)"
+    goto :glasses_direct_success
+    :glasses_teleprompt
     iput-object v13, v4, Lio/github/ewfefrs/g2snap/automation/Runner$run$1;->L$0:Ljava/lang/Object;
 
     invoke-static {v0}, Lkotlin/coroutines/jvm/internal/SpillingKt;->nullOutSpilledVariable(Ljava/lang/Object;)Ljava/lang/Object;

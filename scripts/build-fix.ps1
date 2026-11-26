@@ -27,6 +27,7 @@ function Run-Native([string]$File, [string[]]$Arguments) {
 Push-Location -LiteralPath $repoRoot
 try {
     Run-Native 'python' @('scripts/patch_engine.py')
+    Run-Native 'python' @('scripts/patch_glasses.py')
     if (Test-Path -LiteralPath $buildRoot) { Remove-Item -LiteralPath $buildRoot -Recurse -Force }
     $stubBin = Join-Path $buildRoot 'stubs'
     $classBin = Join-Path $buildRoot 'classes'

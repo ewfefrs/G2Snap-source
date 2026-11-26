@@ -1,0 +1,165 @@
+package io.github.ewfefrs.g2snap.glasses;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Application;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * Main-screen «Очки» pill in the top row (after «Последний ответ»): grey = not connected,
+ * green = connected. Tap connects (asks for "Nearby devices" first on Android 12+), long press
+ * disconnects. When no glasses are found, a dialog offers to stop the Even app, which holds them.
+ */
+public final class GlassesUiHooks {
+    static final String TAG = "G2SnapFix";
+    static final String EVEN_PACKAGE = "com.even.sg";
+    static final String LABEL = "Очки";
+    private static final int GREY = 0xff3a3a3a, GREEN = 0xff2e9e5b, AMBER = 0xff8a6d1f;
+    private static final int REQUEST = 0x6732;
+
+    private final Activity act;
+    private final TextView pill;
+    private final GlassesService glasses;
+    private boolean resumed, pendingConnect, destroyed;
+    private AlertDialog dialog;
+
+    public static void attach(Activity a) {
+        try {
+            new GlassesUiHooks(a);
+        } catch (Throwable t) {
+            Log.w(TAG, "glasses button", t);
+        }
+    }
+
+    private GlassesUiHooks(Activity a) {
+        act = a;
+        glasses = GlassesService.get(a);
+        TextView anchor = (TextView) a.findViewById(a.getResources().getIdentifier("btnAnswer", "id", a.getPackageName()));
+        ViewGroup row = (ViewGroup) anchor.getParent();
+        pill = new TextView(a);
+        pill.setText(LABEL);
+        pill.setGravity(Gravity.CENTER);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_PX, anchor.getTextSize());
+        pill.setTextColor(0xfff2f2f2);
+        pill.setMinHeight(anchor.getMinHeight() > 0 ? anchor.getMinHeight() : dp(36));
+        pill.setPadding(anchor.getPaddingLeft() > 0 ? anchor.getPaddingLeft() : dp(14), anchor.getPaddingTop(),
+                anchor.getPaddingRight() > 0 ? anchor.getPaddingRight() : dp(14), anchor.getPaddingBottom());
+        pill.setContentDescription("Очки G2: подключить (долгое нажатие — отключить)");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                anchor.getLayoutParams() != null ? anchor.getLayoutParams().height : ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(dp(8));
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        row.addView(pill, row.indexOfChild(anchor) + 1, lp);
+        pill.setOnClickListener(v -> tap());
+        pill.setOnLongClickListener(v -> {
+            GlassesService.disconnect(act);
+            Toast.makeText(act, "Очки отключены. Можно снова открыть приложение Even.", Toast.LENGTH_SHORT).show();
+            return true;
+        });
+        glasses.addWatcher(watcher);
+        a.registerActivityLifecycleCallbacks(lifecycle);
+        render();
+    }
+
+    private final GlassesService.Watcher watcher = new GlassesService.Watcher() {
+        @Override public void changed(boolean notFound) {
+            if (destroyed) return;
+            render();
+            if (notFound && resumed) showStopEven();
+        }
+    };
+
+    private void tap() {
+        if (GlassesService.isConnected()) {
+            Toast.makeText(act, "Очки подключены. Долгое нажатие — отключить.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!GlassesService.permitted(act)) {
+            pendingConnect = true;
+            if (Build.VERSION.SDK_INT >= 31) {
+                act.requestPermissions(new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT}, REQUEST);
+            }
+            return;
+        }
+        connect();
+    }
+
+    private void connect() {
+        GlassesService.connect(act);
+        Toast.makeText(act, "Подключаю очки… Приложение Even должно быть остановлено.", Toast.LENGTH_SHORT).show();
+        render();
+    }
+
+    private void render() {
+        boolean on = GlassesService.isConnected(), busy = !on && GlassesService.isConnecting();
+        pill.setText(busy ? LABEL + "…" : LABEL);
+        pill.setTextColor(on ? 0xff0b0b0b : 0xfff2f2f2);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(on ? GREEN : busy ? AMBER : GREY);
+        bg.setCornerRadius(dp(18));
+        pill.setBackground(bg);
+    }
+
+    private void showStopEven() {
+        if (dialog != null && dialog.isShowing()) return;
+        dialog = new AlertDialog.Builder(act)
+                .setTitle("Очки не найдены")
+                .setMessage("Остановите приложение Even, чтобы G2Snap подключился к очкам.\n\n"
+                        + "Откроются сведения о приложении Even: нажмите «Остановить», вернитесь в G2Snap и снова нажмите «Очки».")
+                .setPositiveButton("Остановить Even", (d, w) -> openEvenDetails())
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void openEvenDetails() {
+        try {
+            act.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + EVEN_PACKAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "even details", e);
+            Toast.makeText(act, "Откройте Настройки → Приложения → Even → Остановить", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private int dp(int v) {
+        return Math.round(v * act.getResources().getDisplayMetrics().density);
+    }
+
+    private final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {
+        @Override public void onActivityResumed(Activity a) {
+            if (a != act) return;
+            resumed = true;
+            render();
+            if (pendingConnect) {           // back from the permission dialog
+                pendingConnect = false;
+                if (GlassesService.permitted(act)) connect();
+                else Toast.makeText(act, "Без разрешения «Устройства поблизости» G2Snap не подключится к очкам.", Toast.LENGTH_LONG).show();
+            }
+        }
+        @Override public void onActivityPaused(Activity a) { if (a == act) resumed = false; }
+        @Override public void onActivityCreated(Activity a, Bundle b) {}
+        @Override public void onActivityStarted(Activity a) {}
+        @Override public void onActivityStopped(Activity a) {}
+        @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+        @Override public void onActivityDestroyed(Activity a) {
+            if (a != act) return;
+            destroyed = true;
+            glasses.removeWatcher(watcher);
+            act.unregisterActivityLifecycleCallbacks(this);
+            if (dialog != null && dialog.isShowing()) dialog.dismiss();
+        }
+    };
+}
