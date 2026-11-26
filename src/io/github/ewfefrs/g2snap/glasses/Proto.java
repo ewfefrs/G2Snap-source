@@ -194,6 +194,48 @@ final class Proto {
         return w.toByteArray();
     }
 
+    static final int CMD_UPGRADE = 5, MAX_LIST_ITEMS = 20;
+
+    /**
+     * Keyboard page, byte-for-byte EvenStudy v06 nativeListWithHeader: a native list (id 1 "hud",
+     * y 62, 576 x 226, takes the events; firmware scrolls it, a tap reports the index) under a
+     * text header (id 2 "query", 576 x 62, padding 4). CREATE (cmd 0, field 3, startup 10000)
+     * when no page is open, else REBUILD (cmd 7, field 7). 1..20 labels, none empty.
+     */
+    static byte[] listWithHeader(int magic, String header, String[] labels, boolean create) {
+        if (labels == null || labels.length == 0 || labels.length > MAX_LIST_ITEMS)
+            throw new IllegalArgumentException("1.." + MAX_LIST_ITEMS + " labels");
+        ByteArrayOutputStream rows = new ByteArrayOutputStream();
+        uintF(rows, 1, labels.length); uintF(rows, 3, 1);
+        for (String s : labels) strF(rows, 4, s);
+        ByteArrayOutputStream list = new ByteArrayOutputStream();
+        uintF(list, 2, 62); uintF(list, 3, 576); uintF(list, 4, 226); uintF(list, 9, 1); strF(list, 10, "hud");
+        msgF(list, 11, rows.toByteArray()); uintF(list, 12, 1);
+        ByteArrayOutputStream head = new ByteArrayOutputStream();
+        uintF(head, 3, 576); uintF(head, 4, 62); uintF(head, 8, 4); uintF(head, 9, 2); strF(head, 10, "query");
+        strF(head, 12, header == null ? "" : header);
+        ByteArrayOutputStream page = new ByteArrayOutputStream();
+        uintF(page, 1, 2); msgF(page, 2, list.toByteArray()); msgF(page, 3, head.toByteArray());
+        if (create) uintF(page, 5, 10000);
+        ByteArrayOutputStream w = new ByteArrayOutputStream();
+        uintF(w, 1, create ? CMD_CREATE : CMD_REBUILD); uintF(w, 2, magic); msgF(w, create ? 3 : 7, page.toByteArray());
+        return w.toByteArray();
+    }
+
+    /**
+     * EvenStudy keyboardHeaderUpdate: replaces only the header text (container 2 "query") with a
+     * textContainerUpgrade (cmd 5, field 9; offset 0, length = UTF-8 bytes), so the list keeps its
+     * focused row.
+     */
+    static byte[] headerUpdate(int magic, String content) {
+        byte[] c = (content == null ? "" : content).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        ByteArrayOutputStream up = new ByteArrayOutputStream();
+        uintF(up, 1, 2); strF(up, 2, "query"); uintF(up, 4, c.length); bytesF(up, 5, c);
+        ByteArrayOutputStream w = new ByteArrayOutputStream();
+        uintF(w, 1, CMD_UPGRADE); uintF(w, 2, magic); msgF(w, 9, up.toByteArray());
+        return w.toByteArray();
+    }
+
     static byte[] image(int magic, int tile, int session, int total, int fragment, byte[] data) {
         ByteArrayOutputStream im = new ByteArrayOutputStream();
         uintF(im, 1, 10 + tile); strF(im, 2, "t" + tile); uintF(im, 3, session); uintF(im, 4, total);
@@ -260,6 +302,33 @@ final class Proto {
      * 3 double tap; missing = 0), listIndex (list only, else -1)}, or null if pb is not an event.
      */
     static int[] parseEvent(byte[] pb) {
+        Event e = hubEvent(pb);
+        return e == null ? null : new int[]{e.kind, e.type, e.index};
+    }
+
+    /** A parsed EvenHub event (EvenStudy g2_protocol.h parseHub). */
+    static final class Event {
+        /** 1 list, 2 text, 3 sys. */
+        final int kind;
+        /** 0 tap (missing), 1 swipe up, 2 swipe down, 3 double tap, ... */
+        final int type;
+        /** List item index (list only, missing = 0), else -1. */
+        final int index;
+        /** Container id (list/text: field 1, missing = 0; sys: 0). */
+        final int container;
+        /** Container name (list/text: field 2; sys or missing: ""). */
+        final String name;
+
+        Event(int kind, int type, int index, int container, String name) {
+            this.kind = kind; this.type = type; this.index = index; this.container = container; this.name = name;
+        }
+    }
+
+    /**
+     * EvenHub event with its container: list {1 container, 2 name, 4 index, 5 type}, text
+     * {1 container, 2 name, 3 type}, sys {1 type}; null if pb is not an event.
+     */
+    static Event hubEvent(byte[] pb) {
         if (pb == null) return null;
         List<Field> fs = fields(pb);
         if (num(fs, 1, -1) != CMD_EVENT) return null;
@@ -270,7 +339,11 @@ final class Proto {
             byte[] s = sub(ds, kind);
             if (s == null) continue;
             List<Field> es = fields(s);
-            return new int[]{kind, (int) num(es, kind == 1 ? 5 : kind == 2 ? 3 : 1, 0), kind == 1 ? (int) num(es, 4, 0) : -1};
+            int type = (int) num(es, kind == 1 ? 5 : kind == 2 ? 3 : 1, 0);
+            if (kind == 3) return new Event(3, type, -1, 0, "");
+            byte[] name = sub(es, 2);
+            return new Event(kind, type, kind == 1 ? (int) num(es, 4, 0) : -1, (int) num(es, 1, 0),
+                    name == null ? "" : new String(name, java.nio.charset.StandardCharsets.UTF_8));
         }
         return null;
     }

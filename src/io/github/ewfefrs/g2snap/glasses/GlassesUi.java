@@ -4,14 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Screen controller of the glasses UI: decides what the glasses show (menu, chat input wheel, "thinking",
+ * Screen controller of the glasses UI: decides what the glasses show (menu, chat keyboard, "thinking",
  * picture, paged answer, messages) from gestures and answers. Pure Java, no Android types.
  *
  * Threading: single-threaded by contract. The caller serializes every call (gestures, answers, errors),
  * and {@link Out} is invoked synchronously on the caller's thread.
  *
- * Gestures: 0 tap, 1 swipe up, 2 swipe down, 3 double tap. Menu picks arrive through {@link #onMenuPick}
- * because the menu is a native list on the glasses.
+ * Gestures: 0 tap, 1 swipe up, 2 swipe down, 3 double tap. List taps arrive through {@link #onMenuPick}
+ * because the menu and the chat keyboard are native lists on the glasses (the firmware scrolls them);
+ * on CHAT they are key presses, elsewhere menu picks.
  */
 final class GlassesUi {
     enum Screen { MENU, CHAT, THINKING, PICTURE, ANSWER, VOICE, MESSAGE }
@@ -19,6 +20,10 @@ final class GlassesUi {
     interface Out {
         void menu(String[] items);
         void text(String content);
+        /** The chat keyboard page: a native list of keys under a header with the typed text (create or rebuild). */
+        void keyboard(String header, String[] labels);
+        /** Replaces only the keyboard header (the list keeps its focused row); no-op off the keyboard page. */
+        void header(String content);
         void picture(byte[][] tiles);
         void askChat(String question);
         void startVoice();
@@ -32,18 +37,17 @@ final class GlassesUi {
     static final String DISCONNECT = "Отключить очки";
     static final String THINKING_TEXT = "Думаю… (Claude)";
     static final String DRAW_FAILED = "Рисунок не удалось построить";
-    static final String CHAT_HINT = "свайп — символ, тап — ввод, 2×тап — меню";
     static final String MESSAGE_HINT = "2×тап — меню";
     static final String PAGE_HINT = "  свайп — листать";
     static final String LAST_PAGE_HINT = "  тап — меню";
 
-    static final int MAX_CHARS = 1000, MAX_LINES = 9, CHARS_PER_LINE = 38, WHEEL_WINDOW = 9;
+    static final int MAX_CHARS = 1000, MAX_LINES = 9, CHARS_PER_LINE = 38;
 
     private final Out out;
     private Screen screen = Screen.MENU;
     private boolean connected;
     private String[] menuItems = new String[0];
-    private Wheel.State wheel = Wheel.initial();
+    private ChatKeyboard.State keyboard = ChatKeyboard.initial();
 
     private String lastAnswer;
     private List<String> pages = new ArrayList<>();
@@ -72,7 +76,9 @@ final class GlassesUi {
     void onGesture(int type) {
         if (!connected) return;
         switch (screen) {
-            case CHAT: chatGesture(type); break;
+            case CHAT:   // swipes scroll the native key list in the firmware; key taps come via onMenuPick
+                if (type == 3) showMenu();
+                break;
             case THINKING: case VOICE:
                 if (type == 3) showMenu();
                 break;
@@ -88,13 +94,16 @@ final class GlassesUi {
         }
     }
 
+    /** A list tap: a key on CHAT, a menu item on MENU, ignored elsewhere. */
     void onMenuPick(int index) {
-        if (!connected || screen != Screen.MENU || index < 0 || index >= menuItems.length) return;
+        if (!connected) return;
+        if (screen == Screen.CHAT) { chatKey(index); return; }
+        if (screen != Screen.MENU || index < 0 || index >= menuItems.length) return;
         switch (menuItems[index]) {
             case CHAT:
-                wheel = Wheel.initial();
+                keyboard = ChatKeyboard.typed(keyboard.text);   // typed text kept, main keys
                 screen = Screen.CHAT;
-                showChat();
+                out.keyboard(keyboard.header(), keyboard.labels());
                 break;
             case VOICE:
                 screen = Screen.VOICE;
@@ -160,33 +169,27 @@ final class GlassesUi {
         out.menu(menuItems.clone());
     }
 
-    private void chatGesture(int type) {
-        switch (type) {
-            case 1: wheel = Wheel.move(wheel, -1); showChat(); break;
-            case 2: wheel = Wheel.move(wheel, 1); showChat(); break;
-            case 0: {
-                Wheel.Result r = Wheel.press(wheel);
-                wheel = r.state;
-                if (r.action == Wheel.Action.SEND) {
-                    String question = wheel.text.trim();
-                    wheel = Wheel.initial();
-                    screen = Screen.THINKING;
-                    out.text(THINKING_TEXT);
-                    out.askChat(question);
-                } else {
-                    showChat();
-                }
+    private void chatKey(int index) {
+        ChatKeyboard.Result r = keyboard.select(index);
+        keyboard = r.state;
+        switch (r.action) {
+            case CHANGED: case LIMIT: case EMPTY:
+                out.header(keyboard.header());
+                break;
+            case KEYSET_CHANGED:
+                out.keyboard(keyboard.header(), keyboard.labels());
+                break;
+            case SEND: {
+                String question = keyboard.question();
+                keyboard = ChatKeyboard.initial();
+                screen = Screen.THINKING;
+                out.text(THINKING_TEXT);
+                out.askChat(question);
                 break;
             }
-            case 3: showMenu(); break;
+            case BACK: showMenu(); break;
             default: break;
         }
-    }
-
-    private void showChat() {
-        String q = wheel.text;
-        if (q.length() > CHARS_PER_LINE) q = "…" + q.substring(q.length() - (CHARS_PER_LINE - 1));
-        out.text(q + "\n\n" + Wheel.render(wheel, WHEEL_WINDOW) + "\n\n" + CHAT_HINT);
     }
 
     private void answerGesture(int type) {

@@ -188,7 +188,7 @@ public final class GlassesService {
                 long now = SystemClock.uptimeMillis();
                 if (index == lastPick && now - lastPickAt < DEBOUNCE_MS) return;
                 lastPick = index; lastPickAt = now;
-                ui.onMenuPick(index);
+                ui.onMenuPick(index);            // menu item or chat key: GlassesUi routes by screen
             });
         }
 
@@ -217,6 +217,8 @@ public final class GlassesService {
     private final class Out implements GlassesUi.Out {
         @Override public void menu(String[] items) { link.menu(items); }
         @Override public void text(String content) { link.text(content); }
+        @Override public void keyboard(String header, String[] labels) { link.keyboard(header, labels); }
+        @Override public void header(String content) { link.header(content); }
         @Override public void picture(byte[][] tiles) { link.show(tiles, null); }
         @Override public void askChat(String question) { Delivery.startChat(app, question); }
         @Override public void startVoice() {

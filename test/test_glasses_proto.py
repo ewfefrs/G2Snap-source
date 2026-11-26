@@ -47,6 +47,7 @@ public class ProtoDriver {
 # Only for the port: new builders, the content clip and the event parser.
 PROBE = '''package io.github.ewfefrs.g2snap.glasses;
 public class ProtoProbe {
+    static String utf8(String hex) { return new String(Proto.hex(hex), java.nio.charset.StandardCharsets.UTF_8); }
     public static void main(String[] a) {
         if (a[0].equals("text")) {   // content arrives as UTF-8 hex: argv is not UTF-8 on Windows
             String content = new String(Proto.hex(a[1]), java.nio.charset.StandardCharsets.UTF_8);
@@ -84,6 +85,20 @@ public class ProtoProbe {
         } else if (a[0].equals("event")) {
             int[] e = Proto.parseEvent(Proto.hex(a[1]));
             System.out.println(e == null ? "null" : e[0] + "," + e[1] + "," + e[2]);
+        } else if (a[0].equals("hubEvent")) {
+            Proto.Event e = Proto.hubEvent(Proto.hex(a[1]));
+            System.out.println(e == null ? "null" : e.kind + "," + e.type + "," + e.index + "," + e.container + "," + e.name);
+        } else if (a[0].equals("kbd")) {   // magic create headerHex labelHex...
+            String[] labels = new String[a.length - 4];
+            for (int i = 0; i < labels.length; i++) labels[i] = utf8(a[4 + i]);
+            System.out.println(Proto.toHex(Proto.listWithHeader(Integer.parseInt(a[1]), utf8(a[3]), labels, a[2].equals("1"))));
+        } else if (a[0].equals("kbdBad")) {
+            int bad = 0;
+            try { Proto.listWithHeader(1, "h", new String[0], true); } catch (IllegalArgumentException e) { bad++; }
+            try { Proto.listWithHeader(1, "h", new String[21], true); } catch (IllegalArgumentException e) { bad++; }
+            System.out.println(bad);
+        } else if (a[0].equals("hdr")) {
+            System.out.println(Proto.toHex(Proto.headerUpdate(Integer.parseInt(a[1]), utf8(a[2]))));
         }
     }
 }
@@ -121,6 +136,56 @@ def one(fs, num):
     if len(found) != 1:
         raise AssertionError('field %d occurs %d times in %r' % (num, len(found), fs))
     return found[0]
+
+
+# ---- reference encoder: a line-by-line transcription of EvenStudy v06 g2_protocol.h /
+# g2_search_ui.h (nativeListWithHeader, keyboardHeaderUpdate), proven on these glasses.
+def enc_varint(v):
+    out = bytearray()
+    while True:
+        b = v & 127
+        v >>= 7
+        out.append(b | (128 if v else 0))
+        if not v:
+            return bytes(out)
+
+
+def enc_uint(f, v):
+    return b'' if not v else enc_varint(f << 3) + enc_varint(v)
+
+
+def enc_msg(f, body):
+    return enc_varint((f << 3) | 2) + enc_varint(len(body)) + body
+
+
+def enc_str(f, s):
+    s = s.encode('utf-8')
+    return enc_msg(f, s) if s else b''
+
+
+def enc_wrap(cmd, magic, field, body):
+    return enc_uint(1, cmd) + enc_uint(2, magic) + enc_msg(field, body)
+
+
+def native_list_with_header(magic, content, labels, create):
+    rows = enc_uint(1, len(labels)) + enc_uint(3, 1) + b''.join(enc_str(4, l) for l in labels)
+    lst = (enc_uint(2, 62) + enc_uint(3, 576) + enc_uint(4, 226) + enc_uint(9, 1) + enc_str(10, 'hud')
+           + enc_msg(11, rows) + enc_uint(12, 1))
+    header = (enc_uint(3, 576) + enc_uint(4, 62) + enc_uint(8, 4) + enc_uint(9, 2) + enc_str(10, 'query')
+              + enc_str(12, content))
+    page = enc_uint(1, 2) + enc_msg(2, lst) + enc_msg(3, header)
+    if create:
+        page += enc_uint(5, 10000)
+    return enc_wrap(0 if create else 7, magic, 3 if create else 7, page)
+
+
+def keyboard_header_update(magic, content):
+    up = enc_uint(1, 2) + enc_str(2, 'query') + enc_uint(4, len(content.encode('utf-8'))) + enc_str(5, content)
+    return enc_wrap(5, magic, 9, up)
+
+
+MAIN_KEYS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '−', '×', '÷', '=',
+             'Знаки', 'Буквы', 'Стереть', 'Отправить', 'Назад']
 
 
 def jdk():
@@ -270,6 +335,58 @@ class GlassesProtoTest(JavaCase):
         kind, typ, _ = self.event('08 02 6A 02 1A 00').split(',')
         self.assertEqual((kind, typ), ('3', '0'))
 
+    # ------------------------------------------------------------- keyboard page (EvenStudy nativeListWithHeader)
+    def kbd(self, magic, create, header, labels):
+        args = [str(magic), '1' if create else '0', header.encode('utf-8').hex()] + [l.encode('utf-8').hex() for l in labels]
+        return bytes.fromhex(self.run_java(PORT + '.ProtoProbe', 'kbd', *args).strip())
+
+    def hdr(self, magic, content):
+        return bytes.fromhex(self.run_java(PORT + '.ProtoProbe', 'hdr', str(magic), content.encode('utf-8').hex()).strip())
+
+    def test_list_with_header_hand_encoded(self):
+        # Hand-encoded from g2_search_ui.h for header "Q", labels "1","2", magic 0x23.
+        rows = '08 02 18 01 22 01 31 22 01 32'
+        lst = '10 3E 18 C0 04 20 E2 01 48 01 52 03 68 75 64 5A 0A ' + rows + ' 60 01'
+        header = '18 C0 04 20 3E 40 04 48 02 52 05 71 75 65 72 79 62 01 51'
+        page = '08 02 12 1D ' + lst + ' 1A 13 ' + header
+        create = bytes.fromhex('10 23 1A 39 ' + page + ' 28 90 4E')
+        rebuild = bytes.fromhex('08 07 10 23 3A 36 ' + page)
+        self.assertEqual(self.kbd(0x23, True, 'Q', ['1', '2']), create)
+        self.assertEqual(self.kbd(0x23, False, 'Q', ['1', '2']), rebuild)
+        self.assertEqual(native_list_with_header(0x23, 'Q', ['1', '2'], True), create)    # the reference agrees
+        self.assertEqual(native_list_with_header(0x23, 'Q', ['1', '2'], False), rebuild)
+
+    def test_list_with_header_matches_reference_for_real_keyboards(self):
+        header = 'Вопрос: 2+2×√3\nПусто — наберите вопрос'
+        letters = ['а', 'б', 'в', 'г', 'д', 'е', 'ё', 'К алфавиту']
+        for magic, create, labels in ((0x30, True, MAIN_KEYS), (0x31, False, MAIN_KEYS), (120, False, letters)):
+            with self.subTest(magic=magic):
+                self.assertEqual(self.kbd(magic, create, header, labels), native_list_with_header(magic, header, labels, create))
+
+    def test_list_with_header_rejects_empty_or_over_20(self):
+        self.assertEqual(self.run_java(PORT + '.ProtoProbe', 'kbdBad').strip(), '2')
+
+    def test_header_update_hand_encoded_and_reference(self):
+        self.assertEqual(self.hdr(0x24, 'Q'), bytes.fromhex('08 05 10 24 4A 0E 08 02 12 05 71 75 65 72 79 20 01 2A 01 51'))
+        content = 'Вопрос: …длинный хвост −×÷√\n'
+        out = self.hdr(77, content)
+        self.assertEqual(out, keyboard_header_update(77, content))
+        up = fields(one(fields(out), 9))
+        self.assertEqual(one(up, 4), len(content.encode('utf-8')))   # UTF-8 byte length, not chars
+
+    def hub_event(self, hexstr):
+        return self.run_java(PORT + '.ProtoProbe', 'hubEvent', hexstr).strip()
+
+    def test_hub_event_list_carries_container_and_name(self):
+        # device 13 { list 1 { container 1, name "hud", index 3 } }, type absent = click
+        self.assertEqual(self.hub_event('08 02 10 05 6A 0B 0A 09 08 01 12 03 68 75 64 20 03'), '1,0,3,1,hud')
+        self.assertEqual(self.event('08 02 10 05 6A 0B 0A 09 08 01 12 03 68 75 64 20 03'), '1,0,3')   # old API intact
+        # text: type is field 3; container/name too (fields 1/2)
+        self.assertEqual(self.hub_event('08 02 6A 0B 12 09 08 02 12 03 61 62 63 18 01'), '2,1,-1,2,abc')
+        # sys: type field 1, no container, empty name
+        self.assertEqual(self.hub_event('08 02 6A 04 1A 02 08 03'), '3,3,-1,0,')
+        self.assertEqual(self.hub_event('08 00 10 05'), 'null')
+
     def test_parse_event_ignores_non_events(self):
         self.assertEqual(self.event('08 00 10 05'), 'null')           # an ack, not an event
         self.assertEqual(self.event('08 02 10 05'), 'null')           # event without device data
@@ -284,7 +401,8 @@ class GlassesProtoTest(JavaCase):
                               r'[^}]*void menuPick\(int index\);[^}]*void ready\(\);[^}]*void lost\(\);')
         for sig in ('public GlassesLink(Context ctx, Listener l)', 'public void connect()', 'public void disconnect()',
                     'public boolean connected()', 'public void menu(String[] items)', 'public void text(String content)',
-                    'public void show(byte[][] tiles, Runnable done)'):
+                    'public void show(byte[][] tiles, Runnable done)', 'public void keyboard(String header, String[] labels)',
+                    'public void header(String content)'):
             self.assertIn(sig, src)
         # disconnect() must release both temples, not just stop the heartbeat.
         body = re.search(r'(?s)public void disconnect\(\)\s*\{.*?\n    \}', src)[0]
@@ -297,6 +415,20 @@ class GlassesProtoTest(JavaCase):
 
     def method(self, src, header):
         return re.search(r'(?s)' + re.escape(header) + r'.*?\n    \}', src)[0]
+
+    def test_keyboard_link_rules(self):
+        src = self.link_source()
+        kbd = self.method(src, 'public void keyboard(String header, String[] labels)')
+        self.assertIn('Proto.listWithHeader(m, head, keys, true)', kbd)    # first page: CREATE
+        self.assertIn('Proto.listWithHeader(m, head, keys, false)', kbd)   # else: REBUILD
+        self.assertIn('++request', kbd)
+        hdr = self.method(src, 'public void header(String content)')
+        self.assertIn('Proto.headerUpdate(', hdr)
+        self.assertIn('mode != MODE_KEYBOARD', hdr)                        # no-op off the keyboard page
+        self.assertNotIn('++request', hdr)                                 # must not cancel a queued keyboard()
+        rx = self.method(src, 'private void received(Arm a, byte[] v)')
+        self.assertIn('Proto.hubEvent(pb)', rx)
+        self.assertIn('"hud".equals(', rx)                                 # keyboard taps only from container 1 "hud"
 
     def test_once_fires_exactly_once_under_races(self):
         # 200 rounds x 8 threads: never 0 or 2 winners; unarmed/disarmed never fire; re-arm works once.

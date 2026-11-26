@@ -32,8 +32,8 @@ import java.util.concurrent.TimeUnit;
  * Direct BLE link to both G2 temples, ported from «Сечения» (g2fig/G2Link, firmware 2.4.0.24).
  * The Even app must be stopped so the temples advertise. Right temple first, MTU 247,
  * 7 auth packets, link heartbeat every 1.2 s on both temples. Pages go to the right temple
- * only as one EvenHub page that is rebuilt between a native list, a full-lens text and a
- * 2 x 2 grid of 4-bit BMP tiles. All link work runs on one thread, so writes never overlap.
+ * only as one EvenHub page that is rebuilt between a native list, a keyboard list under a header
+ * text, a full-lens text and a 2 x 2 grid of 4-bit BMP tiles. All link work runs on one thread, so writes never overlap.
  * {@link #disconnect()} releases both temples' GATT so the Even app can take them back.
  * <p>Meant to be a process singleton: each instance owns a HandlerThread and the temples
  * accept one link at a time. {@link #close()} ends an instance for good.
@@ -76,7 +76,7 @@ public final class GlassesLink {
         Arm(String l) { label = l; }
     }
 
-    private static final int MODE_LIST = 1, MODE_TEXT = 2, MODE_IMAGES = 3;
+    private static final int MODE_LIST = 1, MODE_TEXT = 2, MODE_IMAGES = 3, MODE_KEYBOARD = 4;
 
     private final Context ctx;
     private final Listener ui;
@@ -90,6 +90,12 @@ public final class GlassesLink {
     private int magic = 20, session = 1;
     private final Object ackLock = new Object();
     private int lastAckCmd = -1, lastAckMagic = -1;
+    /**
+     * Set on the caller's thread by {@link #keyboard} (cleared by menu/text/show), so list taps are
+     * filtered by what the UI asked for: only container 1 "hud" while the keyboard is wanted, never
+     * "hud" otherwise (stale key taps must not become menu picks).
+     */
+    private volatile boolean keyboardWanted;
 
     public GlassesLink(Context ctx, Listener l) {
         this.ctx = ctx.getApplicationContext(); ui = l; thread.start(); h = new Handler(thread.getLooper());
@@ -312,12 +318,16 @@ public final class GlassesLink {
         if (!a.asm.feed(v, out, sidFlag)) return;
         if (sidFlag[0] != 0xE0 || a != R) return;
         byte[] pb = out[0];
-        int[] ev = Proto.parseEvent(pb);
+        Proto.Event ev = Proto.hubEvent(pb);
         if (ev != null) {
             // Only touches on our page count: a list tap, the text layer (kind 2), or a system double tap.
             // A bare system event (kind 3, no type) follows every image fragment: not a tap.
-            if (ev[0] == 1 && ev[1] == 0) ui.menuPick(ev[2]);
-            else if (ev[0] == 2 || (ev[0] == 3 && ev[1] == 3)) ui.gesture(ev[1]);
+            if (ev.kind == 1 && ev.type == 0) {
+                boolean hud = ev.container == 1 && "hud".equals(ev.name);
+                if (hud == keyboardWanted) ui.menuPick(ev.index);
+                else Log.d(TAG, "list tap of " + ev.container + "/" + ev.name + " dropped");
+            }
+            else if (ev.kind == 2 || (ev.kind == 3 && ev.type == 3)) ui.gesture(ev.type);
             return;
         }
         List<Proto.Field> fs = Proto.fields(pb);
@@ -356,7 +366,7 @@ public final class GlassesLink {
     }
 
     // ---------------------------------------------------------------- pages
-    private int mode;
+    private volatile int mode;
     private boolean warmedUp;
 
     private interface Create { byte[] build(int magic); }
@@ -378,6 +388,7 @@ public final class GlassesLink {
     /** Shows a native list menu on the glasses (tap = item index, double tap = gesture 3). */
     public void menu(String[] items) {
         final String[] copy = items == null || items.length == 0 ? new String[]{"…"} : items.clone();
+        keyboardWanted = false;
         final int my = ++request;
         h.post(() -> {
             if (my != request || !connected()) return;
@@ -394,6 +405,7 @@ public final class GlassesLink {
     /** Shows a full-lens text that takes taps and swipes (reported via {@link Listener#gesture}). */
     public void text(String content) {
         final String body = Proto.clip(content, Proto.MAX_TEXT);
+        keyboardWanted = false;
         final int my = ++request;
         h.post(() -> {
             if (my != request || !connected()) return;
@@ -407,8 +419,48 @@ public final class GlassesLink {
         });
     }
 
+    /**
+     * Shows the chat keyboard (EvenStudy nativeListWithHeader): a native list of keys (1..20; the
+     * firmware scrolls it, a tap reports the row via {@link Listener#menuPick}) under a header text.
+     * Opens the page if none is open, else rebuilds it.
+     */
+    public void keyboard(String header, String[] labels) {
+        final String head = Proto.clip(header, Proto.MAX_TEXT);
+        final String[] keys = labels == null || labels.length == 0 ? new String[]{"…"}
+                : Arrays.copyOf(labels, Math.min(labels.length, Proto.MAX_LIST_ITEMS));
+        keyboardWanted = true;
+        final int my = ++request;
+        h.post(() -> {
+            if (my != request || !connected()) return;
+            if (!ensurePage(m -> Proto.listWithHeader(m, head, keys, true), MODE_KEYBOARD)) {
+                int m = nextMagic();
+                send(R, 0xE0, 0x20, Proto.listWithHeader(m, head, keys, false));
+                waitAck(m, 2000);
+            }
+            mode = MODE_KEYBOARD;
+            if (my == request) ui.status("Клавиатура на очках");
+        });
+    }
+
+    /**
+     * Replaces only the keyboard header text (textContainerUpgrade), so the list keeps its focused row.
+     * A no-op unless the keyboard page is on the glasses, or when a newer page was asked for meanwhile.
+     * Never cancels a queued {@link #keyboard} call.
+     */
+    public void header(String content) {
+        final String body = Proto.clip(content, Proto.MAX_TEXT);
+        final int at = request;
+        h.post(() -> {
+            if (at != request || !connected() || !pageReady || mode != MODE_KEYBOARD) return;
+            int m = nextMagic();
+            send(R, 0xE0, 0x20, Proto.headerUpdate(m, body));
+            waitAck(m, 1000);
+        });
+    }
+
     /** Shows a picture given as its 4 BMP tiles (TL, TR, BL, BR); a newer call cancels this one. */
     public void show(byte[][] tiles, Runnable done) {
+        keyboardWanted = false;
         final int my = ++request;
         h.post(() -> {
             if (my != request) return;
