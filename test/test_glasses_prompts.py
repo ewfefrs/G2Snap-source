@@ -59,6 +59,11 @@ class PromptTests(unittest.TestCase):
         for word in ('ОДИН', 'после решения', 'dashed', 'bold', 'fill:true', 'view', '{}', 'ln', 'горизонтальная'):
             self.assertIn(word, rules)
         self.assertEqual(len(examples()), 2)
+        self.assertIn('В тестовых пунктах (выбор варианта, соответствие, краткий ответ) рисунок не добавляй, даже если в условии есть чертёж.', rules)
+        self.assertTrue(rules.splitlines()[1].startswith('Исключение из запрета блоков кода'))
+        for word in ('обязано быть ключом в points', 'без висячих запятых', 'обе оси x и y', 'перечисли каждую точку'):
+            self.assertIn(word, rules)
+        self.assertIn('кроме блока g2draw', prompt_text.expand('school-detailed.txt'))
 
     def test_patch_engine_injects_expanded_prompt_idempotently(self):
         src = (ROOT / 'app-smali/smali_classes2/io/github/ewfefrs/g2snap/core/Prompt.smali').read_text(encoding='utf-8')
