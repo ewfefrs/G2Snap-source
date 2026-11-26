@@ -229,9 +229,9 @@ public final class GlassesService {
         @Override public void menu(String[] items) { link.menu(items); }
         @Override public void text(String content) { link.text(content); }
         @Override public void picture(byte[][] tiles) { link.show(tiles, null); }
-        @Override public void askChat(String question) {
+        @Override public void askChat(String prompt) {
             saveWords();                                     // GlassesUi has just learned the question
-            Delivery.startChat(app, question);
+            Delivery.startChat(app, prompt);
         }
         @Override public void startVoice() {
             link.text("Голосовой ввод пока недоступен.\n\n" + GlassesUi.MESSAGE_HINT);

@@ -2,6 +2,8 @@ package io.github.ewfefrs.g2snap.glasses;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Screen controller of the glasses UI: decides what the glasses show (menu, chat input, "thinking",
@@ -14,15 +16,18 @@ import java.util.List;
  * system events via {@link #onSys} (0 tap, 3 double tap, 9 long press), menu list taps via {@link #onMenuPick}.
  * CHAT is a full-screen text page driven by {@link SliderInput} (EvenStudy blocks + slider): there the
  * swipes come from the text page and tap / double tap / long press from the system events.
+ * OPTIONS: an answer that starts with «ВАРИАНТЫ:» (the question was incomplete) is a native list of the
+ * tasks Claude found + «Отмена»; a pick asks Claude to solve that task ({@link Prompts#chatChosen}).
  */
 final class GlassesUi {
-    enum Screen { MENU, CHAT, THINKING, PICTURE, ANSWER, VOICE, MESSAGE }
+    enum Screen { MENU, CHAT, THINKING, PICTURE, ANSWER, VOICE, MESSAGE, OPTIONS }
 
     interface Out {
         void menu(String[] items);
         void text(String content);
         void picture(byte[][] tiles);
-        void askChat(String question);
+        /** Starts a chat job with this full prompt ({@link Prompts#chat} / {@link Prompts#chatChosen}). */
+        void askChat(String prompt);
         void startVoice();
         void disconnect();
     }
@@ -37,8 +42,12 @@ final class GlassesUi {
     static final String MESSAGE_HINT = "2×тап — меню";
     static final String PAGE_HINT = "  свайп — листать";
     static final String LAST_PAGE_HINT = "  тап — меню";
+    static final String OPTIONS_HEADER = "ВАРИАНТЫ:", CANCEL = "Отмена";
 
     static final int MAX_CHARS = 1000, MAX_LINES = 9, CHARS_PER_LINE = 38;
+    static final int MAX_OPTIONS = 5, OPTION_CHARS = 64;
+    /** "1) task", "1. task", "1 — task" (also "-", "–"). */
+    private static final Pattern OPTION = Pattern.compile("^\\s*\\d{1,2}\\s*(?:\\)|\\.|—|–|-)\\s*(.+?)\\s*$");
 
     private final Out out;
     /** Word suggestions for the chat input; learns every question sent. */
@@ -52,6 +61,8 @@ final class GlassesUi {
     private List<String> pages = new ArrayList<>();
     private int page;
     private byte[][] tiles;
+    /** Full task texts of the last ВАРИАНТЫ answer (null: it was a normal answer). */
+    private List<String> options;
 
     GlassesUi(Out out) {
         this(out, new WordSuggest());
@@ -69,6 +80,9 @@ final class GlassesUi {
     Screen screen() { return screen; }
 
     String lastAnswer() { return lastAnswer; }
+
+    /** The task texts of the last ВАРИАНТЫ answer, or null. */
+    List<String> options() { return options == null ? null : new ArrayList<>(options); }
 
     /** The chat input state (kept across menu visits; reset after a send). */
     SliderInput.State chat() { return chat; }
@@ -102,6 +116,9 @@ final class GlassesUi {
             case MESSAGE:
                 if (type == 0 || type == 3) showMenu();
                 break;
+            case OPTIONS:   // a native list: picks come via onMenuPick
+                if (type == 3) showMenu();
+                break;
             default: break;   // MENU is driven by onMenuPick
         }
     }
@@ -121,9 +138,10 @@ final class GlassesUi {
         if (type == 3) onGesture(3);
     }
 
-    /** A list tap: a menu item on MENU, ignored elsewhere. */
+    /** A list tap: a menu item on MENU, a task (or «Отмена») on OPTIONS, ignored elsewhere. */
     void onMenuPick(int index) {
         if (!connected) return;
+        if (screen == Screen.OPTIONS) { optionPick(index); return; }
         if (screen != Screen.MENU || index < 0 || index >= menuItems.length) return;
         switch (menuItems[index]) {
             case CHAT:
@@ -135,7 +153,10 @@ final class GlassesUi {
                 screen = Screen.VOICE;
                 out.startVoice();
                 break;
-            case LAST: showAnswerPage(0); break;
+            case LAST:
+                if (options != null) showOptions();
+                else showAnswerPage(0);
+                break;
             case DRAWING:
                 if (tiles != null) {
                     screen = Screen.PICTURE;
@@ -166,8 +187,13 @@ final class GlassesUi {
         if (note != null) text = text.isEmpty() ? note : note + "\n" + text;
         pages = AnswerText.pages(text, MAX_CHARS, MAX_LINES, CHARS_PER_LINE);
         page = 0;
+        List<String> found = parseOptions(split.text);
+        options = found.isEmpty() ? null : found;
+        if (options != null) tiles = null;
         if (!connected) return;
-        if (tiles != null) {
+        if (options != null) {
+            showOptions();
+        } else if (tiles != null) {
             screen = Screen.PICTURE;
             out.picture(tiles);
         } else {
@@ -181,7 +207,51 @@ final class GlassesUi {
         out.text((message == null ? "" : message) + "\n\n" + MESSAGE_HINT);
     }
 
+    /**
+     * The tasks of a clarify answer: its first non-empty line is «ВАРИАНТЫ:», then up to
+     * {@link #MAX_OPTIONS} lines "1) task" / "1. task" / "1 — task" (blank and other lines are skipped).
+     * Empty: a normal answer.
+     */
+    static List<String> parseOptions(String answer) {
+        List<String> out = new ArrayList<>();
+        if (answer == null) return out;
+        String[] lines = answer.replace("\r", "").split("\n");
+        int i = 0;
+        while (i < lines.length && lines[i].trim().isEmpty()) i++;
+        if (i == lines.length || !lines[i].trim().replace('*', ' ').trim().equalsIgnoreCase(OPTIONS_HEADER)) return out;
+        for (i++; i < lines.length && out.size() < MAX_OPTIONS; i++) {
+            Matcher m = OPTION.matcher(lines[i]);
+            if (m.matches()) out.add(m.group(1));
+        }
+        return out;
+    }
+
+    /** A list row: at most {@link #OPTION_CHARS} chars, cut with «…». */
+    static String optionLabel(String task) {
+        String s = task.trim();
+        int n = s.codePointCount(0, s.length());
+        if (n <= OPTION_CHARS) return s;
+        return s.substring(0, s.offsetByCodePoints(0, OPTION_CHARS - 1)).trim() + "…";
+    }
+
     // ------------------------------------------------------------------ screens
+
+    private void showOptions() {
+        screen = Screen.OPTIONS;
+        String[] items = new String[options.size() + 1];
+        for (int i = 0; i < options.size(); i++) items[i] = optionLabel(options.get(i));
+        items[options.size()] = CANCEL;
+        out.menu(items);
+    }
+
+    private void optionPick(int index) {
+        if (index < 0 || index > options.size()) return;
+        if (index == options.size()) { showMenu(); return; }   // «Отмена»
+        String task = options.get(index);
+        screen = Screen.THINKING;
+        out.text(THINKING_TEXT);
+        out.askChat(Prompts.chatChosen(task));
+    }
 
     private void showMenu() {
         screen = Screen.MENU;
@@ -204,7 +274,7 @@ final class GlassesUi {
                 chat = SliderInput.initial(words);
                 screen = Screen.THINKING;
                 out.text(THINKING_TEXT);
-                out.askChat(r.text);
+                out.askChat(Prompts.chat(r.text));
                 break;
             case MENU: showMenu(); break;
             default: break;

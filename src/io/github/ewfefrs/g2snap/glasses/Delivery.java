@@ -133,8 +133,8 @@ public final class Delivery {
 
     // ------------------------------------------------------------------ chat
 
-    /** A question typed on the glasses: text-only job through the AI app (prompt = chat rules + question). */
-    static void startChat(final Context ctx, final String question) {
+    /** A question from the glasses: text-only job through the AI app; prompt is complete (Prompts.chat / chatChosen). */
+    static void startChat(final Context ctx, final String prompt) {
         MAIN.post(() -> {
             GlassesService g = GlassesService.get(ctx);
             SnapService svc = SnapService.Companion.getInstance();
@@ -142,7 +142,7 @@ public final class Delivery {
                 g.error("Служба G2 Snap выключена. Включите её в настройках специальных возможностей.");
                 return;
             }
-            SnapRequest req = new SnapRequest(Mode.DEEPSEEK_TEST, Collections.emptyList(), Prompts.chat(question), null);
+            SnapRequest req = new SnapRequest(Mode.DEEPSEEK_TEST, Collections.emptyList(), prompt, null);
             chatReq = req;
             boolean started;
             try {
@@ -155,7 +155,7 @@ public final class Delivery {
                 chatReq = null;
                 g.error(BUSY);
             } else {
-                Log.i(TAG, "glasses: chat question sent (" + question.length() + " chars)");
+                Log.i(TAG, "glasses: chat question sent (" + prompt.length() + " chars of prompt)");
             }
         });
     }

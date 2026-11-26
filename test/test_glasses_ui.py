@@ -9,7 +9,7 @@ from test_glasses_proto import jdk
 ROOT = Path(__file__).resolve().parents[1]
 GLASSES = ROOT / 'src/io/github/ewfefrs/g2snap/glasses'
 SOURCES = [GLASSES / n for n in ('GlassesUi.java', 'SliderInput.java', 'WordSuggest.java', 'EventGuard.java', 'AnswerText.java', 'Drawing.java', 'DrawParser.java',
-                                 'DrawRaster.java', 'Font5x7.java', 'Bmp4.java')]
+                                 'DrawRaster.java', 'Font5x7.java', 'Bmp4.java', 'Prompts.java')]
 PKG = 'io.github.ewfefrs.g2snap.glasses'
 
 DRIVER = r'''package io.github.ewfefrs.g2snap.glasses;
@@ -18,12 +18,18 @@ public class UiDriver {
     static final List<String> log = new ArrayList<>();
     static String[] lastMenu;
     static String lastText;
+    static String lastPrompt;
+    static final String CHOSEN_NOTE = "\n(Пользователь выбрал этот вариант из найденных — реши его.)";
     static void check(String name, boolean ok) { System.out.println(name + " " + (ok ? "ok" : "FAIL")); }
     static final GlassesUi.Out OUT = new GlassesUi.Out() {
         public void menu(String[] items) { lastMenu = items; log.add("menu"); }
         public void text(String c) { lastText = c; log.add("text"); }
         public void picture(byte[][] t) { log.add("picture:" + t.length); }
-        public void askChat(String q) { log.add("ask:" + q); }
+        public void askChat(String p) {   // logs the question of a Prompts.chat prompt, else "prompt:" + the whole prompt
+            lastPrompt = p;
+            String head = Prompts.chat("");
+            log.add(p.startsWith(head) && !p.endsWith(CHOSEN_NOTE) ? "ask:" + p.substring(head.length()) : "prompt:" + p);
+        }
         public void startVoice() { log.add("voice"); }
         public void disconnect() { log.add("disconnect"); }
     };
@@ -421,6 +427,62 @@ public class UiDriver {
         toChat(u); uiType(u, "1"); u.onSys(9);
         u.onError("fail");
         check("error during thinking", u.screen() == GlassesUi.Screen.MESSAGE);
+
+        // ---- clarify with options
+        String opt = "ВАРИАНТЫ:\n1) Сколько будет 2+2×2?\n\n2. Сколько будет 2+2, если считать в двоичной системе счисления, и как это записать подробно по шагам?\n"
+            + "3 — Сколько будет (2+2)²?\nлишняя строка\n4) a\n5) b\n6) c";
+        List<String> parsed = GlassesUi.parseOptions(opt);
+        check("options: 1) 1. 1 — accepted, blank/other lines skipped, max 5", parsed.size() == 5 && parsed.get(0).equals("Сколько будет 2+2×2?")
+            && parsed.get(2).equals("Сколько будет (2+2)²?") && parsed.get(3).equals("a") && parsed.get(4).equals("b"));
+        check("options: leading blank lines, markdown header", GlassesUi.parseOptions("\n\n  **ВАРИАНТЫ:**  \n1) x").equals(Arrays.asList("x")));
+        check("options: header not first -> none", GlassesUi.parseOptions("Ответ: 4\nВАРИАНТЫ:\n1) x").isEmpty());
+        check("options: header without items -> none", GlassesUi.parseOptions("ВАРИАНТЫ:\nничего").isEmpty() && GlassesUi.parseOptions(null).isEmpty());
+        check("options: one item is enough", GlassesUi.parseOptions("ВАРИАНТЫ:\n1 - только это").equals(Arrays.asList("только это")));
+        String longTask = parsed.get(1);
+        String label = GlassesUi.optionLabel(longTask);
+        check("option label <= 64 chars with …", label.codePointCount(0, label.length()) <= 64 && label.endsWith("…") && longTask.startsWith(label.substring(0, label.length() - 1)));
+        check("short label untouched", GlassesUi.optionLabel("Сколько будет 2+2×2?").equals("Сколько будет 2+2×2?"));
+        u = connected();
+        toChat(u); uiType(u, "2"); u.onSys(9);
+        int menus = count("menu");
+        u.onAnswer(opt);
+        check("options answer -> OPTIONS list", u.screen() == GlassesUi.Screen.OPTIONS && count("menu") == menus + 1 && lastMenu.length == 6
+            && lastMenu[0].equals("Сколько будет 2+2×2?") && lastMenu[1].equals(label) && lastMenu[5].equals("Отмена"));
+        System.out.println("info:options_list=" + String.join(" | ", lastMenu).replace(' ', '·') + " ok");
+        boolean rowsFit = true;
+        for (String row : lastMenu) rowsFit &= row.codePointCount(0, row.length()) <= 64;
+        check("option rows <= 64 chars", rowsFit);
+        check("full option texts kept", u.options().equals(parsed));
+        u.onGesture(1); u.onGesture(2); u.onSys(0); u.onSys(9);
+        check("options ignore swipes and bare sys events", u.screen() == GlassesUi.Screen.OPTIONS);
+        u.onMenuPick(1);
+        check("pick -> thinking, chatChosen with the full text", u.screen() == GlassesUi.Screen.THINKING && lastText.equals(THINK)
+            && lastPrompt.equals(Prompts.chatChosen(longTask)) && log.get(log.size() - 1).equals("prompt:" + Prompts.chatChosen(longTask)));
+        check("chatChosen text", Prompts.chatChosen("T").equals(Prompts.CHAT + "\n\nВопрос: T" + CHOSEN_NOTE)
+            && Prompts.chatChosen("T").equals(Prompts.chat("T") + CHOSEN_NOTE));
+        u.onAnswer("4");
+        check("the solved answer shows as text, options gone", u.screen() == GlassesUi.Screen.ANSWER && lastText.startsWith("4") && u.options() == null);
+        u = connected();
+        u.onAnswer(opt);
+        u.onMenuPick(5);
+        check("Отмена -> menu", u.screen() == GlassesUi.Screen.MENU && count("ask") == 0 && count("prompt") == 0);
+        pick(u, LAST);
+        check("last answer reopens the options", u.screen() == GlassesUi.Screen.OPTIONS && lastMenu.length == 6);
+        u.onSys(3);
+        check("double tap on options -> menu", u.screen() == GlassesUi.Screen.MENU);
+        pick(u, LAST);
+        u.onMenuPick(9); u.onMenuPick(-1);
+        check("bad option index ignored", u.screen() == GlassesUi.Screen.OPTIONS && count("prompt") == 0);
+        u.onMenuPick(0);
+        check("first option asks", lastPrompt.equals(Prompts.chatChosen("Сколько будет 2+2×2?")));
+        u = connected();
+        u.onAnswer("ВАРИАНТЫ:\nне список");
+        check("no parsed option -> normal text", u.screen() == GlassesUi.Screen.ANSWER && lastText.startsWith("ВАРИАНТЫ:"));
+        u = fresh();
+        u.onAnswer(opt);
+        check("options before connect only stored", log.isEmpty() && u.options().size() == 5);
+        u.onConnected(); pick(u, LAST);
+        check("options after reconnect via last answer", u.screen() == GlassesUi.Screen.OPTIONS);
 
         // menu ignores gestures
         u = connected();
