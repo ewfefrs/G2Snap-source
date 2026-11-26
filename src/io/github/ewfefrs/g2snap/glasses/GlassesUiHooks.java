@@ -75,10 +75,10 @@ public final class GlassesUiHooks {
     }
 
     private final GlassesService.Watcher watcher = new GlassesService.Watcher() {
-        @Override public void changed(boolean notFound) {
+        @Override public void changed(boolean stopEven) {
             if (destroyed) return;
             render();
-            if (notFound && resumed) showStopEven();
+            if (stopEven && resumed) showStopEven();
         }
     };
 
@@ -116,8 +116,8 @@ public final class GlassesUiHooks {
     private void showStopEven() {
         if (dialog != null && dialog.isShowing()) return;
         dialog = new AlertDialog.Builder(act)
-                .setTitle("Очки не найдены")
-                .setMessage("Остановите приложение Even, чтобы G2Snap подключился к очкам.\n\n"
+                .setTitle("Не удалось подключить очки")
+                .setMessage("Остановите приложение Even, чтобы G2Snap подключился к очкам: пока Even работает, очки заняты им.\n\n"
                         + "Откроются сведения о приложении Even: нажмите «Остановить», вернитесь в G2Snap и снова нажмите «Очки».")
                 .setPositiveButton("Остановить Even", (d, w) -> openEvenDetails())
                 .setNegativeButton("Отмена", null)

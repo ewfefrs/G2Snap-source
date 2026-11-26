@@ -24,13 +24,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class GlassesService {
     static final String TAG = "G2SnapFix";
     static final String PREFS = "g2snap", LAST_RAW = "glasses_last_raw";
-    static final String NOT_FOUND = "Очки не найдены";
     private static final long DEBOUNCE_MS = 350;
 
     /** Main-thread notifications for the phone UI. */
     public interface Watcher {
-        /** State changed (connecting / connected / disconnected); notFound: the last attempt found no glasses. */
-        void changed(boolean notFound);
+        /**
+         * State changed (connecting / connected / disconnected). stopEven: the last connect attempt failed
+         * (no temples found, or a temple did not connect): the Even app most likely holds the glasses.
+         */
+        void changed(boolean stopEven);
     }
 
     private static volatile GlassesService instance;
@@ -119,7 +121,20 @@ public final class GlassesService {
     public void disconnectNow() {
         connecting = false;
         link.disconnect();
+        h.post(ui::onDisconnected);
         notifyWatchers(false);
+    }
+
+    /**
+     * Releases the temples and waits (≤ ms) until the release is done, so the Even app can take them
+     * (Teleprompt). Returns at once if the link was never up. Not on the link thread.
+     */
+    boolean releaseForEven(long ms) {
+        boolean wasUp = link.connected() || connecting;
+        connecting = false;
+        h.post(ui::onDisconnected);
+        notifyWatchers(false);
+        return !wasUp || link.disconnectAndWait(ms);
     }
 
     /** A fresh Claude answer (photo job, chat or resend): remembered; shown now, or as soon as the glasses connect. */
@@ -149,12 +164,14 @@ public final class GlassesService {
         @Override public void status(String s) {
             status = s;
             Log.i(TAG, "glasses: " + s);
-            boolean notFound = s.startsWith(NOT_FOUND);
-            if (notFound || s.startsWith("Включите Bluetooth") || s.startsWith("Не удалось подключить")) {
-                connecting = false;
-                attemptsEnded++;
-            }
-            notifyWatchers(notFound);
+            notifyWatchers(false);
+        }
+
+        @Override public void failed(int kind) {
+            connecting = false;
+            attemptsEnded++;
+            Log.i(TAG, "glasses: connect failed, kind " + kind);
+            notifyWatchers(kind != GlassesLink.FAIL_BLUETOOTH);
         }
 
         @Override public void gesture(final int type) {
@@ -191,6 +208,7 @@ public final class GlassesService {
 
         @Override public void lost() {
             connecting = false;
+            h.post(ui::onDisconnected);
             notifyWatchers(false);
         }
     }

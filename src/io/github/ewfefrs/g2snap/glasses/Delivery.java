@@ -35,6 +35,9 @@ public final class Delivery {
     private static volatile Object chatReq;
     /** A Teleprompt fallback (RESEND) of this exact answer must not come back to the glasses. */
     private static volatile String teleprompting;
+    /** When teleprompting was set; a fallback job that never reached the hook expires after this. */
+    private static volatile long telepromptingAt;
+    static final long TELEPROMPT_STALE_MS = 3 * 60_000, RELEASE_MS = 3500;
     private static volatile Field reqField, stepField;
 
     private Delivery() {}
@@ -47,12 +50,24 @@ public final class Delivery {
     public static boolean deliver(Context ctx, String answer) {
         try {
             String fallback = teleprompting;
+            if (fallback != null && SystemClock.uptimeMillis() - telepromptingAt > TELEPROMPT_STALE_MS) {
+                teleprompting = fallback = null;
+            }
             if (fallback != null && fallback.equals(answer)) {
                 teleprompting = null;
                 Log.i(TAG, "glasses: Teleprompt fallback job, no direct delivery");
                 return false;
             }
-            if (ctx == null || answer == null || !direct(ctx)) return false;
+            if (ctx == null || answer == null) return false;
+            if (!direct(ctx)) {
+                // Teleprompt mode: Even must get the temples back before toEven starts it.
+                GlassesService g = GlassesService.peek();
+                if (g != null && (g.connectedNow() || GlassesService.isConnecting())) {
+                    Log.i(TAG, "glasses: Teleprompt mode, releasing the glasses for Even");
+                    g.releaseForEven(RELEASE_MS);
+                }
+                return false;
+            }
             if (!GlassesService.permitted(ctx)) {
                 Log.i(TAG, "glasses: no Bluetooth permission, answer goes to Teleprompt");
                 return false;
@@ -87,7 +102,7 @@ public final class Delivery {
             }
             if (g.connectedNow()) return;
             // A connect still running would grab the temples the Even app needs for Teleprompt.
-            if (GlassesService.isConnecting()) g.disconnectNow();
+            if (!g.releaseForEven(RELEASE_MS)) Log.w(TAG, "glasses: release for Even timed out");
             Log.i(TAG, "glasses: not connected in time, answer goes to Teleprompt");
             teleprompt(answer, 0);
         }, "g2glasses-wait");
@@ -101,6 +116,7 @@ public final class Delivery {
             SnapService svc = SnapService.Companion.getInstance();
             if (svc == null) { Log.w(TAG, "glasses: service gone, Teleprompt fallback dropped"); return; }
             teleprompting = answer;
+            telepromptingAt = SystemClock.uptimeMillis();
             boolean started;
             try {
                 started = svc.start(new SnapRequest(Mode.RESEND, Collections.emptyList(), "", answer));
@@ -179,9 +195,9 @@ public final class Delivery {
             if (reason == null || reason.isEmpty()) reason = error == null ? "неизвестная ошибка" : error.getClass().getSimpleName();
             String step = field(runner, "currentStep");
             String message = "Ошибка" + (step == null || step.isEmpty() ? "" : " на шаге \"" + step + "\"") + ":\n" + reason;
+            if (req instanceof SnapRequest && ((SnapRequest) req).getMode() == Mode.RESEND) teleprompting = null;   // the fallback job ended
             if (req != null && req == chatReq) {
-                chatReq = null;
-                g.error(message);
+                g.error(message);   // chatReq stays: quietFinish clears it and keeps finish() off the settings screen
                 return;
             }
             Mode mode = req instanceof SnapRequest ? ((SnapRequest) req).getMode() : null;

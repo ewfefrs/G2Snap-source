@@ -217,6 +217,18 @@ public class UiDriver {
         // reconnect resets to menu
         u.onConnected();
         check("reconnect -> menu", u.screen() == GlassesUi.Screen.MENU);
+
+        // disconnect: later answers and errors are only stored, nothing goes out
+        u = connected();
+        toChat(u);
+        u.onDisconnected();
+        n = log.size();
+        u.onAnswer("after drop");
+        u.onError("err"); u.onGesture(0); u.onMenuPick(0);
+        check("disconnected answer only stored", log.size() == n && u.lastAnswer().equals("after drop"));
+        check("disconnected screen is menu", u.screen() == GlassesUi.Screen.MENU);
+        u.onConnected();
+        check("reconnect after drop offers last answer", has(LAST) && u.screen() == GlassesUi.Screen.MENU);
     }
 }
 '''

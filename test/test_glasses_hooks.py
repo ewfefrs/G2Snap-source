@@ -118,6 +118,35 @@ class GlassesHooksTest(unittest.TestCase):
         self.assertIn('"glasses_direct", true', ui)
         self.assertIn('patch_glasses.py', BUILD.read_text(encoding='utf-8'))
 
+    def test_direct_title_does_not_claim_the_glasses_showed_it(self):
+        once = self.mod.transform_runner(self.runner)
+        self.assertIn(self.mod.smali_string('Ответ передаётся на очки'), once)
+        self.assertNotIn(self.mod.smali_string('Ответ на очках (напрямую)'), once)
+        old = once.replace(self.mod.smali_string('Ответ передаётся на очки'), self.mod.smali_string('Ответ на очках (напрямую)'))
+        self.assertEqual(self.mod.transform_runner(old), once, 'old hook title is not migrated')
+
+    def test_every_failed_connect_reports_failure_explicitly(self):
+        link = (GL / 'GlassesLink.java').read_text(encoding='utf-8')
+        do_connect = link[link.index('private void doConnect()'):link.index('private void scan(')]
+        returns = do_connect.count('return;')
+        self.assertEqual(do_connect.count('ui.failed(FAIL_'), returns - 1, 'a failed attempt without failed()')
+        service = (GL / 'GlassesService.java').read_text(encoding='utf-8')
+        self.assertIn('public void failed(int kind)', service)
+        self.assertNotIn('startsWith("Очки не найдены")', service)
+        self.assertIn('kind != GlassesLink.FAIL_BLUETOOTH', service, 'connect failures must offer to stop Even')
+        self.assertIn('ui::onDisconnected', service[service.index('public void lost()'):])
+
+    def test_chat_and_fallback_state_rules(self):
+        d = (GL / 'Delivery.java').read_text(encoding='utf-8')
+        failed = d[d.index('public static void failed('):d.index('private static <T> T field(')]
+        self.assertNotIn('chatReq = null', failed, 'a chat error would reopen the settings screen')
+        self.assertIn('teleprompting = null', failed)
+        self.assertIn('TELEPROMPT_STALE_MS', d)
+        deliver = d[d.index('public static boolean deliver('):d.index('private static void waitOrTeleprompt(')]
+        self.assertLess(deliver.index('releaseForEven('), deliver.index('return false;\n            }\n            if (!GlassesService.permitted'))
+        wait = d[d.index('private static void waitOrTeleprompt('):d.index('private static void teleprompt(')]
+        self.assertLess(wait.index('releaseForEven('), wait.index('teleprompt(answer, 0)'))
+
     def test_glasses_classes_exist_with_hook_signatures(self):
         delivery = (GL / 'Delivery.java').read_text(encoding='utf-8')
         self.assertIn('public static boolean deliver(Context ctx, String answer)', delivery)

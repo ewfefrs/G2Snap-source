@@ -20,7 +20,8 @@ RUN1 = AUTO + 'Runner$run$1;'
 CONT = 'Lkotlin/coroutines/Continuation;'
 MAIN = 'Lio/github/ewfefrs/g2snap/MainActivity;'
 
-DIRECT_TITLE = 'Ответ на очках (напрямую)'
+DIRECT_TITLE = 'Ответ передаётся на очки'   # shown at once, or once they connect; else Teleprompt
+OLD_TITLES = ['Ответ на очках (напрямую)']
 
 TO_EVEN = (f'    invoke-static/range {{v1 .. v6}}, {RUNNER}->toEven$default({RUNNER}Ljava/lang/String;'
            f'Ljava/lang/String;{CONT}ILjava/lang/Object;)Ljava/lang/Object;')
@@ -50,6 +51,10 @@ def _method(text, signature, change):
 
 
 def _run(body):
+    for old in OLD_TITLES:   # earlier builds of this hook
+        tail = '\n    goto :glasses_direct_success\n'
+        body = body.replace('    const-string v3, ' + smali_string(old) + tail,
+                            '    const-string v3, ' + smali_string(DIRECT_TITLE) + tail)
     # 1. Direct delivery right before toEven.
     if '# glasses-direct-delivery' not in body:
         anchor = (f'    :cond_d\n    :try_start_c\n    iput-object v13, v4, {RUN1}->L$0:Ljava/lang/Object;\n')

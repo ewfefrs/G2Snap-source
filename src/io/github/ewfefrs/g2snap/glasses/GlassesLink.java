@@ -54,7 +54,11 @@ public final class GlassesLink {
         void ready();
         /** The link dropped on its own (not via {@link #disconnect()}); both temples are released. */
         void lost();
+        /** A connect attempt ended without a link: 0 Bluetooth off, 1 no temples found, 2 a temple did not connect. */
+        default void failed(int kind) {}
     }
+
+    public static final int FAIL_BLUETOOTH = 0, FAIL_NOT_FOUND = 1, FAIL_CONNECT = 2;
 
     static final String TAG = "G2Glasses";
     static final UUID WRITE = UUID.fromString("00002760-08c2-11e1-9073-0e8ac72e5401");
@@ -103,7 +107,7 @@ public final class GlassesLink {
         close(R); close(L);
         BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
-        if (ad == null || !ad.isEnabled()) { ui.status("Включите Bluetooth"); return; }
+        if (ad == null || !ad.isEnabled()) { ui.status("Включите Bluetooth"); ui.failed(FAIL_BLUETOOTH); return; }
         BluetoothDevice[] dev = new BluetoothDevice[2];   // 0 = left, 1 = right
         ui.status("Ищу очки…");
         // Paired temples first: when the Even app already holds the link, they do not advertise,
@@ -117,6 +121,7 @@ public final class GlassesLink {
         if (dev[0] == null || dev[1] == null) scan(ad, dev);
         if (dev[0] == null || dev[1] == null) {
             ui.status("Очки не найдены. Остановите приложение Even (Настройки → Приложения → Even → Остановить) и попробуйте снова.");
+            ui.failed(FAIL_NOT_FOUND);
             return;
         }
         for (Arm a : new Arm[]{R, L}) {
@@ -125,6 +130,7 @@ public final class GlassesLink {
             if (!open(a, d)) {
                 ui.status("Не удалось подключить " + (a == R ? "правую" : "левую") + " дужку. Повторите.");
                 release(R); release(L);
+                ui.failed(FAIL_CONNECT);
                 return;
             }
         }
@@ -470,6 +476,14 @@ public final class GlassesLink {
             release(R); release(L);
             if (wasUp) ui.status("Очки отключены. Можно снова открыть приложение Even.");
         });
+    }
+
+    /** {@link #disconnect()} and wait until both temples are released (or ms passed). Not on the link thread. */
+    public boolean disconnectAndWait(long ms) {
+        disconnect();
+        CountDownLatch done = new CountDownLatch(1);
+        h.post(done::countDown);                             // runs after the release posted by disconnect()
+        return await(done, ms);
     }
 
     /**

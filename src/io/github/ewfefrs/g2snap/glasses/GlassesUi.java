@@ -63,6 +63,12 @@ final class GlassesUi {
         showMenu();
     }
 
+    /** The link is gone (dropped or released): nothing is sent until {@link #onConnected}; answers are only stored. */
+    void onDisconnected() {
+        connected = false;
+        screen = Screen.MENU;
+    }
+
     void onGesture(int type) {
         if (!connected) return;
         switch (screen) {

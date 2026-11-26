@@ -58236,7 +58236,7 @@
     invoke-static {v3, v0}, Lio/github/ewfefrs/g2snap/glasses/Delivery;->deliver(Landroid/content/Context;Ljava/lang/String;)Z
     move-result v3
     if-eqz v3, :glasses_teleprompt
-    const-string v3, "\u041e\u0442\u0432\u0435\u0442 \u043d\u0430 \u043e\u0447\u043a\u0430\u0445 (\u043d\u0430\u043f\u0440\u044f\u043c\u0443\u044e)"
+    const-string v3, "\u041e\u0442\u0432\u0435\u0442 \u043f\u0435\u0440\u0435\u0434\u0430\u0451\u0442\u0441\u044f \u043d\u0430 \u043e\u0447\u043a\u0438"
     goto :glasses_direct_success
     :glasses_teleprompt
     iput-object v13, v4, Lio/github/ewfefrs/g2snap/automation/Runner$run$1;->L$0:Ljava/lang/Object;
