@@ -4,8 +4,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLACEHOLDER = '{DRAW_RULES}'
 PROMPTS_JAVA = ROOT / 'src/io/github/ewfefrs/g2snap/glasses/Prompts.java'
-# Appended to a task picked from the ВАРИАНТЫ list (Prompts.chatChosen).
-CHOSEN_NOTE = '\n(Пользователь выбрал этот вариант из найденных — реши его.)'
+# A task picked from the ВАРИАНТЫ list (Prompts.chatChosen): the original question (when known),
+# the chosen option, then the note.
+CHOSEN_ORIGINAL = '\n\nИсходный вопрос: '
+CHOSEN_TASK = '\n\nВыбранный вариант: '
+CHOSEN_NOTE = '\nЭто выбранный вариант — не отвечай ВАРИАНТЫ, сразу реши.'
+
+
+def chat_chosen(original, task):
+    """Python twin of Prompts.chatChosen (for the tests)."""
+    head = expand('chat.txt')
+    if original and original.strip():
+        head += CHOSEN_ORIGINAL + original.strip()
+    return head + CHOSEN_TASK + task + CHOSEN_NOTE
 
 
 def read(name):
@@ -41,6 +52,8 @@ def prompts_java():
     lines[-1] = lines[-1][:-3] + '"'  # no trailing newline after the last line
     body = ' +\n'.join(lines)
     suffix = java_literal('\n\nВопрос: ')
+    original = java_literal(CHOSEN_ORIGINAL)
+    chosen_task = java_literal(CHOSEN_TASK)
     chosen = java_literal(CHOSEN_NOTE)
     return f'''package io.github.ewfefrs.g2snap.glasses;
 
@@ -56,9 +69,13 @@ final class Prompts {{
         return CHAT + "{suffix}" + question;
     }}
 
-    /** The chat prompt for a task the user picked from the options Claude found: solve it. */
-    static String chatChosen(String task) {{
-        return chat(task) + "{chosen}";
+    /**
+     * The chat prompt for a task the user picked from the options Claude found for the original question
+     * (null or blank: unknown, the line is left out): solve it, do not offer options again.
+     */
+    static String chatChosen(String original, String task) {{
+        String head = original == null || original.trim().isEmpty() ? CHAT : CHAT + "{original}" + original.trim();
+        return head + "{chosen_task}" + task + "{chosen}";
     }}
 }}
 '''

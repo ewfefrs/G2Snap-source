@@ -21,6 +21,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -56,8 +57,13 @@ public final class GlassesLink {
         void lost();
         /** A connect attempt ended without a link: 0 Bluetooth off, 1 no temples found, 2 a temple did not connect. */
         default void failed(int kind) {}
-        /** A system event: 0 tap (also sent bare after every image fragment), 3 double tap, 9 long press, ... */
+        /**
+         * A system event: 0 tap (also sent bare after every image fragment and page change; those are dropped
+         * here), 3 double tap, 9 long press, 4 foreground enter, 5 foreground exit, 6 abnormal exit, 7 system exit.
+         */
         default void sys(int type) {}
+        /** The glasses show this app again (sys type 4): draw the current screen again. */
+        default void foreground() {}
     }
 
     public static final int FAIL_BLUETOOTH = 0, FAIL_NOT_FOUND = 1, FAIL_CONNECT = 2;
@@ -91,7 +97,10 @@ public final class GlassesLink {
     private volatile int request;              // newer page requests cancel older ones
     private int magic = 20, session = 1;
     private final Object ackLock = new Object();
-    private int lastAckCmd = -1, lastAckMagic = -1;
+    /** Bare sys taps right after a page change or during / after an image burst are not touches. */
+    private final QuietWindow quiet = new QuietWindow();
+    /** UTF-8 bytes of the text last sent to the open text page (0: none). Link thread only. */
+    private int lastTextBytes;
 
     public GlassesLink(Context ctx, Listener l) {
         this.ctx = ctx.getApplicationContext(); ui = l; thread.start(); h = new Handler(thread.getLooper());
@@ -318,18 +327,38 @@ public final class GlassesLink {
         if (ev != null) {
             Log.i(TAG, "event kind=" + ev.kind + " type=" + ev.type + " index=" + ev.index
                     + " container=" + ev.container + " name=" + ev.name);
-            // A list tap, a text-page event (kind 2) or a system event (kind 3; the UI decides, since a
-            // bare one follows every image fragment).
+            if (ev.kind == 3) sysPage(ev.type);
+            if (ev.kind == 3 && ev.type == 0 && quiet.quiet(SystemClock.uptimeMillis())) {
+                Log.i(TAG, "bare sys tap dropped (page change / image burst)");
+                return;
+            }
+            // A list tap, a text-page event (kind 2) or a system event (kind 3).
             if (ev.kind == 1 && ev.type == 0) ui.menuPick(ev.index);
             else if (ev.kind == 2) ui.gesture(ev.type);
             else if (ev.kind == 3) ui.sys(ev.type);
             return;
         }
         List<Proto.Field> fs = Proto.fields(pb);
+        int m = (int) Proto.num(fs, 2, -1);
         synchronized (ackLock) {
-            lastAckCmd = (int) Proto.num(fs, 1, -1); lastAckMagic = (int) Proto.num(fs, 2, -1);
-            if (lastAckMagic >= 0 && lastAckMagic < acked.length) acked[lastAckMagic] = true;
+            if (m >= 0 && m < acked.length) acked[m] = true;
             ackLock.notifyAll();
+        }
+    }
+
+    /**
+     * System events about the page itself. 5 foreground exit, 6 abnormal exit, 7 system exit: the firmware
+     * closed the page, so the next text() must CREATE (an UPDATE would go to a dead page). 4 foreground
+     * enter: the UI draws its current screen again. Posted to the link thread, in order with page work.
+     */
+    private void sysPage(int type) {
+        if (type == 5 || type == 6 || type == 7) {
+            h.post(() -> {
+                pageReady = false; mode = PageOp.NONE; lastTextBytes = 0;
+                Log.i(TAG, "page closed by the glasses (sys " + type + ")");
+            });
+        } else if (type == 4) {
+            h.post(ui::foreground);   // after any page-closed state above
         }
     }
 
@@ -348,21 +377,10 @@ public final class GlassesLink {
         return true;
     }
 
-    private boolean waitAck(int m, long ms) {
-        long end = SystemClock.uptimeMillis() + ms;
-        synchronized (ackLock) {
-            while (lastAckMagic != m) {
-                long left = end - SystemClock.uptimeMillis();
-                if (left <= 0) return false;
-                try { ackLock.wait(left); } catch (InterruptedException e) { return false; }
-            }
-        }
-        return true;
-    }
-
     // ---------------------------------------------------------------- pages
     private volatile int mode;
-    private static final long UPDATE_ACK_MS = 400;
+    /** An UPDATE is often not acknowledged: wait only this long so the next gesture is not stalled. */
+    private static final long UPDATE_ACK_MS = 100;
     private boolean warmedUp;
 
     private interface Create { byte[] build(int magic); }
@@ -374,8 +392,9 @@ public final class GlassesLink {
         write(R, Proto.PRELUDE); SystemClock.sleep(400);
         int m = nextMagic();
         send(R, 0xE0, 0x20, create.build(m));
-        waitAck(m, 2500);                 // createOK is often silent: go on regardless
-        pageReady = true; mode = newMode; warmedUp = false;
+        waitAcked(m, 2500);               // createOK is often silent: go on regardless
+        quiet.after(SystemClock.uptimeMillis(), QuietWindow.MS);
+        pageReady = true; mode = newMode; warmedUp = false; lastTextBytes = 0;
         SystemClock.sleep(300);
         send(R, 0xE0, 0x20, Proto.hubHeartbeat(nextMagic()));
         return true;
@@ -390,36 +409,41 @@ public final class GlassesLink {
             if (!ensurePage(m -> Proto.createList(m, copy), MODE_LIST)) {
                 int m = nextMagic();
                 send(R, 0xE0, 0x20, Proto.rebuildList(m, copy));
-                waitAck(m, 2000);
+                waitAcked(m, 2000);
+                quiet.after(SystemClock.uptimeMillis(), QuietWindow.MS);
             }
-            mode = MODE_LIST;
+            mode = MODE_LIST; lastTextBytes = 0;
             if (my == request) ui.status("Меню на очках");
         });
     }
 
     /**
      * Shows a full-lens text that takes taps and swipes (reported via {@link Listener#gesture}).
-     * {@link PageOp#forText}: CREATE with no page open, REBUILD from a list or picture page, else
-     * the open text container is updated in place (no flicker while the chat input scrolls).
+     * {@link PageOp#forText}: CREATE with no page open, REBUILD from a list or picture page or when the
+     * text is shorter (UTF-8 bytes) than the one on the page, else the open text container is updated
+     * in place (no flicker while the chat input scrolls).
      */
     public void text(String content) {
         final String body = Proto.clip(content, Proto.MAX_TEXT);
+        final int bytes = body.getBytes(StandardCharsets.UTF_8).length;
         final int my = ++request;
         h.post(() -> {
             if (my != request || !connected()) return;
-            PageOp op = PageOp.forText(pageReady, mode);
+            PageOp op = PageOp.forText(pageReady, mode, lastTextBytes, bytes);
             if (op == PageOp.CREATE) {
                 ensurePage(m -> Proto.createText(m, body), MODE_TEXT);
             } else if (op == PageOp.UPDATE) {
                 int m = nextMagic();
                 send(R, 0xE0, 0x20, Proto.textUpdate(m, body));
-                waitAck(m, UPDATE_ACK_MS);   // short: an unanswered update must not stall the next gesture
+                boolean ok = waitAcked(m, UPDATE_ACK_MS);   // short: an unanswered update must not stall the next gesture
+                Log.i(TAG, "upd ack=" + (ok ? "yes" : "no"));
             } else {
                 int m = nextMagic();
                 send(R, 0xE0, 0x20, Proto.rebuildText(m, body));
-                waitAck(m, 2000);
+                waitAcked(m, 2000);
+                quiet.after(SystemClock.uptimeMillis(), QuietWindow.MS);
             }
-            mode = MODE_TEXT;
+            mode = MODE_TEXT; lastTextBytes = bytes;
             if (my == request) ui.status("Текст на очках");
         });
     }
@@ -431,22 +455,27 @@ public final class GlassesLink {
             if (my != request) return;
             if (!connected()) { ui.status("Сначала подключите очки"); return; }
             if (tiles == null || tiles.length < 4) { ui.status("Нет картинки"); return; }
-            ensurePage(m -> Proto.createList(m, new String[]{"…"}), MODE_LIST);
-            if (mode != MODE_IMAGES) {
-                int m = nextMagic();
-                send(R, 0xE0, 0x20, Proto.rebuildImages(m));
-                waitAck(m, 2000);
-                mode = MODE_IMAGES;
-                SystemClock.sleep(200);
-                if (!warmedUp) { sendTile(0, blankTile(), my); warmedUp = true; }   // first burst after a page change is dropped
+            quiet.hold();                     // a bare sys tap follows every fragment: none is a touch
+            try {
+                ensurePage(m -> Proto.createList(m, new String[]{"…"}), MODE_LIST);
+                if (mode != MODE_IMAGES) {
+                    int m = nextMagic();
+                    send(R, 0xE0, 0x20, Proto.rebuildImages(m));
+                    waitAcked(m, 2000);
+                    mode = MODE_IMAGES; lastTextBytes = 0;
+                    SystemClock.sleep(200);
+                    if (!warmedUp) { sendTile(0, blankTile(), my); warmedUp = true; }   // first burst after a page change is dropped
+                }
+                ui.status("Отправляю на очки…");
+                for (int t = 0; t < 4; t++) {
+                    if (my != request) return;
+                    if (!sendTile(t, tiles[t], my)) { if (my == request) ui.status("Не удалось отправить картинку, повторите."); return; }
+                    send(R, 0xE0, 0x20, Proto.hubHeartbeat(nextMagic()));
+                }
+                if (my == request) { ui.status("На очках"); if (done != null) done.run(); }
+            } finally {
+                quiet.release(SystemClock.uptimeMillis(), QuietWindow.MS);   // the burst ended
             }
-            ui.status("Отправляю на очки…");
-            for (int t = 0; t < 4; t++) {
-                if (my != request) return;
-                if (!sendTile(t, tiles[t], my)) { if (my == request) ui.status("Не удалось отправить картинку, повторите."); return; }
-                send(R, 0xE0, 0x20, Proto.hubHeartbeat(nextMagic()));
-            }
-            if (my == request) { ui.status("На очках"); if (done != null) done.run(); }
         });
     }
 

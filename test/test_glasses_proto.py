@@ -116,6 +116,19 @@ public class ProtoProbe {
                 else if (c == 'x') { open = false; }
             }
             System.out.println(ops.toString().trim());
+        } else if (a[0].equals("pageOpsBytes")) {   // as pageOps, "t<n>": a text of n UTF-8 bytes; "c": sys 5/6/7 closed the page
+            boolean open = false; int mode = PageOp.NONE, last = 0;
+            StringBuilder ops = new StringBuilder();
+            for (int k = 1; k < a.length; k++) {
+                String c = a[k];
+                if (c.startsWith("t")) {
+                    int n = Integer.parseInt(c.substring(1));
+                    ops.append(PageOp.forText(open, mode, last, n)).append(' ');
+                    open = true; mode = PageOp.TEXT; last = n;
+                } else if (c.equals("m")) { open = true; mode = PageOp.LIST; last = 0; }
+                else if (c.equals("c")) { open = false; mode = PageOp.NONE; last = 0; }
+            }
+            System.out.println(ops.toString().trim());
         }
     }
 }
@@ -376,10 +389,16 @@ class GlassesProtoTest(JavaCase):
         self.assertEqual(self.page_ops('itt'), ['REBUILD', 'UPDATE'])                # from a picture
         self.assertEqual(self.page_ops('ttxtt'), ['CREATE', 'UPDATE', 'CREATE', 'UPDATE'])   # page closed (drop)
 
+    def test_text_page_ops_rebuild_when_shorter(self):
+        ops = self.run_java(PORT + '.ProtoProbe', 'pageOpsBytes', 't10', 't10', 't12', 't11', 't11', 'm', 't3', 't2', 'c', 't1', 't5').split()
+        self.assertEqual(ops, ['CREATE', 'UPDATE', 'UPDATE', 'REBUILD', 'UPDATE', 'REBUILD', 'REBUILD', 'CREATE', 'UPDATE'])
+
     def test_link_text_chooses_create_rebuild_update(self):
         src = re.sub(r'(?s)/\*.*?\*/|//[^\n]*', '', LINK.read_text(encoding='utf-8'))
         text = re.search(r'(?s)public void text\(String content\).*?\n    \}', src)[0]
-        self.assertIn('PageOp.forText(pageReady, mode)', text)
+        self.assertIn('PageOp.forText(pageReady, mode, lastTextBytes, bytes)', text)
+        self.assertIn('body.getBytes(StandardCharsets.UTF_8).length', text)
+        self.assertIn('lastTextBytes = bytes', text)
         self.assertIn('Proto.textUpdate(m, body)', text)
         self.assertIn('Proto.rebuildText(m, body)', text)
         self.assertIn('Proto.createText(m, body)', text)
@@ -504,6 +523,58 @@ class GlassesProtoTest(JavaCase):
         self.assertIn('if (ev.kind == 1 && ev.type == 0) ui.menuPick(ev.index);', rx)
         self.assertIn('else if (ev.kind == 2) ui.gesture(ev.type);', rx)
         self.assertIn('else if (ev.kind == 3) ui.sys(ev.type);', rx)        # every sys type (0 tap, 3 double, 9 long)
+
+    def test_page_closed_and_foreground_sys_events(self):
+        src = self.link_source()
+        rx = self.method(src, 'private void received(Arm a, byte[] v)')
+        self.assertIn('if (ev.kind == 3) sysPage(ev.type);', rx)
+        self.assertLess(rx.index('sysPage(ev.type)'), rx.index('ui.menuPick('))
+        page = self.method(src, 'private void sysPage(int type)')
+        closed = re.search(r'(?s)if \(type == 5 \|\| type == 6 \|\| type == 7\) \{(.*?)\n        \}', page)
+        self.assertIsNotNone(closed, page)
+        self.assertIn('pageReady = false', closed[1])
+        self.assertIn('mode = PageOp.NONE', closed[1])
+        self.assertIn('h.post(', closed[1])                                  # in order with the page work
+        self.assertRegex(page, r'else if \(type == 4\) \{\s*h\.post\(ui::foreground\);')
+        self.assertIn('default void foreground() {}', src)
+        service = (ROOT / 'src/io/github/ewfefrs/g2snap/glasses/GlassesService.java').read_text(encoding='utf-8')
+        self.assertIn('h.post(ui::onForeground)', service)
+
+    def test_acks_are_per_magic_and_update_waits_100ms(self):
+        src = self.link_source()
+        self.assertNotIn('lastAckMagic', src)
+        self.assertNotIn('waitAck(', src)
+        self.assertIn('UPDATE_ACK_MS = 100', src)
+        text = self.method(src, 'public void text(String content)')
+        self.assertIn('boolean ok = waitAcked(m, UPDATE_ACK_MS);', text)
+        self.assertIn('Log.i(TAG, "upd ack=" + (ok ? "yes" : "no"));', text)
+        self.assertLess(text.index('Proto.textUpdate(m, body)'), text.index('waitAcked(m, UPDATE_ACK_MS)'))
+        rx = self.method(src, 'private void received(Arm a, byte[] v)')
+        self.assertIn('acked[m] = true', rx)
+
+    def test_bare_sys_tap_quiet_after_page_change_and_images(self):
+        src = self.link_source()
+        rx = self.method(src, 'private void received(Arm a, byte[] v)')
+        self.assertIn('if (ev.kind == 3 && ev.type == 0 && quiet.quiet(SystemClock.uptimeMillis()))', rx)
+        self.assertLess(rx.index('quiet.quiet('), rx.index('ui.sys(ev.type)'))
+        after = 'quiet.after(SystemClock.uptimeMillis(), QuietWindow.MS)'
+        self.assertIn(after, self.method(src, 'private boolean ensurePage(Create create, int newMode)'))   # CREATE
+        self.assertIn(after, self.method(src, 'public void menu(String[] items)'))                       # list REBUILD
+        text = self.method(src, 'public void text(String content)')
+        self.assertIn(after, text[text.index('Proto.rebuildText'):])                                     # text REBUILD
+        self.assertNotIn(after, text[text.index('Proto.textUpdate'):text.index('Proto.rebuildText')])   # not on UPDATE
+        show = self.method(src, 'public void show(byte[][] tiles, Runnable done)')
+        self.assertLess(show.index('quiet.hold()'), show.index('sendTile('))
+        self.assertRegex(show, r'finally \{\s*quiet\.release\(SystemClock\.uptimeMillis\(\), QuietWindow\.MS\);')
+
+    def test_taps_routed_from_either_kind_with_one_guard(self):
+        service = (ROOT / 'src/io/github/ewfefrs/g2snap/glasses/GlassesService.java').read_text(encoding='utf-8')
+        self.assertIn('static final long TAP_DEBOUNCE_MS = 120;', service)
+        self.assertIn('tapGuard.accept(0, type, -1, SystemClock.uptimeMillis(), TAP_DEBOUNCE_MS)) ui.onTap(type);', service)
+        gesture = service[service.index('public void gesture(final int type)'):service.index('public void sys(final int type)')]
+        self.assertIn('if (type == 0 || type == 3) tap(type);', gesture)
+        sys_ = service[service.index('public void sys(final int type)'):service.index('public void foreground()')]
+        self.assertIn('if (type == 0 || type == 3 || type == 9) tap(type);', sys_)
 
     def test_hub_event_long_press_type_survives(self):
         # sys { type 9 } (long press) must keep its type: nothing caps it at 3

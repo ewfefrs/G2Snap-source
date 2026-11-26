@@ -26,6 +26,8 @@ public final class GlassesService {
     static final String PREFS = "g2snap", LAST_RAW = "glasses_last_raw", WORDS = "glasses_words";
     /** Same event again within this window = one touch reported twice; CHAT keeps it short so fast repeats work. */
     private static final long DEBOUNCE_MS = 350, CHAT_DEBOUNCE_MS = 120;
+    /** A tap / double tap / long press may come as a text-page AND a system event: one per type in this window. */
+    static final long TAP_DEBOUNCE_MS = 120;
 
     /** Main-thread notifications for the phone UI. */
     public interface Watcher {
@@ -85,6 +87,8 @@ public final class GlassesService {
     // ---- glasses-UI thread only
     private String pendingShow;
     private final EventGuard guard = new EventGuard();
+    /** Taps keyed on their type only (kind 0), so the text-page and the system copy of one touch count once. */
+    private final EventGuard tapGuard = new EventGuard();
 
     private GlassesService(Context app) {
         this.app = app;
@@ -191,12 +195,27 @@ public final class GlassesService {
             return guard.accept(kind, type, index, SystemClock.uptimeMillis(), window);
         }
 
+        /** A tap (0), double tap (3) or long press (9) from either kind: once per touch, on every screen. */
+        private void tap(int type) {
+            if (tapGuard.accept(0, type, -1, SystemClock.uptimeMillis(), TAP_DEBOUNCE_MS)) ui.onTap(type);
+        }
+
         @Override public void gesture(final int type) {
-            h.post(() -> { if (fresh(2, type, -1)) ui.onGesture(type); });
+            h.post(() -> {
+                if (type == 0 || type == 3) tap(type);
+                else if (fresh(2, type, -1)) ui.onGesture(type);
+            });
         }
 
         @Override public void sys(final int type) {
-            h.post(() -> { if (fresh(3, type, -1)) ui.onSys(type); });
+            h.post(() -> {
+                if (type == 0 || type == 3 || type == 9) tap(type);
+                else if (fresh(3, type, -1)) ui.onSys(type);
+            });
+        }
+
+        @Override public void foreground() {
+            h.post(ui::onForeground);
         }
 
         @Override public void menuPick(final int index) {

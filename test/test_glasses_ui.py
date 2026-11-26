@@ -8,7 +8,7 @@ from test_glasses_proto import jdk
 
 ROOT = Path(__file__).resolve().parents[1]
 GLASSES = ROOT / 'src/io/github/ewfefrs/g2snap/glasses'
-SOURCES = [GLASSES / n for n in ('GlassesUi.java', 'SliderInput.java', 'WordSuggest.java', 'EventGuard.java', 'AnswerText.java', 'Drawing.java', 'DrawParser.java',
+SOURCES = [GLASSES / n for n in ('GlassesUi.java', 'SliderInput.java', 'WordSuggest.java', 'EventGuard.java', 'QuietWindow.java', 'AnswerText.java', 'Drawing.java', 'DrawParser.java',
                                  'DrawRaster.java', 'Font5x7.java', 'Bmp4.java', 'Prompts.java')]
 PKG = 'io.github.ewfefrs.g2snap.glasses'
 
@@ -19,7 +19,7 @@ public class UiDriver {
     static String[] lastMenu;
     static String lastText;
     static String lastPrompt;
-    static final String CHOSEN_NOTE = "\n(Пользователь выбрал этот вариант из найденных — реши его.)";
+    static final String CHOSEN_NOTE = "\nЭто выбранный вариант — не отвечай ВАРИАНТЫ, сразу реши.";
     static void check(String name, boolean ok) { System.out.println(name + " " + (ok ? "ok" : "FAIL")); }
     static final GlassesUi.Out OUT = new GlassesUi.Out() {
         public void menu(String[] items) { lastMenu = items; log.add("menu"); }
@@ -87,7 +87,8 @@ public class UiDriver {
             int n = s.items(b).length, B = SliderInput.BLOCKS;
             int down = Math.floorMod(b - s.block, B), up = B - down;
             String p = down <= up ? repeat("D", down) : repeat("U", up);
-            p += "T" + (k <= n - k ? repeat("D", k) : repeat("U", n - k)) + "T";
+            int start = b == SliderInput.LETTER_BLOCK ? s.letter : 0;   // «буквы» opens at the last letter
+            p += "T" + moves(start, k, n);
             if (best == null || p.length() < best.length()) best = p;
         }
         if (best == null) throw new AssertionError("no block has " + item);
@@ -279,10 +280,12 @@ public class UiDriver {
         u = connected();
         toChat(u);
         check("chat opens text page", u.screen() == GlassesUi.Screen.CHAT && count("text") == 1 && lastText.equals(SliderInput.initial().render()));
-        u.onGesture(0); u.onGesture(3);
-        check("text-page tap/double ignored on chat", count("text") == 1 && u.screen() == GlassesUi.Screen.CHAT);
+        u.onGesture(3);
+        check("text-page double tap acts on chat (leaves дальше)", count("text") == 2 && !u.chat().inside && u.screen() == GlassesUi.Screen.CHAT);
+        u.onGesture(0);
+        check("text-page tap acts on chat (enters дальше)", count("text") == 3 && u.chat().inside && u.chat().block == 0);
         u.onGesture(2);
-        check("text swipe down -> slider inside дальше", count("text") == 2 && lines()[3].equals("  дальше: 1[2]3 x ( √"));
+        check("text swipe down -> slider inside дальше", count("text") == 4 && lines()[3].equals("  дальше: 1[2]3 x ( √"));
         u.onGesture(1); u.onSys(3);
         check("sys double leaves the first block", !u.chat().inside && lines()[3].startsWith("> дальше:"));
         u.onGesture(2);
@@ -386,10 +389,10 @@ public class UiDriver {
         check("drawing -> picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 1 && log.contains("picture:4"));
         u.onGesture(1); u.onGesture(2);
         check("picture ignores swipes", u.screen() == GlassesUi.Screen.PICTURE);
-        u.onSys(0); u.onSys(9);
-        check("bare sys event (image fragment) is not a tap", u.screen() == GlassesUi.Screen.PICTURE);
-        u.onGesture(0);
-        check("picture tap -> answer page 1", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("1/1")
+        u.onSys(9);
+        check("long press on picture ignored", u.screen() == GlassesUi.Screen.PICTURE);
+        u.onSys(0);   // bare sys taps after image fragments are dropped by the link (QuietWindow), not here
+        check("picture sys tap -> answer page 1", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("1/1")
             && lastText.contains("Готово") && !lastText.contains("g2draw"));
         u.onGesture(3);
         check("menu has drawing", Arrays.equals(lastMenu, new String[]{CHAT, VOICE, LAST, DRAWING, DISC}));
@@ -397,6 +400,9 @@ public class UiDriver {
         check("drawing pick shows picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 2);
         u.onSys(3);
         check("picture sys double -> menu", u.screen() == GlassesUi.Screen.MENU);
+        pick(u, DRAWING); u.onGesture(0);
+        check("picture text tap -> answer page 1", u.screen() == GlassesUi.Screen.ANSWER);
+        u.onGesture(3);
         u.onAnswer("plain");
         u.onGesture(3);
         check("no drawing in later answer: menu drops it", Arrays.equals(lastMenu, new String[]{CHAT, VOICE, LAST, DISC}));
@@ -430,12 +436,23 @@ public class UiDriver {
 
         // ---- clarify with options
         String opt = "ВАРИАНТЫ:\n1) Сколько будет 2+2×2?\n\n2. Сколько будет 2+2, если считать в двоичной системе счисления, и как это записать подробно по шагам?\n"
-            + "3 — Сколько будет (2+2)²?\nлишняя строка\n4) a\n5) b\n6) c";
+            + "3 — Сколько будет (2+2)²?\nв столбик\n\nлишняя строка\n4) a\n5) b\n6) c";
         List<String> parsed = GlassesUi.parseOptions(opt);
-        check("options: 1) 1. 1 — accepted, blank/other lines skipped, max 5", parsed.size() == 5 && parsed.get(0).equals("Сколько будет 2+2×2?")
-            && parsed.get(2).equals("Сколько будет (2+2)²?") && parsed.get(3).equals("a") && parsed.get(4).equals("b"));
+        check("options: 1) 1. 1 — accepted, continuation appended, stray line skipped, max 5", parsed.size() == 5 && parsed.get(0).equals("Сколько будет 2+2×2?")
+            && parsed.get(2).equals("Сколько будет (2+2)²? в столбик") && parsed.get(3).equals("a") && parsed.get(4).equals("b"));
         check("options: leading blank lines, markdown header", GlassesUi.parseOptions("\n\n  **ВАРИАНТЫ:**  \n1) x").equals(Arrays.asList("x")));
-        check("options: header not first -> none", GlassesUi.parseOptions("Ответ: 4\nВАРИАНТЫ:\n1) x").isEmpty());
+        check("options: header in line 2 or 3", GlassesUi.parseOptions("Ответ: 4\nВАРИАНТЫ:\n1) x").equals(Arrays.asList("x"))
+            && GlassesUi.parseOptions("Вопрос неполный.\n\nНашёл похожие:\n## Варианты\n1) y").equals(Arrays.asList("y")));
+        check("options: header after line 3 -> none", GlassesUi.parseOptions("a\nb\nc\nВАРИАНТЫ:\n1) x").isEmpty());
+        check("options: header any case, no colon, # / > markdown", GlassesUi.parseOptions("варианты\n1) x").equals(Arrays.asList("x"))
+            && GlassesUi.parseOptions("# ВАРИАНТЫ ЗАДАНИЙ\n1) x").equals(Arrays.asList("x"))
+            && GlassesUi.parseOptions("> **Варианты:**\n1) x").equals(Arrays.asList("x")));
+        check("options: bold numbers **1)** **2.**", GlassesUi.parseOptions("ВАРИАНТЫ:\n**1)** Первое\n**2.** **Второе**\n3) третье**")
+            .equals(Arrays.asList("Первое", "Второе", "третье")));
+        check("options: multi-line option", GlassesUi.parseOptions("ВАРИАНТЫ:\n1) Найдите x,\nесли 2x = 6\n2) другое\n  продолжение")
+            .equals(Arrays.asList("Найдите x, если 2x = 6", "другое продолжение")));
+        check("options: unnumbered line before the first option skipped", GlassesUi.parseOptions("ВАРИАНТЫ:\nвыберите:\n1) x").equals(Arrays.asList("x")));
+        check("options: a word starting with ВАРИАНТ but not the header", GlassesUi.parseOptions("Вариант 1 подходит\n1) x").isEmpty());
         check("options: header without items -> none", GlassesUi.parseOptions("ВАРИАНТЫ:\nничего").isEmpty() && GlassesUi.parseOptions(null).isEmpty());
         check("options: one item is enough", GlassesUi.parseOptions("ВАРИАНТЫ:\n1 - только это").equals(Arrays.asList("только это")));
         String longTask = parsed.get(1);
@@ -444,6 +461,7 @@ public class UiDriver {
         check("short label untouched", GlassesUi.optionLabel("Сколько будет 2+2×2?").equals("Сколько будет 2+2×2?"));
         u = connected();
         toChat(u); uiType(u, "2"); u.onSys(9);
+        String question = "2";
         int menus = count("menu");
         u.onAnswer(opt);
         check("options answer -> OPTIONS list", u.screen() == GlassesUi.Screen.OPTIONS && count("menu") == menus + 1 && lastMenu.length == 6
@@ -456,10 +474,13 @@ public class UiDriver {
         u.onGesture(1); u.onGesture(2); u.onSys(0); u.onSys(9);
         check("options ignore swipes and bare sys events", u.screen() == GlassesUi.Screen.OPTIONS);
         u.onMenuPick(1);
-        check("pick -> thinking, chatChosen with the full text", u.screen() == GlassesUi.Screen.THINKING && lastText.equals(THINK)
-            && lastPrompt.equals(Prompts.chatChosen(longTask)) && log.get(log.size() - 1).equals("prompt:" + Prompts.chatChosen(longTask)));
-        check("chatChosen text", Prompts.chatChosen("T").equals(Prompts.CHAT + "\n\nВопрос: T" + CHOSEN_NOTE)
-            && Prompts.chatChosen("T").equals(Prompts.chat("T") + CHOSEN_NOTE));
+        check("pick -> thinking, chatChosen with the question and the full text", u.screen() == GlassesUi.Screen.THINKING && lastText.equals(THINK)
+            && lastPrompt.equals(Prompts.chatChosen(question, longTask)) && log.get(log.size() - 1).equals("prompt:" + Prompts.chatChosen(question, longTask)));
+        check("chatChosen text", Prompts.chatChosen("Сколько будет 2+", "T").equals(Prompts.CHAT + "\n\nИсходный вопрос: Сколько будет 2+"
+            + "\n\nВыбранный вариант: T" + CHOSEN_NOTE));
+        check("chatChosen without the question", Prompts.chatChosen(null, "T").equals(Prompts.CHAT + "\n\nВыбранный вариант: T" + CHOSEN_NOTE)
+            && Prompts.chatChosen("  ", "T").equals(Prompts.chatChosen(null, "T")));
+        check("chatChosen says: no options again", CHOSEN_NOTE.contains("не отвечай ВАРИАНТЫ"));
         u.onAnswer("4");
         check("the solved answer shows as text, options gone", u.screen() == GlassesUi.Screen.ANSWER && lastText.startsWith("4") && u.options() == null);
         u = connected();
@@ -474,7 +495,23 @@ public class UiDriver {
         u.onMenuPick(9); u.onMenuPick(-1);
         check("bad option index ignored", u.screen() == GlassesUi.Screen.OPTIONS && count("prompt") == 0);
         u.onMenuPick(0);
-        check("first option asks", lastPrompt.equals(Prompts.chatChosen("Сколько будет 2+2×2?")));
+        check("first option asks (photo answer: question unknown)", lastPrompt.equals(Prompts.chatChosen(null, "Сколько будет 2+2×2?")));
+        u.onAnswer(opt);   // Claude answered ВАРИАНТЫ again for the chosen task: the question stays unknown
+        u.onMenuPick(0);
+        check("options again keep the original question", lastPrompt.equals(Prompts.chatChosen(null, "Сколько будет 2+2×2?")));
+        u = connected();
+        toChat(u); uiType(u, "7"); u.onSys(9);
+        u.onAnswer(opt);
+        u.onMenuPick(2);
+        u.onAnswer(opt);
+        u.onMenuPick(0);
+        check("second ВАРИАНТЫ after a pick still carries the typed question", lastPrompt.equals(Prompts.chatChosen("7", "Сколько будет 2+2×2?")));
+        u = connected();
+        toChat(u); uiType(u, "8"); u.onSys(9);
+        u.onAnswer("4");
+        u.onAnswer(opt);   // e.g. a later photo answer: not tied to the chat question
+        u.onMenuPick(0);
+        check("options of a later answer do not reuse an answered question", lastPrompt.equals(Prompts.chatChosen(null, "Сколько будет 2+2×2?")));
         u = connected();
         u.onAnswer("ВАРИАНТЫ:\nне список");
         check("no parsed option -> normal text", u.screen() == GlassesUi.Screen.ANSWER && lastText.startsWith("ВАРИАНТЫ:"));
@@ -484,9 +521,115 @@ public class UiDriver {
         u.onConnected(); pick(u, LAST);
         check("options after reconnect via last answer", u.screen() == GlassesUi.Screen.OPTIONS);
 
+        // ---- taps from either kind, on every screen
+        u = connected();
+        u.onAnswer(longAnswer());
+        u.onSys(0);
+        check("answer: sys tap -> next page", u.screen() == GlassesUi.Screen.ANSWER && lastText.split("\n", -1)[9].startsWith("2/"));
+        u.onGesture(0);
+        check("answer: text tap -> next page", lastText.split("\n", -1)[9].startsWith("3/"));
+        u.onSys(9);
+        check("answer: long press ignored", lastText.split("\n", -1)[9].startsWith("3/"));
+        u.onSys(3);
+        check("answer: sys double -> menu", u.screen() == GlassesUi.Screen.MENU);
+        u.onError("e");
+        u.onSys(0);
+        check("message: sys tap -> menu", u.screen() == GlassesUi.Screen.MENU);
+        u = connected();
+        toChat(u);
+        u.onGesture(3); u.onGesture(0);
+        check("chat: text double + text tap", u.chat().inside && u.chat().block == 0);
+        uiType(u, "5");
+        u.onGesture(3); u.onSys(0);   // mixed kinds
+        check("chat: text double + sys tap", u.chat().inside && u.chat().block == 0 && u.chat().text.equals("5"));
+        u.onGesture(5); u.onSys(4); u.onSys(1);
+        check("other event types ignored", u.screen() == GlassesUi.Screen.CHAT && u.chat().text.equals("5") && u.chat().inside);
+        u.onTap(9);
+        check("chat: long press (any kind) sends", u.screen() == GlassesUi.Screen.THINKING && log.contains("ask:5"));
+        u.onGesture(3);
+        check("thinking: text double -> menu", u.screen() == GlassesUi.Screen.MENU);
+        int n = log.size();
+        u.onSys(0); u.onGesture(0); u.onSys(9);
+        check("menu: taps of either kind do nothing (list picks only)", u.screen() == GlassesUi.Screen.MENU && log.size() == n);
+
+        // ---- tap guard: keyed on type only, so the text and sys copies of one touch count once
+        EventGuard tg = new EventGuard();
+        check("tap guard: text tap then sys tap within 120 ms -> one", tg.accept(0, 0, -1, 5000, 120) && !tg.accept(0, 0, -1, 5050, 120));
+        check("tap guard: a second touch after 120 ms counts", tg.accept(0, 0, -1, 5170, 120));
+        check("tap guard: double tap right after a tap counts", tg.accept(0, 3, -1, 5180, 120) && !tg.accept(0, 3, -1, 5200, 120));
+
+        // ---- quiet window for bare sys taps
+        QuietWindow q = new QuietWindow();
+        check("quiet: open by default", !q.quiet(0) && !q.quiet(1000));
+        q.after(1000, QuietWindow.MS);
+        check("quiet: 300 ms after a page change", q.quiet(1000) && q.quiet(1299) && !q.quiet(1300) && QuietWindow.MS == 300);
+        q.hold();
+        check("quiet: held during an image burst", q.quiet(5000) && q.quiet(99999));
+        q.release(100000, QuietWindow.MS);
+        check("quiet: 300 ms after the burst ends", q.quiet(100299) && !q.quiet(100300));
+        q.after(200000, 300); q.after(200100, 100);
+        check("quiet: a shorter window never cuts a longer one", q.quiet(200250));
+
+        // ---- foreground: the current screen is sent again
+        u = connected();
+        n = count("menu");
+        u.onForeground();
+        check("foreground on menu -> menu again", count("menu") == n + 1 && u.screen() == GlassesUi.Screen.MENU);
+        toChat(u); uiType(u, "3");
+        String chatScreen = lastText;
+        n = count("text");
+        u.onForeground();
+        check("foreground on chat -> same input screen", count("text") == n + 1 && lastText.equals(chatScreen) && u.chat().text.equals("3"));
+        u.onAnswer(longAnswer());
+        u.onGesture(2);
+        String page2 = lastText;
+        u.onForeground();
+        check("foreground on answer -> same page", lastText.equals(page2) && u.screen() == GlassesUi.Screen.ANSWER);
+        u.onError("Ошибка сети");
+        String msg = lastText;
+        u.onAnswer(WITH_DRAW);
+        n = count("picture");
+        u.onForeground();
+        check("foreground on picture -> picture again", count("picture") == n + 1);
+        u.onError("Ошибка сети");
+        u.onForeground();
+        check("foreground on message -> same message", lastText.equals(msg) && u.screen() == GlassesUi.Screen.MESSAGE);
+        u.onAnswer(opt);
+        n = count("menu");
+        u.onForeground();
+        check("foreground on options -> options list", count("menu") == n + 1 && u.screen() == GlassesUi.Screen.OPTIONS && lastMenu.length == 6);
+        u.onSys(3); toChat(u); uiType(u, "1"); u.onSys(9);
+        u.onForeground();
+        check("foreground on thinking -> thinking", lastText.equals(THINK) && u.screen() == GlassesUi.Screen.THINKING);
+        u.onDisconnected();
+        n = log.size();
+        u.onForeground();
+        check("foreground while disconnected: nothing", log.size() == n);
+
+        // ---- «буквы» remembers the last letter
+        s = SliderInput.initial();
+        check("letters: first visit starts at а", run(s, "XDDDDT").slider == 0);
+        s = type(s, "к");
+        int kIdx = idxOf(SliderInput.LETTERS, "к");
+        check("letters: remembered after an insert", s.letter == kIdx);
+        SliderInput.State entered = run(s, "XDDDDT");
+        check("letters: entering starts at the last letter", entered.inside && entered.block == SliderInput.LETTER_BLOCK && entered.slider == kIdx
+            && blockLine(entered, SliderInput.LETTER_BLOCK).contains("[к]"));
+        s = type(s, "о");
+        check("letters: next word letter typed correctly", s.text.equals("ко") && s.letter == idxOf(SliderInput.LETTERS, "о"));
+        s = type(s, "5");
+        check("letters: other blocks keep it", s.letter == idxOf(SliderInput.LETTERS, "о") && run(s, "XDDDDT").slider == idxOf(SliderInput.LETTERS, "о"));
+        check("letters: other blocks still start at 0", run(s, "XDT").slider == 0);
+        u = connected();
+        toChat(u); uiType(u, "д", "о"); u.onSys(9);
+        u.onSys(3); toChat(u);
+        check("letters: kept across a send (session)", u.chat().text.isEmpty() && u.chat().letter == idxOf(SliderInput.LETTERS, "о"));
+        ui(u, "XDDDDT");
+        check("letters: after a send buckets open at the last letter", u.chat().slider == idxOf(SliderInput.LETTERS, "о") && u.chat().block == SliderInput.LETTER_BLOCK);
+
         // menu ignores gestures
         u = connected();
-        int n = log.size();
+        n = log.size();
         u.onGesture(0); u.onGesture(1); u.onGesture(3);
         check("menu ignores gestures", u.screen() == GlassesUi.Screen.MENU && log.size() == n);
         // reconnect resets to menu

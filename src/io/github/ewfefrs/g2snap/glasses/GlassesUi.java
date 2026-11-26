@@ -14,10 +14,14 @@ import java.util.regex.Pattern;
  *
  * Gestures: text-page events via {@link #onGesture} (0 tap, 1 swipe up, 2 swipe down, 3 double tap),
  * system events via {@link #onSys} (0 tap, 3 double tap, 9 long press), menu list taps via {@link #onMenuPick}.
- * CHAT is a full-screen text page driven by {@link SliderInput} (EvenStudy blocks + slider): there the
- * swipes come from the text page and tap / double tap / long press from the system events.
- * OPTIONS: an answer that starts with «ВАРИАНТЫ:» (the question was incomplete) is a native list of the
- * tasks Claude found + «Отмена»; a pick asks Claude to solve that task ({@link Prompts#chatChosen}).
+ * A tap, double tap or long press means the same on every screen whichever kind reports it
+ * ({@link #onTap}); the caller drops the copy of one touch reported by both kinds, and the link drops the
+ * bare system tap that follows a page change or an image fragment.
+ * CHAT is a full-screen text page driven by {@link SliderInput} (EvenStudy blocks + slider).
+ * OPTIONS: an answer headed «ВАРИАНТЫ» (the question was incomplete) is a native list of the
+ * tasks Claude found + «Отмена»; a pick asks Claude to solve that task, together with the original
+ * question ({@link Prompts#chatChosen}).
+ * {@link #onForeground}: the glasses came back to this app; the current screen is sent again.
  */
 final class GlassesUi {
     enum Screen { MENU, CHAT, THINKING, PICTURE, ANSWER, VOICE, MESSAGE, OPTIONS }
@@ -46,8 +50,13 @@ final class GlassesUi {
 
     static final int MAX_CHARS = 1000, MAX_LINES = 9, CHARS_PER_LINE = 38;
     static final int MAX_OPTIONS = 5, OPTION_CHARS = 64;
-    /** "1) task", "1. task", "1 — task" (also "-", "–"). */
-    private static final Pattern OPTION = Pattern.compile("^\\s*\\d{1,2}\\s*(?:\\)|\\.|—|–|-)\\s*(.+?)\\s*$");
+    /** "1) task", "1. task", "1 — task" (also "-", "–"), the number optionally in bold: "**1)** task". */
+    private static final Pattern OPTION = Pattern.compile("^\\s*(?:\\*\\*)?\\s*\\d{1,2}\\s*(?:\\)|\\.|—|–|-)\\s*(?:\\*\\*)?\\s*(.+?)\\s*$");
+    /** Markdown before a header word: "**", "#", ">", "-", "_" and spaces. */
+    private static final Pattern LEAD = Pattern.compile("^[\\s*#>_\\-]+");
+    static final String OPTIONS_WORD = "ВАРИАНТЫ";
+    /** The header «ВАРИАНТЫ» may be any of the first this many non-empty lines. */
+    static final int HEADER_LINES = 3;
 
     private final Out out;
     /** Word suggestions for the chat input; learns every question sent. */
@@ -63,6 +72,12 @@ final class GlassesUi {
     private byte[][] tiles;
     /** Full task texts of the last ВАРИАНТЫ answer (null: it was a normal answer). */
     private List<String> options;
+    /** The question the next answer belongs to (set when a question is sent), or null. */
+    private String asked;
+    /** The question the current options were found for ("" if unknown, e.g. a photo answer). */
+    private String optionsQuestion = "";
+    /** The text of the MESSAGE screen (for {@link #onForeground}). */
+    private String message = "";
 
     GlassesUi(Out out) {
         this(out, new WordSuggest());
@@ -98,44 +113,69 @@ final class GlassesUi {
         screen = Screen.MENU;
     }
 
+    /** A text-page event: 1 / 2 swipes (CHAT, ANSWER), 0 tap and 3 double tap as {@link #onTap}. */
     void onGesture(int type) {
         if (!connected) return;
+        if (type == 0 || type == 3) { onTap(type); return; }
+        if (type != 1 && type != 2) return;
+        if (screen == Screen.CHAT) chatResult(chat.onSwipe(type == 1 ? -1 : 1));
+        else if (screen == Screen.ANSWER) answerGesture(type);
+    }
+
+    /** A system event: 0 tap, 3 double tap, 9 long press as {@link #onTap}; other types are ignored. */
+    void onSys(int type) {
+        if (!connected) return;
+        if (type == 0 || type == 3 || type == 9) onTap(type);
+    }
+
+    /**
+     * A tap (0), double tap (3) or long press (9), from a text-page or a system event. CHAT: the input;
+     * ANSWER: next page / menu; PICTURE: tap = its text; MESSAGE: tap = menu; everywhere but MENU a double
+     * tap opens the menu. MENU and OPTIONS take their taps as list picks ({@link #onMenuPick}).
+     */
+    void onTap(int type) {
+        if (!connected) return;
         switch (screen) {
-            case CHAT:   // text-page swipes move the blocks / the slider; taps come as system events (onSys)
-                if (type == 1) chatResult(chat.onSwipe(-1));
-                else if (type == 2) chatResult(chat.onSwipe(1));
+            case CHAT:
+                if (type == 0) chatResult(chat.onTap());
+                else if (type == 3) chatResult(chat.onDouble());
+                else if (type == 9) chatResult(chat.onLong());
                 break;
-            case THINKING: case VOICE:
+            case THINKING: case VOICE: case OPTIONS:
                 if (type == 3) showMenu();
                 break;
             case PICTURE:
                 if (type == 0) showAnswerPage(0);
                 else if (type == 3) showMenu();
                 break;
-            case ANSWER: answerGesture(type); break;
+            case ANSWER:
+                if (type == 0 || type == 3) answerGesture(type);
+                break;
             case MESSAGE:
                 if (type == 0 || type == 3) showMenu();
-                break;
-            case OPTIONS:   // a native list: picks come via onMenuPick
-                if (type == 3) showMenu();
                 break;
             default: break;   // MENU is driven by onMenuPick
         }
     }
 
-    /**
-     * A system event: on CHAT 0 tap, 3 double tap, 9 long press drive the input; elsewhere a double tap
-     * acts as {@link #onGesture}(3) and the rest is ignored (a bare system event follows every image fragment).
-     */
-    void onSys(int type) {
+    /** The glasses show this app again (system event 4): send the current screen again (the page may be gone). */
+    void onForeground() {
         if (!connected) return;
-        if (screen == Screen.CHAT) {
-            if (type == 0) chatResult(chat.onTap());
-            else if (type == 3) chatResult(chat.onDouble());
-            else if (type == 9) chatResult(chat.onLong());
-            return;
+        switch (screen) {
+            case MENU: showMenu(); break;
+            case CHAT: out.text(chat.render()); break;
+            case THINKING: out.text(THINKING_TEXT); break;
+            case PICTURE:
+                if (tiles != null) out.picture(tiles); else showAnswerPage(0);
+                break;
+            case ANSWER: showAnswerPage(page); break;
+            case VOICE: out.startVoice(); break;
+            case MESSAGE: out.text(message); break;
+            case OPTIONS:
+                if (options != null) showOptions(); else showMenu();
+                break;
+            default: break;
         }
-        if (type == 3) onGesture(3);
     }
 
     /** A list tap: a menu item on MENU, a task (or «Отмена») on OPTIONS, ignored elsewhere. */
@@ -189,7 +229,8 @@ final class GlassesUi {
         page = 0;
         List<String> found = parseOptions(split.text);
         options = found.isEmpty() ? null : found;
-        if (options != null) tiles = null;
+        if (options != null) { tiles = null; optionsQuestion = asked == null ? "" : asked; }
+        asked = null;
         if (!connected) return;
         if (options != null) {
             showOptions();
@@ -204,26 +245,57 @@ final class GlassesUi {
     void onError(String message) {
         if (!connected) return;
         screen = Screen.MESSAGE;
-        out.text((message == null ? "" : message) + "\n\n" + MESSAGE_HINT);
+        this.message = (message == null ? "" : message) + "\n\n" + MESSAGE_HINT;
+        out.text(this.message);
     }
 
     /**
-     * The tasks of a clarify answer: its first non-empty line is «ВАРИАНТЫ:», then up to
-     * {@link #MAX_OPTIONS} lines "1) task" / "1. task" / "1 — task" (blank and other lines are skipped).
+     * The tasks of a clarify answer. The header is one of the first {@link #HEADER_LINES} non-empty lines
+     * that starts with «ВАРИАНТЫ» (any case, colon optional, markdown such as "**", "#" stripped). After it
+     * up to {@link #MAX_OPTIONS} lines "1) task" / "1. task" / "1 — task" / "**1)** task"; an unnumbered
+     * line right after an option (no blank line between) continues it; other lines are skipped.
      * Empty: a normal answer.
      */
     static List<String> parseOptions(String answer) {
         List<String> out = new ArrayList<>();
         if (answer == null) return out;
         String[] lines = answer.replace("\r", "").split("\n");
-        int i = 0;
-        while (i < lines.length && lines[i].trim().isEmpty()) i++;
-        if (i == lines.length || !lines[i].trim().replace('*', ' ').trim().equalsIgnoreCase(OPTIONS_HEADER)) return out;
-        for (i++; i < lines.length && out.size() < MAX_OPTIONS; i++) {
-            Matcher m = OPTION.matcher(lines[i]);
-            if (m.matches()) out.add(m.group(1));
+        int header = -1;
+        for (int i = 0, seen = 0; i < lines.length && seen < HEADER_LINES; i++) {
+            if (lines[i].trim().isEmpty()) continue;
+            seen++;
+            if (isHeader(lines[i])) { header = i; break; }
+        }
+        if (header < 0) return out;
+        boolean open = false;   // the previous line was (part of) an option
+        for (int i = header + 1; i < lines.length; i++) {
+            String line = lines[i].trim();
+            if (line.isEmpty()) { open = false; continue; }
+            Matcher m = OPTION.matcher(line);
+            if (m.matches()) {
+                if (out.size() == MAX_OPTIONS) break;
+                String task = unbold(m.group(1));
+                open = !task.isEmpty();
+                if (open) out.add(task);
+            } else if (open) {
+                String more = unbold(line);
+                if (!more.isEmpty()) out.set(out.size() - 1, out.get(out.size() - 1) + " " + more);
+            }
         }
         return out;
+    }
+
+    private static boolean isHeader(String line) {
+        String s = LEAD.matcher(line.trim()).replaceFirst("");
+        return s.regionMatches(true, 0, OPTIONS_WORD, 0, OPTIONS_WORD.length());
+    }
+
+    /** Drops "**" at either end of a task line. */
+    private static String unbold(String s) {
+        String t = s.trim();
+        while (t.startsWith("**")) t = t.substring(2).trim();
+        while (t.endsWith("**")) t = t.substring(0, t.length() - 2).trim();
+        return t;
     }
 
     /** A list row: at most {@link #OPTION_CHARS} chars, cut with «…». */
@@ -249,8 +321,9 @@ final class GlassesUi {
         if (index == options.size()) { showMenu(); return; }   // «Отмена»
         String task = options.get(index);
         screen = Screen.THINKING;
+        asked = optionsQuestion;   // a second ВАРИАНТЫ answer still belongs to the original question
         out.text(THINKING_TEXT);
-        out.askChat(Prompts.chatChosen(task));
+        out.askChat(Prompts.chatChosen(optionsQuestion, task));
     }
 
     private void showMenu() {
@@ -271,7 +344,8 @@ final class GlassesUi {
             case CHANGED: out.text(chat.render()); break;
             case SEND:
                 words.learn(r.text);
-                chat = SliderInput.initial(words);
+                chat = SliderInput.initial(words, r.state.letter);   // «буквы» keeps its last letter
+                asked = r.text;
                 screen = Screen.THINKING;
                 out.text(THINKING_TEXT);
                 out.askChat(Prompts.chat(r.text));

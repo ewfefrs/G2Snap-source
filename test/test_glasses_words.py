@@ -8,7 +8,7 @@ from test_glasses_proto import jdk
 
 ROOT = Path(__file__).resolve().parents[1]
 GLASSES = ROOT / 'src/io/github/ewfefrs/g2snap/glasses'
-SOURCES = [GLASSES / n for n in ('WordSuggest.java', 'SliderInput.java', 'GlassesUi.java', 'EventGuard.java', 'AnswerText.java',
+SOURCES = [GLASSES / n for n in ('WordSuggest.java', 'SliderInput.java', 'GlassesUi.java', 'EventGuard.java', 'QuietWindow.java', 'AnswerText.java',
                                  'Drawing.java', 'DrawParser.java', 'DrawRaster.java', 'Font5x7.java', 'Bmp4.java', 'Prompts.java')]
 PKG = 'io.github.ewfefrs.g2snap.glasses'
 
@@ -30,8 +30,9 @@ public class WordsDriver {
         for (int k = 0; k < SliderInput.BLOCKS; k++) {
             int i = Arrays.asList(s.items(s.block)).indexOf(item);
             if (i >= 0) {
-                s = s.onTap().state;
-                for (int j = 0; j < i; j++) s = s.onSwipe(1).state;
+                s = s.onTap().state;   // «буквы» opens at the last letter
+                int n = s.items(s.block).length;
+                for (int j = Math.floorMod(i - s.slider, n); j > 0; j--) s = s.onSwipe(1).state;
                 return s.onTap().state;
             }
             s = s.onSwipe(1).state;
@@ -48,7 +49,8 @@ public class WordsDriver {
                 int i = Arrays.asList(u.chat().items(u.chat().block)).indexOf(item);
                 if (i >= 0) {
                     u.onSys(0);
-                    for (int j = 0; j < i; j++) u.onGesture(2);
+                    int n = u.chat().items(u.chat().block).length;
+                    for (int j = Math.floorMod(i - u.chat().slider, n); j > 0; j--) u.onGesture(2);
                     u.onSys(0);
                     done = true;
                 } else u.onGesture(2);

@@ -56,8 +56,12 @@ final class Prompts {
         return CHAT + "\n\n\u0412\u043e\u043f\u0440\u043e\u0441: " + question;
     }
 
-    /** The chat prompt for a task the user picked from the options Claude found: solve it. */
-    static String chatChosen(String task) {
-        return chat(task) + "\n(\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0432\u044b\u0431\u0440\u0430\u043b \u044d\u0442\u043e\u0442 \u0432\u0430\u0440\u0438\u0430\u043d\u0442 \u0438\u0437 \u043d\u0430\u0439\u0434\u0435\u043d\u043d\u044b\u0445 \u2014 \u0440\u0435\u0448\u0438 \u0435\u0433\u043e.)";
+    /**
+     * The chat prompt for a task the user picked from the options Claude found for the original question
+     * (null or blank: unknown, the line is left out): solve it, do not offer options again.
+     */
+    static String chatChosen(String original, String task) {
+        String head = original == null || original.trim().isEmpty() ? CHAT : CHAT + "\n\n\u0418\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u0432\u043e\u043f\u0440\u043e\u0441: " + original.trim();
+        return head + "\n\n\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u0432\u0430\u0440\u0438\u0430\u043d\u0442: " + task + "\n\u042d\u0442\u043e \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u0432\u0430\u0440\u0438\u0430\u043d\u0442 \u2014 \u043d\u0435 \u043e\u0442\u0432\u0435\u0447\u0430\u0439 \u0412\u0410\u0420\u0418\u0410\u041d\u0422\u042b, \u0441\u0440\u0430\u0437\u0443 \u0440\u0435\u0448\u0438.";
     }
 }

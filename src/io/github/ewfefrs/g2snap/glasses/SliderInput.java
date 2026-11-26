@@ -12,7 +12,7 @@ import java.util.List;
  * a new state.
  *
  * <p>Gestures: swipe up/down (−1/+1, wrap) — outside: previous/next non-empty block, inside: slider;
- * tap — outside: enter the block (slider 0), inside: insert the item, then inside «дальше» at slider 0;
+ * tap — outside: enter the block (slider 0; «буквы»: the last letter), inside: insert the item, then inside «дальше» at slider 0;
  * double tap — inside: leave the block, outside: erase the last token, empty text: the glasses menu;
  * long press — send. «Отправить», «Пробел», «Меню» are actions, not text.
  *
@@ -20,6 +20,9 @@ import java.util.List;
  * «(» or «√»: {@code 1 2 3 x ( √}; after a digit: {@code + − × ÷ = ) 0 Отправить}; after «,» «.»:
  * {@code 0 … 9}; after «)», x, y, π, ², ³, %: {@code + − × ÷ = ) ^ Отправить}; after a letter:
  * {@code Пробел ? Отправить}; after «?»: {@code Пробел Отправить}.
+ *
+ * <p>«буквы» remembers the last letter inserted: entering the block puts the slider on it (kept across
+ * sends, so for the whole session; {@link #initial(WordSuggest, int)}).
  *
  * <p>Word suggestions ({@link WordSuggest}): while the text ends with an unfinished word of 2+ letters,
  * up to 5 full words come first in «дальше»; picking one replaces the unfinished word with the full
@@ -38,7 +41,7 @@ final class SliderInput {
             HINT_INSIDE = "тап — вставить · 2×тап — выйти";
 
     static final String[] LABELS = {"дальше:", "цифры:", "знаки:", "x, ст.:", "буквы:", "действ.:"};
-    static final int NEXT = 0, BLOCKS = 6;
+    static final int NEXT = 0, LETTER_BLOCK = 4, BLOCKS = 6;
 
     static final String[] DIGITS = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "."};
     static final String[] SIGNS = {"+", "−", "×", "÷", "=", "(", ")", "^", "√", "%", "/", ":"};
@@ -66,7 +69,10 @@ final class SliderInput {
     static State initial() { return initial(null); }
 
     /** The empty input, inside «дальше»; words (null: none) offers word suggestions. */
-    static State initial(WordSuggest words) { return new State("", new int[0], NEXT, true, 0, null, words); }
+    static State initial(WordSuggest words) { return initial(words, 0); }
+
+    /** The empty input that keeps the remembered «буквы» position (an index into {@link #LETTERS}). */
+    static State initial(WordSuggest words, int letter) { return new State("", new int[0], NEXT, true, 0, null, words, letter); }
 
     static final class State {
         final String text;
@@ -79,19 +85,25 @@ final class SliderInput {
         final String hint;
         /** Word suggestions source, or null (no suggestions). */
         final WordSuggest words;
+        /** Index in {@link #LETTERS} of the last letter inserted: entering «буквы» starts there. */
+        final int letter;
 
         State(String text, int[] tokens, int block, boolean inside, int slider, String hint) {
             this(text, tokens, block, inside, slider, hint, null);
         }
 
         State(String text, int[] tokens, int block, boolean inside, int slider, String hint, WordSuggest words) {
-            this.text = text; this.tokens = tokens; this.block = block; this.inside = inside; this.slider = slider; this.hint = hint;
-            this.words = words;
+            this(text, tokens, block, inside, slider, hint, words, 0);
         }
 
-        /** The same text and suggestions source at another position. */
+        State(String text, int[] tokens, int block, boolean inside, int slider, String hint, WordSuggest words, int letter) {
+            this.text = text; this.tokens = tokens; this.block = block; this.inside = inside; this.slider = slider; this.hint = hint;
+            this.words = words; this.letter = Math.floorMod(letter, LETTERS.length);
+        }
+
+        /** The same text, suggestions source and remembered letter at another position. */
         private State at(String text, int[] tokens, int block, boolean inside, int slider, String hint) {
-            return new State(text, tokens, block, inside, slider, hint, words);
+            return new State(text, tokens, block, inside, slider, hint, words, letter);
         }
 
         /** Full words for the unfinished word at the end of the text (none without a source). */
@@ -154,7 +166,7 @@ final class SliderInput {
             String[] items = items(block);
             if (!inside) {
                 if (items.length == 0) return changed(at(text, tokens, NEXT, false, 0, null));
-                return changed(at(text, tokens, block, true, 0, null));
+                return changed(at(text, tokens, block, true, block == LETTER_BLOCK ? letter : 0, null));
             }
             if (items.length == 0) return changed(at(text, tokens, block, false, 0, null));
             int k = Math.floorMod(slider, items.length);
@@ -166,7 +178,12 @@ final class SliderInput {
                 case SPACE:
                     if (text.isEmpty() || text.endsWith(" ")) return changed(at(text, tokens, NEXT, true, 0, null));
                     return insert(" ");
-                default: return insert(item);
+                default: {
+                    Result r = insert(item);
+                    if (block != LETTER_BLOCK || r.state.hint != null) return r;
+                    State t = r.state;   // remember the letter for the next visit to «буквы»
+                    return changed(new State(t.text, t.tokens, t.block, t.inside, t.slider, null, t.words, k));
+                }
             }
         }
 

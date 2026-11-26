@@ -31,7 +31,8 @@ public class PromptsDriver {
             System.out.println("parsed " + (d.threeD ? "3d" : "2d") + " " + d.points.size() + " " + d.plots.size());
         }
         Files.write(Paths.get(a[1]), Prompts.chat("2+2").getBytes("UTF-8"));
-        Files.write(Paths.get(a[1] + ".chosen"), Prompts.chatChosen("Сколько будет 2+2×2?").getBytes("UTF-8"));
+        Files.write(Paths.get(a[1] + ".chosen"), Prompts.chatChosen("Сколько будет 2+", "Сколько будет 2+2×2?").getBytes("UTF-8"));
+        Files.write(Paths.get(a[1] + ".chosen0"), Prompts.chatChosen(null, "Сколько будет 2+2×2?").getBytes("UTF-8"));
     }
 }
 '''
@@ -104,8 +105,13 @@ class PromptTests(unittest.TestCase):
             self.assertEqual(chat, prompt_text.expand('chat.txt') + '\n\nВопрос: 2+2')
             self.assertTrue(chat.endswith('Вопрос: 2+2'))
             chosen = (tmp / 'chat.txt.chosen').read_bytes().decode('utf-8')
-            self.assertEqual(chosen, prompt_text.expand('chat.txt') + '\n\nВопрос: Сколько будет 2+2×2?'
-                             + '\n(Пользователь выбрал этот вариант из найденных — реши его.)')
+            self.assertEqual(chosen, prompt_text.expand('chat.txt') + '\n\nИсходный вопрос: Сколько будет 2+'
+                             + '\n\nВыбранный вариант: Сколько будет 2+2×2?'
+                             + '\nЭто выбранный вариант — не отвечай ВАРИАНТЫ, сразу реши.')
+            self.assertEqual(chosen, prompt_text.chat_chosen('Сколько будет 2+', 'Сколько будет 2+2×2?'))
+            chosen0 = (tmp / 'chat.txt.chosen0').read_bytes().decode('utf-8')
+            self.assertEqual(chosen0, prompt_text.chat_chosen(None, 'Сколько будет 2+2×2?'))
+            self.assertNotIn('Исходный вопрос', chosen0)
 
     def test_chat_prompt_clarifies_with_options(self):
         chat = prompt_text.expand('chat.txt')
@@ -113,7 +119,7 @@ class PromptTests(unittest.TestCase):
                       'которые начинаются так же, и ответь ТОЛЬКО так:\nВАРИАНТЫ:\n1) <краткая формулировка задания, до 120 символов>\n'
                       '2) …\n3) …\nНе решай, пока не выберут. Если вопрос понятен — сразу решай как обычно.', chat)
         self.assertLess(chat.index('ВАРИАНТЫ:'), chat.index('РИСУНОК'))   # before the drawing rules
-        self.assertEqual(prompt_text.CHOSEN_NOTE, '\n(Пользователь выбрал этот вариант из найденных — реши его.)')
+        self.assertEqual(prompt_text.CHOSEN_NOTE, '\nЭто выбранный вариант — не отвечай ВАРИАНТЫ, сразу реши.')
 
 
 if __name__ == '__main__':
