@@ -116,46 +116,14 @@
 
 # virtual methods
 .method public final build(Ljava/lang/String;I)Ljava/lang/String;
-    .locals 7
+    .locals 1
     .param p1, "template"    # Ljava/lang/String;
     .param p2, "photoCount"    # I
-
     const-string v0, "template"
-
     invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 55
-    invoke-static {p2}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
-
-    move-result-object v3
-
-    const/4 v5, 0x4
-
-    const/4 v6, 0x0
-
-    const-string v2, "{N}"
-
-    const/4 v4, 0x0
-
-    move-object v1, p1
-
-    .end local p1    # "template":Ljava/lang/String;
-    .local v1, "template":Ljava/lang/String;
-    invoke-static/range {v1 .. v6}, Lkotlin/text/StringsKt;->replace$default(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ljava/lang/String;
-
-    move-result-object p1
-
-    check-cast p1, Ljava/lang/CharSequence;
-
-    invoke-static {p1}, Lkotlin/text/StringsKt;->trim(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
-
-    move-result-object p1
-
-    invoke-virtual {p1}, Ljava/lang/Object;->toString()Ljava/lang/String;
-
-    move-result-object p1
-
-    return-object p1
+    invoke-static {p1, p2}, Lio/github/ewfefrs/g2snap/glasses/Prompts;->photo(Ljava/lang/String;I)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
 .end method
 
 .method public final getDEFAULT()Ljava/lang/String;

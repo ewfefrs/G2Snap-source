@@ -346,6 +346,9 @@ for folder in ('smali_classes2', 'smali_classes4', 'smali_classes5'):
     for p in (ROOT / 'app-smali' / folder / 'io/github/ewfefrs/g2snap').rglob('*.smali'):
         patch(p.relative_to(ROOT), lambda t: re.sub(r'(?m)^(    const-string [^\n]+)$', visible_label, t))
 
+DRAW_NOTE = 'К промпту автоматически добавляются правила рисунков для очков'
+
+
 def settings_layout(t):
     t = t.replace('Сколько максимум ждать ответ ИИ-приложение, секунд', 'Пауза без признаков работы, секунд (Thinking продолжает ожидание)')
     t = t.replace('Ответ готов, если текст на экране не меняется столько секунд', 'Готовность проверяется автоматически по состоянию чата. Thinking и генерация ожидаются до 30 минут; ошибки остаются в G2 Snap.')
@@ -357,6 +360,13 @@ def settings_layout(t):
     t = re.sub(r'android:text="([^"]*)"', lambda m: 'android:text="' + m[1].replace('DeepSeek', 'ИИ-приложение') + '"', t)
     t = t.replace('Пакет ИИ-приложение', 'Пакет ИИ-приложения').replace('Промпт для ИИ-приложение', 'Промпт для ИИ-приложения')
     t = t.replace('чате ИИ-приложение', 'чате ИИ-приложения')
+    note = '<TextView android:text="' + DRAW_NOTE + '" style="@style/Hint" />'
+    if note not in t:
+        anchor = '<Button android:id="@id/btnResetPrompt"'
+        at = t.index(anchor)
+        line_start = t.rindex('\n', 0, at) + 1
+        indent = t[line_start:at]
+        t = t[:line_start] + indent + note + '\n' + t[line_start:]
     t = t.replace('Выключать «Поиск» в ИИ-приложение', 'Выключать «Поиск» в DeepSeek')
     return t.replace('Через сколько секунд после последнего снимка отправлять', 'Пауза после последнего снимка, секунд (0 — сразу)')
 
@@ -365,7 +375,21 @@ patch('app-smali/res/values/strings.xml', lambda t: t.replace('G2 Snap: DeepSeek
       .replace('в DeepSeek', 'в ИИ-приложении')
       .replace('Служба работает только после нажатия «Отправить» (или во время обучения кнопок)',
                'Служба работает при ручной и автоматической отправке или во время обучения кнопок'))
-patch('app-smali/smali_classes2/io/github/ewfefrs/g2snap/core/Prompt.smali', school_prompt)
+def photo_prompt(text):
+    # A custom prompt saved in Settings has no drawing rules: Prompts.photo appends them.
+    return method(school_prompt(text), 'public final build(Ljava/lang/String;I)Ljava/lang/String;', f'''
+    .locals 1
+    .param p1, "template"    # Ljava/lang/String;
+    .param p2, "photoCount"    # I
+    const-string v0, "template"
+    invoke-static {{p1, v0}}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+    invoke-static {{p1, p2}}, {PKG}glasses/Prompts;->photo(Ljava/lang/String;I)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+''')
+
+
+patch('app-smali/smali_classes2/io/github/ewfefrs/g2snap/core/Prompt.smali', photo_prompt)
 write_prompts_java()
 def fresh_capture(text):
     signature = '.method public static final captureNow(Landroid/accessibilityservice/AccessibilityService;ILjava/util/Set;)Lio/github/ewfefrs/g2snap/automation/LiveSnapshot;'

@@ -33,9 +33,18 @@ public class PromptsDriver {
         Files.write(Paths.get(a[1]), Prompts.chat("2+2").getBytes("UTF-8"));
         Files.write(Paths.get(a[1] + ".chosen"), Prompts.chatChosen("Сколько будет 2+", "Сколько будет 2+2×2?").getBytes("UTF-8"));
         Files.write(Paths.get(a[1] + ".chosen0"), Prompts.chatChosen(null, "Сколько будет 2+2×2?").getBytes("UTF-8"));
+        String custom = new String(Files.readAllBytes(Paths.get(a[2])), "UTF-8");
+        String school = new String(Files.readAllBytes(Paths.get(a[3])), "UTF-8");
+        Files.write(Paths.get(a[1] + ".photo-custom"), Prompts.photo(custom, 3).getBytes("UTF-8"));
+        Files.write(Paths.get(a[1] + ".photo-custom-twice"), Prompts.photo(Prompts.photo(custom, 3), 3).getBytes("UTF-8"));
+        Files.write(Paths.get(a[1] + ".photo-school"), Prompts.photo(school, 2).getBytes("UTF-8"));
     }
 }
 '''
+
+
+# A custom prompt as saved in Settings on the user's phone (live test 27.11.2026): no drawing rules.
+CUSTOM = 'ИЩИ ОТВЕТЫ В ПЕРВУЮ ОЧЕРЕДЬ С ПРОВЕРЕННЫХ ИСТОЧНИКОВ.\nНа фото {N} шт. — реши задания.\nБез Markdown и блоков кода.\n'
 
 
 class PromptTests(unittest.TestCase):
@@ -80,6 +89,33 @@ class PromptTests(unittest.TestCase):
         self.assertIn('g2draw', once)
         self.assertIn('{N}', once)
 
+    def test_photo_prompt_appends_rules_once(self):
+        rules = prompt_text.read('draw-rules.txt')
+        custom = prompt_text.photo(CUSTOM, 4)
+        self.assertEqual(custom, CUSTOM.replace('{N}', '4').strip() + '\n\n' + rules)
+        self.assertTrue(custom.split('\n\n', 1)[1].splitlines()[1].startswith('Исключение из запрета блоков кода'))
+        self.assertEqual(prompt_text.photo(custom, 4), custom)
+        school = prompt_text.expand('school-detailed.txt')
+        self.assertEqual(prompt_text.photo(school, 1).count('```g2draw'), school.count('```g2draw'))
+        self.assertNotIn('{N}', prompt_text.photo(school, 1))
+
+    def test_photo_build_is_patched_to_prompts_photo(self):
+        smali = (ROOT / 'app-smali/smali_classes2/io/github/ewfefrs/g2snap/core/Prompt.smali').read_text(encoding='utf-8')
+        build = smali[smali.index('.method public final build('):]
+        build = build[:build.index('.end method')]
+        self.assertIn('Lio/github/ewfefrs/g2snap/glasses/Prompts;->photo(Ljava/lang/String;I)Ljava/lang/String;', build)
+        self.assertNotIn('replace$default', build)
+        sender = (ROOT / 'app-smali/smali_classes4/io/github/ewfefrs/g2snap/automation/Sender.smali').read_text(encoding='utf-8')
+        self.assertIn('Lio/github/ewfefrs/g2snap/core/Prompt;->build(Ljava/lang/String;I)Ljava/lang/String;', sender)
+        java = GLASSES.joinpath('Prompts.java').read_text(encoding='utf-8')
+        self.assertIn('public final class Prompts', java)
+        self.assertIn('public static String photo(String template, int photoCount)', java)
+        layout = (ROOT / 'app-smali/res/layout/activity_settings.xml').read_text(encoding='utf-8')
+        note = '<TextView android:text="К промпту автоматически добавляются правила рисунков для очков" style="@style/Hint" />'
+        self.assertEqual(layout.count(note), 1)
+        self.assertLess(layout.index('android:id="@id/prompt"'), layout.index(note))
+        self.assertLess(layout.index(note), layout.index('@id/btnResetPrompt'))
+
     def test_prompts_java_is_up_to_date(self):
         self.assertEqual(GLASSES.joinpath('Prompts.java').read_text(encoding='utf-8'), prompt_text.prompts_java())
 
@@ -92,11 +128,16 @@ class PromptTests(unittest.TestCase):
             drv.write_text(DRIVER, encoding='utf-8')
             data = tmp / 'ex.txt'
             data.write_bytes('\n---\n'.join(examples()).encode('utf-8'))
+            custom = tmp / 'custom.txt'
+            custom.write_bytes(CUSTOM.encode('utf-8'))
+            school = tmp / 'school.txt'
+            school.write_bytes(prompt_text.expand('school-detailed.txt').encode('utf-8'))
             r = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(tmp / 'out')] + [str(p) for p in SOURCES] + [str(drv)],
                                capture_output=True, text=True, encoding='utf-8', errors='replace')
             self.assertEqual(r.returncode, 0, r.stderr)
             r = subprocess.run([java, '-Dfile.encoding=UTF-8', '-cp', str(tmp / 'out'),
-                                'io.github.ewfefrs.g2snap.glasses.PromptsDriver', str(data), str(tmp / 'chat.txt')],
+                                'io.github.ewfefrs.g2snap.glasses.PromptsDriver', str(data), str(tmp / 'chat.txt'),
+                                str(custom), str(school)],
                                capture_output=True, text=True, encoding='utf-8', errors='replace')
             self.assertEqual(r.returncode, 0, r.stderr)
             out = r.stdout.replace('\r\n', '\n')
@@ -112,6 +153,18 @@ class PromptTests(unittest.TestCase):
             chosen0 = (tmp / 'chat.txt.chosen0').read_bytes().decode('utf-8')
             self.assertEqual(chosen0, prompt_text.chat_chosen(None, 'Сколько будет 2+2×2?'))
             self.assertNotIn('Исходный вопрос', chosen0)
+            rules = prompt_text.read('draw-rules.txt')
+            photo = (tmp / 'chat.txt.photo-custom').read_bytes().decode('utf-8')
+            self.assertEqual(photo, prompt_text.photo(CUSTOM, 3))
+            self.assertEqual(photo.count(rules), 1)
+            self.assertTrue(photo.startswith('ИЩИ ОТВЕТЫ В ПЕРВУЮ ОЧЕРЕДЬ'))
+            self.assertIn('На фото 3 шт.', photo)
+            self.assertNotIn('{N}', photo)
+            self.assertEqual((tmp / 'chat.txt.photo-custom-twice').read_bytes().decode('utf-8'), photo)
+            school_photo = (tmp / 'chat.txt.photo-school').read_bytes().decode('utf-8')
+            self.assertEqual(school_photo, prompt_text.photo(prompt_text.expand('school-detailed.txt'), 2))
+            self.assertEqual(school_photo.count(rules), 1)
+            self.assertEqual(school_photo, prompt_text.expand('school-detailed.txt').replace('{N}', '2').strip())
 
     def test_chat_prompt_clarifies_with_options(self):
         chat = prompt_text.expand('chat.txt')

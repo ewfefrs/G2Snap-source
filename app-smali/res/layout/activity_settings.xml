@@ -10,6 +10,7 @@
         <TextView android:text="Промпт для ИИ-приложения" style="@style/Section" />
         <TextView android:text="Уходит в ИИ-приложение вместе с фото. {N} заменяется числом фото. Списки символов сверены со шрифтом прошивки G2." style="@style/Hint" />
         <EditText android:textSize="13.0sp" android:gravity="start|top" android:id="@id/prompt" android:scrollbars="vertical" android:maxLines="18" android:minLines="8" android:inputType="textMultiLine|textNoSuggestions" android:importantForAutofill="no" style="@style/Field" />
+        <TextView android:text="К промпту автоматически добавляются правила рисунков для очков" style="@style/Hint" />
         <Button android:id="@id/btnResetPrompt" android:text="Вернуть стандартный промпт" style="@style/Btn" />
         <TextView android:text="Отправка в ИИ-приложение" style="@style/Section" />
         <androidx.appcompat.widget.SwitchCompat android:id="@id/swShare" android:text="Передавать фото через «Поделиться» (если ИИ-приложение это поддерживает)" style="@style/Switch" />
