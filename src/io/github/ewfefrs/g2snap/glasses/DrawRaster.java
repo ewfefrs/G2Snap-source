@@ -16,6 +16,9 @@ final class DrawRaster {
     static final int W = 576, H = 288, MARGIN = 16, TW = 288, TH = 144;
     static final int LINE = 15, FILL = 8, AXIS = 7, TEXT = 15, AXIS_TEXT = 10;
     static final int DASH_ON = 6, DASH_OFF = 4, HATCH = 6, ARC = 14, SCALE = 2, MAX_LABEL = 12;
+    /** PICTURE hint (live test 27.11.2026: nobody guessed a tap opens the solution), bottom-right corner. */
+    static final String HINT = "тап — решение";
+    static final int HINT_BAND = 14, HINT_LEVEL = 10, HINT_SCALE = 2, HINT_RIGHT = 6;
 
     private DrawRaster() {}
 
@@ -44,7 +47,10 @@ final class DrawRaster {
         }
     }
 
-    static Frame frame(Drawing d) {
+    static Frame frame(Drawing d) { return frame(d, H); }
+
+    /** The figure fitted into the top {@code h} rows (H, or H - HINT_BAND with the hint). */
+    static Frame frame(Drawing d, int h) {
         Frame f = new Frame(d);
         double[] box = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
         if (!d.threeD && d.axesX != null) {
@@ -76,9 +82,9 @@ final class DrawRaster {
         if (box[0] > box[2]) { box[0] = box[1] = -1; box[2] = box[3] = 1; }
         if (box[2] - box[0] < 1e-9) { box[0] -= 0.5; box[2] += 0.5; }
         if (box[3] - box[1] < 1e-9) { box[1] -= 0.5; box[3] += 0.5; }
-        f.s = Math.min((W - 2 * MARGIN) / (box[2] - box[0]), (H - 2 * MARGIN) / (box[3] - box[1]));
+        f.s = Math.min((W - 2 * MARGIN) / (box[2] - box[0]), (h - 2 * MARGIN) / (box[3] - box[1]));
         f.ox = W / 2.0 - f.s * (box[0] + box[2]) / 2;
-        f.oy = H / 2.0 + f.s * (box[1] + box[3]) / 2;
+        f.oy = h / 2.0 + f.s * (box[1] + box[3]) / 2;
         return f;
     }
 
@@ -107,8 +113,15 @@ final class DrawRaster {
     }
 
     /** 576*288 brightness values 0..15, row-major from the top-left. */
-    static int[] render(Drawing d) {
-        Frame f = frame(d);
+    static int[] render(Drawing d) { return render(d, false); }
+
+    /**
+     * With {@code hint} the bottom HINT_BAND rows are reserved: the figure and its labels stay above
+     * them and «тап — решение» is drawn in the bottom-right corner (brightness HINT_LEVEL).
+     */
+    static int[] render(Drawing d, boolean hint) {
+        int h = hint ? H - HINT_BAND : H;
+        Frame f = frame(d, h);
         int[] px = new int[W * H];
         Map<String, double[]> sc = project(d, f);
         if (!d.threeD && d.axesX != null) axes(px, d, f);
@@ -132,8 +145,13 @@ final class DrawRaster {
                 line(px, f.ox + a[0] * f.s, f.oy - a[1] * f.s, f.ox + b[0] * f.s, f.oy - b[1] * f.s, LINE, 1, false);
             }
         }
-        for (Drawing.Angle a : d.angles) angle(px, sc.get(a.at), sc.get(a.from), sc.get(a.to), a.label);
-        labels(px, d, sc);
+        for (Drawing.Angle a : d.angles) angle(px, sc.get(a.at), sc.get(a.from), sc.get(a.to), a.label, h);
+        labels(px, d, sc, h);
+        if (hint) {
+            java.util.Arrays.fill(px, h * W, W * H, 0);   // nothing of the figure inside the band
+            int tw = Font5x7.width(HINT, HINT_SCALE);
+            Font5x7.draw(px, W, H, HINT, W - HINT_RIGHT - tw, h, HINT_SCALE, HINT_LEVEL);
+        }
         return px;
     }
 
@@ -278,7 +296,7 @@ final class DrawRaster {
     }
 
     /** Arc of radius 14 from the 'from' ray to the 'to' ray (the smaller angle) and the label beyond it; 90° gets a square. */
-    private static void angle(int[] px, double[] c, double[] from, double[] to, String label) {
+    private static void angle(int[] px, double[] c, double[] from, double[] to, String label, int h) {
         double a1 = Math.atan2(from[1] - c[1], from[0] - c[0]), a2 = Math.atan2(to[1] - c[1], to[0] - c[0]);
         double sweep = a2 - a1;
         while (sweep > Math.PI) sweep -= 2 * Math.PI;
@@ -301,11 +319,11 @@ final class DrawRaster {
         String s = clip(label);
         int tw = Font5x7.width(s, SCALE), th = Font5x7.GH * SCALE;
         double r = ARC + 6 + 0.5 * Math.hypot(tw, th);
-        text(px, s, c[0] + r * Math.cos(mid), c[1] + r * Math.sin(mid));
+        text(px, s, c[0] + r * Math.cos(mid), c[1] + r * Math.sin(mid), h);
     }
 
     /** Point labels pushed away from the picture's centre, plus a small dot at each labelled point. */
-    private static void labels(int[] px, Drawing d, Map<String, double[]> sc) {
+    private static void labels(int[] px, Drawing d, Map<String, double[]> sc, int h) {
         double cx = 0, cy = 0;
         for (double[] p : sc.values()) { cx += p[0]; cy += p[1]; }
         if (!sc.isEmpty()) { cx /= sc.size(); cy /= sc.size(); }
@@ -319,7 +337,7 @@ final class DrawRaster {
             if (len < 1) { dx = 1; dy = -1; len = Math.sqrt(2); }
             int tw = Font5x7.width(s, SCALE), th = Font5x7.GH * SCALE;
             double r = 4 + 0.5 * Math.hypot(tw, th);
-            text(px, s, p[0] + r * dx / len, p[1] + r * dy / len);
+            text(px, s, p[0] + r * dx / len, p[1] + r * dy / len, h);
         }
     }
 
@@ -328,12 +346,12 @@ final class DrawRaster {
         return s.codePointCount(0, s.length()) > MAX_LABEL ? s.substring(0, s.offsetByCodePoints(0, MAX_LABEL)) : s;
     }
 
-    /** Text centred at (x, y), kept fully on screen. */
-    private static void text(int[] px, String s, double x, double y) {
+    /** Text centred at (x, y), kept fully on screen above row h. */
+    private static void text(int[] px, String s, double x, double y, int h) {
         int tw = Font5x7.width(s, SCALE), th = Font5x7.GH * SCALE;
         int left = (int) Math.round(x - tw / 2.0), top = (int) Math.round(y - th / 2.0);
         left = Math.max(0, Math.min(W - tw, left));
-        top = Math.max(0, Math.min(H - th, top));
+        top = Math.max(0, Math.min(h - th, top));
         Font5x7.draw(px, W, H, s, left, top, SCALE, TEXT);
     }
 }

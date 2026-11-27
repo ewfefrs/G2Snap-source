@@ -230,15 +230,16 @@ final class GlassesUi {
         DrawParser.Split split = DrawParser.split(raw);
         tiles = null;
         String note = null;
+        String text = AnswerText.clean(split.text);
         if (split.drawJson != null) {
             try {
-                tiles = DrawRaster.tiles(DrawRaster.render(DrawParser.parse(split.drawJson)));
+                // «тап — решение» in the corner only when a tap really opens a solution text.
+                tiles = DrawRaster.tiles(DrawRaster.render(DrawParser.parse(split.drawJson), !text.isEmpty()));
             } catch (RuntimeException e) {
                 tiles = null;
                 note = DRAW_FAILED;
             }
         }
-        String text = AnswerText.clean(split.text);
         if (note != null) text = text.isEmpty() ? note : note + "\n" + text;
         pages = AnswerText.pages(text, MAX_CHARS, MAX_LINES, CHARS_PER_LINE);
         page = 0;

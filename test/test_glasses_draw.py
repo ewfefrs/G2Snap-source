@@ -157,6 +157,36 @@ public class DrawDriver {
         check("render_range_0_15", range);
         check("background_zero", cpx[0] == 0 && cpx[575] == 0 && cpx[576 * 287] == 0 && cpx[576 * 288 - 1] == 0);
 
+        // PICTURE hint «тап — решение» (live test 27.11.2026): bottom band reserved, hint bottom-right
+        check("hint_off_unchanged", Arrays.equals(DrawRaster.render(cube, false), cpx));
+        int[] hpxT = DrawRaster.render(cube, true);
+        int band = 288 - DrawRaster.HINT_BAND, hintPx = 0, maxBand = 0, minHx = 576, maxHx = 0;
+        for (int yy = band; yy < 288; yy++) for (int xx = 0; xx < 576; xx++) {
+            int v0 = at(hpxT, xx, yy);
+            if (v0 > 0) { hintPx++; maxBand = Math.max(maxBand, v0); minHx = Math.min(minHx, xx); maxHx = Math.max(maxHx, xx); }
+        }
+        int hintW = Font5x7.width(DrawRaster.HINT, DrawRaster.HINT_SCALE);
+        check("hint_drawn", hintPx > 80);
+        check("hint_brightness_10", maxBand == DrawRaster.HINT_LEVEL && DrawRaster.HINT_LEVEL == 10);
+        check("hint_bottom_right", minHx >= 576 - DrawRaster.HINT_RIGHT - hintW && maxHx < 576 - DrawRaster.HINT_RIGHT + 1 && minHx > 288);
+        boolean hintGlyphs = true;
+        for (int k = 0; k < DrawRaster.HINT.length(); k++) {
+            char ch = DrawRaster.HINT.charAt(k);
+            if (ch != ' ') hintGlyphs &= Font5x7.has(ch);
+        }
+        check("hint_text_and_hintGlyphs", DrawRaster.HINT.equals("\u0442\u0430\u043f \u2014 \u0440\u0435\u0448\u0435\u043d\u0438\u0435") && hintGlyphs);
+        DrawRaster.Frame hfr = DrawRaster.frame(cube, band);
+        boolean above = true, litH = true;
+        for (double[] p0 : cube.points.values()) {
+            double[] q = hfr.map(p0);
+            above &= q[1] <= band - 16 + 1e-6;
+            litH &= near(hpxT, q[0], q[1]) == 15;
+        }
+        check("hint_figure_above_band", above && litH);
+        int figureInBand = 0;
+        for (int yy = band; yy < 288; yy++) for (int xx = 0; xx < 576 - DrawRaster.HINT_RIGHT - hintW; xx++) if (at(hpxT, xx, yy) > 0) figureInBand++;
+        check("hint_band_clear_of_figure", figureInBand == 0);
+
         // dashed vs solid vs bold
         String two = "{'points':{'A':[0,0],'B':[10,0],'C':[0,3]},'labels':{},'segments':[['A','C']],";
         Drawing dd = P(two + "'dashed':[['A','B']]}");
@@ -319,6 +349,12 @@ class DrawTest(unittest.TestCase):
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
         return result.stdout.splitlines()
+
+    def test_picture_hint_only_with_solution_text(self):
+        ui = (ROOT / 'src' / 'io/github/ewfefrs/g2snap/glasses/GlassesUi.java').read_text(encoding='utf-8')
+        on = ui[ui.index('void onAnswer(String rawAnswer)'):]
+        self.assertLess(on.index('String text = AnswerText.clean(split.text);'), on.index('DrawRaster.render('))
+        self.assertIn('DrawRaster.render(DrawParser.parse(split.drawJson), !text.isEmpty())', on)
 
     def test_draw_checks(self):
         lines = self.run_java()
