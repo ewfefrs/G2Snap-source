@@ -49,6 +49,8 @@ public class UiDriver {
     static final String TRIANGLE = "{\"kind\":\"2d\",\"points\":{\"A\":[0,0],\"B\":[6,0],\"C\":[2,3.4641]},\"segments\":[[\"A\",\"B\"],[\"B\",\"C\"],[\"C\",\"A\"]]}";
     static final String WITH_DRAW = "Вот треугольник.\n```g2draw\n" + TRIANGLE + "\n```\nГотово.";
     static final String BAD_DRAW = "Текст ответа.\n```g2draw\n{\"kind\":\n```";
+    static final String TWO_DRAW = "Задача 1: решение.\n```g2draw\n" + TRIANGLE + "\n```\nЗадача 2: решение.\n```g2draw\n" + TRIANGLE + "\n```\nИтог.";
+    static final String THREE_MIDDLE_BAD = "Задача 1.\n```g2draw\n" + TRIANGLE + "\n```\nЗадача 2.\n```g2draw\n{\"kind\":\n```\nЗадача 3.\n```g2draw\n" + TRIANGLE + "\n```";
     static String longAnswer() {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 60; i++) sb.append("строка ").append(i).append(" с текстом ответа\n");
@@ -387,17 +389,29 @@ public class UiDriver {
         u = connected();
         u.onAnswer(WITH_DRAW);
         check("drawing -> picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 1 && log.contains("picture:4"));
-        u.onGesture(1); u.onGesture(2);
-        check("picture ignores swipes", u.screen() == GlassesUi.Screen.PICTURE);
+        check("single picture hint: tap only", u.pictureHint(0).equals("тап — решение"));
+        u.onGesture(1);
+        check("picture: up on the first part stays", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 1);
         u.onSys(9);
         check("long press on picture ignored", u.screen() == GlassesUi.Screen.PICTURE);
         u.onSys(0);   // bare sys taps after image fragments are dropped by the link (QuietWindow), not here
-        check("picture sys tap -> answer page 1", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("1/1")
-            && lastText.contains("Готово") && !lastText.contains("g2draw"));
-        u.onGesture(3);
+        check("picture sys tap -> its solution page 1", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("1/1")
+            && lastText.contains("Вот треугольник") && !lastText.contains("Готово") && !lastText.contains("g2draw")
+            && lastText.contains("тап — дальше"));
+        u.onSys(0);
+        check("tap after the solution -> trailing text", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("Готово")
+            && lastText.contains("тап — меню"));
+        u.onGesture(1);
+        check("up on the trailing text -> previous text", lastText.contains("Вот треугольник"));
+        u.onGesture(1);
+        check("up on the solution -> its picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 2);
+        u.onGesture(2);
+        check("picture: down -> next part", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("Вот треугольник"));
+        u.onSys(0); u.onSys(0);
+        check("tap on the last page -> menu", u.screen() == GlassesUi.Screen.MENU);
         check("menu has drawing", Arrays.equals(lastMenu, new String[]{CHAT, VOICE, LAST, DRAWING, DISC}));
         pick(u, DRAWING);
-        check("drawing pick shows picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 2);
+        check("drawing pick shows picture", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 3);
         u.onSys(3);
         check("picture sys double -> menu", u.screen() == GlassesUi.Screen.MENU);
         pick(u, DRAWING); u.onGesture(0);
@@ -406,6 +420,56 @@ public class UiDriver {
         u.onAnswer("plain");
         u.onGesture(3);
         check("no drawing in later answer: menu drops it", Arrays.equals(lastMenu, new String[]{CHAT, VOICE, LAST, DISC}));
+
+        // several tasks: one picture per task, each before its own solution
+        u = connected();
+        u.onAnswer(TWO_DRAW);
+        check("two blocks: picture 1 first", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 1);
+        check("two blocks: hint 1/2", u.pictureHint(0).equals("1/2  тап — решение") && u.pictureHint(2).equals("2/2  тап — решение"));
+        u.onSys(0);
+        check("two blocks: task 1 text", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("Задача 1")
+            && !lastText.contains("Задача 2") && lastText.contains("тап — дальше"));
+        u.onSys(0);
+        check("two blocks: picture 2", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 2);
+        u.onSys(0);
+        check("two blocks: task 2 text", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("Задача 2")
+            && !lastText.contains("Задача 1"));
+        u.onSys(0);
+        check("two blocks: trailing text", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("Итог") && lastText.contains("тап — меню"));
+        u.onSys(0);
+        check("two blocks: then menu with drawing", u.screen() == GlassesUi.Screen.MENU && has(DRAWING) && has(LAST));
+        pick(u, DRAWING);
+        check("two blocks: menu drawing opens picture 1", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 3);
+        u.onGesture(2); u.onGesture(2);
+        check("two blocks: swipes down reach picture 2", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 4);
+        u.onGesture(1);
+        check("two blocks: swipe up -> task 1 text", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("Задача 1"));
+        u.onGesture(3); pick(u, LAST);
+        check("two blocks: last answer opens task 1 text", u.screen() == GlassesUi.Screen.ANSWER && lastText.contains("Задача 1"));
+
+        // several tasks, the middle block broken
+        u = connected();
+        u.onAnswer(THREE_MIDDLE_BAD);
+        check("bad middle: picture 1 of 2", u.screen() == GlassesUi.Screen.PICTURE && u.pictureHint(0).equals("1/2  тап — решение"));
+        u.onSys(0);
+        check("bad middle: task 1 text", lastText.contains("Задача 1") && !lastText.contains(FAILED));
+        u.onSys(0);
+        check("bad middle: task 2 text with the note on top", u.screen() == GlassesUi.Screen.ANSWER
+            && lastText.startsWith(FAILED + "\n") && lastText.contains("Задача 2"));
+        u.onSys(0);
+        check("bad middle: picture 2 of 2", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == 2);
+        u.onSys(0);
+        check("bad middle: task 3 text, last", lastText.contains("Задача 3") && lastText.contains("тап — меню"));
+
+        // a picture whose solution text comes after it
+        u = connected();
+        u.onAnswer("```g2draw\n" + TRIANGLE + "\n```\nРешение после рисунка.");
+        check("block first: picture, hint tap", u.screen() == GlassesUi.Screen.PICTURE && u.pictureHint(0).equals("тап — решение"));
+        u.onSys(0);
+        check("block first: then the text", lastText.contains("Решение после рисунка"));
+        u = connected();
+        u.onAnswer("Только рисунок.\n```g2draw\n" + TRIANGLE + "\n```\n```g2draw\n" + TRIANGLE + "\n```");
+        check("picture without text: no tap hint", u.pictureHint(2).equals("2/2"));
 
         // broken drawing
         u = connected();

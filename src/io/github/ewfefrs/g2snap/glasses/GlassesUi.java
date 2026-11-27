@@ -22,6 +22,10 @@ import java.util.regex.Pattern;
  * tasks Claude found + «Отмена»; a pick asks Claude to solve that task, together with the original
  * question ({@link Prompts#chatChosen}).
  * {@link #onForeground}: the glasses came back to this app; the current screen is sent again.
+ * An answer is a sequence of parts ({@link DrawParser#segments}): for each task with a valid drawing its
+ * PICTURE (hint «тап — решение», «k/N» with several pictures), then that task's text pages; a tap after the
+ * last page (or on a picture) goes to the next part. Swipes on a picture, and past the first / last page of
+ * a text, go to the previous / next part. Pictures are rendered when first shown.
  * VOICE: the pick shows {@link #VOICE_TEXT} and calls {@link Out#startVoice} (Even QuickNote, see EvenVoice);
  * the transcript comes back as {@link #onVoiceText} («Вопрос: …») and is sent by {@link #voiceAsk}
  * (THINKING + {@link Prompts#chat}); a double tap in between cancels it.
@@ -51,6 +55,8 @@ final class GlassesUi {
     static final String MESSAGE_HINT = "2×тап — меню";
     static final String PAGE_HINT = "  свайп — листать";
     static final String LAST_PAGE_HINT = "  тап — меню";
+    /** The last page of a part that is followed by another part (the next task / picture). */
+    static final String NEXT_PART_HINT = "  тап — дальше";
     static final String OPTIONS_HEADER = "ВАРИАНТЫ:", CANCEL = "Отмена";
 
     static final int MAX_CHARS = 1000, MAX_LINES = 9, CHARS_PER_LINE = 38;
@@ -72,9 +78,29 @@ final class GlassesUi {
     private SliderInput.State chat;
 
     private String lastAnswer;
-    private List<String> pages = new ArrayList<>();
-    private int page;
-    private byte[][] tiles;
+    /**
+     * One step of the answer: a picture (drawing != null; tiles rendered on first show) or the text
+     * pages of one task. seg: the index of the answer segment it belongs to.
+     */
+    private static final class Part {
+        final int seg;
+        final Drawing drawing;
+        /** Picture k of n (1-based) in this answer. */
+        final int k, n;
+        byte[][] tiles;
+        final String text;
+        final List<String> pages;
+        Part(int seg, Drawing drawing, int k, int n) { this.seg = seg; this.drawing = drawing; this.k = k; this.n = n; text = null; pages = null; }
+        Part(int seg, String text) {
+            this.seg = seg; drawing = null; k = n = 0; this.text = text;
+            pages = AnswerText.pages(text, MAX_CHARS, MAX_LINES, CHARS_PER_LINE);
+        }
+        boolean picture() { return drawing != null; }
+    }
+
+    private List<Part> parts = new ArrayList<>();
+    /** The part on screen (PICTURE or ANSWER) and, for a text part, its page. */
+    private int part, page;
     /** Full task texts of the last ВАРИАНТЫ answer (null: it was a normal answer). */
     private List<String> options;
     /** The question the next answer belongs to (set when a question is sent), or null. */
@@ -129,6 +155,10 @@ final class GlassesUi {
         if (type != 1 && type != 2) return;
         if (screen == Screen.CHAT) chatResult(chat.onSwipe(type == 1 ? -1 : 1));
         else if (screen == Screen.ANSWER) answerGesture(type);
+        else if (screen == Screen.PICTURE) {
+            if (type == 2) showPart(part + 1, false);   // down: next part
+            else showPart(part - 1, true);               // up: previous part (a text at its last page)
+        }
     }
 
     /** A system event: 0 tap, 3 double tap, 9 long press as {@link #onTap}; other types are ignored. */
@@ -157,7 +187,7 @@ final class GlassesUi {
                 if (type == 3) showMenu();
                 break;
             case PICTURE:
-                if (type == 0) showAnswerPage(0);
+                if (type == 0) { if (!showPart(part + 1, false)) showMenu(); }
                 else if (type == 3) showMenu();
                 break;
             case ANSWER:
@@ -177,10 +207,9 @@ final class GlassesUi {
             case MENU: showMenu(); break;
             case CHAT: out.text(chat.render()); break;
             case THINKING: out.text(THINKING_TEXT); break;
-            case PICTURE:
-                if (tiles != null) out.picture(tiles); else showAnswerPage(0);
+            case PICTURE: case ANSWER:
+                if (!showPart(part, page)) showMenu();
                 break;
-            case ANSWER: showAnswerPage(page); break;
             case VOICE: out.text(voiceShown); break;   // never a second voice run
             case MESSAGE: out.text(message); break;
             case OPTIONS:
@@ -210,13 +239,11 @@ final class GlassesUi {
                 break;
             case LAST:
                 if (options != null) showOptions();
-                else showAnswerPage(0);
+                else showPart(Math.max(0, firstText()), false);   // the solution text; «Рисунок» opens the picture
                 break;
             case DRAWING:
-                if (tiles != null) {
-                    screen = Screen.PICTURE;
-                    out.picture(tiles);
-                }
+                int first = firstPicture();
+                if (first >= 0) showPart(first, false);
                 break;
             case DISCONNECT: out.disconnect(); break;
             default: break;
@@ -227,35 +254,53 @@ final class GlassesUi {
     void onAnswer(String rawAnswer) {
         String raw = rawAnswer == null ? "" : rawAnswer;
         lastAnswer = raw;
-        DrawParser.Split split = DrawParser.split(raw);
-        tiles = null;
-        String note = null;
-        String text = AnswerText.clean(split.text);
-        if (split.drawJson != null) {
-            try {
-                // «тап — решение» in the corner only when a tap really opens a solution text.
-                tiles = DrawRaster.tiles(DrawRaster.render(DrawParser.parse(split.drawJson), !text.isEmpty()));
-            } catch (RuntimeException e) {
-                tiles = null;
-                note = DRAW_FAILED;
-            }
-        }
-        if (note != null) text = text.isEmpty() ? note : note + "\n" + text;
-        pages = AnswerText.pages(text, MAX_CHARS, MAX_LINES, CHARS_PER_LINE);
-        page = 0;
-        List<String> found = parseOptions(split.text);
+        List<String> found = parseOptions(DrawParser.textOnly(raw));
         options = found.isEmpty() ? null : found;
-        if (options != null) { tiles = null; optionsQuestion = asked == null ? "" : asked; }
+        parts = options != null ? new ArrayList<>() : buildParts(DrawParser.segments(raw));
+        if (options != null) optionsQuestion = asked == null ? "" : asked;
+        if (parts.isEmpty()) parts.add(new Part(0, AnswerText.clean(DrawParser.textOnly(raw))));
+        part = 0; page = 0;
         asked = null;
         if (!connected) return;
-        if (options != null) {
-            showOptions();
-        } else if (tiles != null) {
-            screen = Screen.PICTURE;
-            out.picture(tiles);
-        } else {
-            showAnswerPage(0);
+        if (options != null) showOptions();
+        else showPart(0, false);
+    }
+
+    /**
+     * The answer's parts: per segment its picture (when the drawing parses), then its text; a block
+     * that does not parse puts {@link #DRAW_FAILED} at the top of its text. Drawings are parsed here
+     * (cheap) and rendered only when shown.
+     */
+    private static List<Part> buildParts(List<DrawParser.Segment> segs) {
+        int n = segs.size();
+        Drawing[] drawings = new Drawing[n];
+        boolean[] failed = new boolean[n];
+        int pictures = 0;
+        for (int i = 0; i < n; i++) {
+            if (segs.get(i).drawJson == null) continue;
+            try { drawings[i] = DrawParser.parse(segs.get(i).drawJson); pictures++; }
+            catch (RuntimeException e) { failed[i] = true; }
         }
+        List<Part> out = new ArrayList<>();
+        for (int i = 0, k = 0; i < n; i++) {
+            String text = AnswerText.clean(segs.get(i).text);
+            if (drawings[i] != null) {
+                out.add(new Part(i, drawings[i], ++k, pictures));
+            }
+            if (failed[i]) text = text.isEmpty() ? DRAW_FAILED : DRAW_FAILED + "\n" + text;
+            if (!text.isEmpty()) out.add(new Part(i, text));
+        }
+        return out;
+    }
+
+    private int firstText() {
+        for (int i = 0; i < parts.size(); i++) if (!parts.get(i).picture()) return i;
+        return -1;
+    }
+
+    private int firstPicture() {
+        for (int i = 0; i < parts.size(); i++) if (parts.get(i).picture()) return i;
+        return -1;
     }
 
     /**
@@ -379,7 +424,7 @@ final class GlassesUi {
         items.add(CHAT);
         items.add(VOICE);
         if (lastAnswer != null) items.add(LAST);
-        if (tiles != null) items.add(DRAWING);
+        if (options == null && firstPicture() >= 0) items.add(DRAWING);
         items.add(DISCONNECT);
         menuItems = items.toArray(new String[0]);
         out.menu(menuItems.clone());
@@ -403,20 +448,81 @@ final class GlassesUi {
     }
 
     private void answerGesture(int type) {
+        List<String> pages = parts.get(part).pages;
         switch (type) {
-            case 1: if (page > 0) showAnswerPage(page - 1); break;
-            case 2: if (page < pages.size() - 1) showAnswerPage(page + 1); break;
+            case 1:
+                if (page > 0) showAnswerPage(page - 1);
+                else showPart(part - 1, true);
+                break;
+            case 2:
+                if (page < pages.size() - 1) showAnswerPage(page + 1);
+                else showPart(part + 1, false);
+                break;
             case 0:
                 if (page < pages.size() - 1) showAnswerPage(page + 1);
-                else showMenu();
+                else if (!showPart(part + 1, false)) showMenu();
                 break;
             case 3: showMenu(); break;
             default: break;
         }
     }
 
+    /** Shows part i from its first page, or (atEnd) a text part at its last page. False: no such part. */
+    private boolean showPart(int i, boolean atEnd) {
+        return showPart(i, atEnd ? Integer.MAX_VALUE : 0);
+    }
+
+    /**
+     * Shows part i (a text part at page p, clamped); false if there is no such part. A picture is rendered
+     * on its first show; if that fails it is replaced by {@link #DRAW_FAILED} at the top of its task's text.
+     */
+    private boolean showPart(int i, int p) {
+        if (i < 0 || i >= parts.size()) return false;
+        Part pt = parts.get(i);
+        if (pt.picture() && pt.tiles == null) {
+            try {
+                pt.tiles = DrawRaster.tiles(DrawRaster.render(pt.drawing, pictureHint(i)));
+            } catch (RuntimeException e) {
+                replaceFailedPicture(i);
+                return showPart(i, 0);
+            }
+        }
+        part = i;
+        if (pt.picture()) {
+            screen = Screen.PICTURE;
+            page = 0;
+            out.picture(pt.tiles);
+        } else {
+            showAnswerPage(p);
+        }
+        return true;
+    }
+
+    /**
+     * The corner hint of the picture at i: «k/N» with several pictures, and «тап — решение» when a tap
+     * opens a text (the next part is a text, not another picture or the menu).
+     */
+    String pictureHint(int i) {
+        Part pt = parts.get(i);
+        String count = pt.n > 1 ? pt.k + "/" + pt.n : "";
+        String tap = i + 1 < parts.size() && !parts.get(i + 1).picture() ? DrawRaster.HINT : "";
+        return count.isEmpty() || tap.isEmpty() ? count + tap : count + "  " + tap;
+    }
+
+    /** The picture at i could not be rendered: drop it, note the failure at the top of its task's text. */
+    private void replaceFailedPicture(int i) {
+        int seg = parts.get(i).seg;
+        parts.remove(i);
+        if (i < parts.size() && parts.get(i).seg == seg && !parts.get(i).picture()) {
+            parts.set(i, new Part(seg, DRAW_FAILED + "\n" + parts.get(i).text));
+        } else {
+            parts.add(i, new Part(seg, DRAW_FAILED));
+        }
+    }
+
     /** Page text padded to MAX_LINES lines so the "n/m" footer always sits on the last line. */
     private void showAnswerPage(int p) {
+        List<String> pages = parts.get(part).pages;
         screen = Screen.ANSWER;
         page = Math.max(0, Math.min(p, pages.size() - 1));
         StringBuilder sb = new StringBuilder(pages.get(page));
@@ -424,7 +530,8 @@ final class GlassesUi {
         for (int i = 0; i < sb.length(); i++) if (sb.charAt(i) == '\n') lines++;
         for (; lines < MAX_LINES; lines++) sb.append('\n');
         boolean last = page == pages.size() - 1;
-        sb.append('\n').append(page + 1).append('/').append(pages.size()).append(last ? LAST_PAGE_HINT : PAGE_HINT);
+        String hint = !last ? PAGE_HINT : part < parts.size() - 1 ? NEXT_PART_HINT : LAST_PAGE_HINT;
+        sb.append('\n').append(page + 1).append('/').append(pages.size()).append(hint);
         out.text(sb.toString());
     }
 }

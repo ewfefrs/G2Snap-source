@@ -154,7 +154,7 @@ public final class GlassesService {
         h.post(() -> {
             ui.onAnswer(raw);
             pendingShow = link.connected() ? null : raw;
-            words.learn(DrawParser.split(raw).text);   // Claude's words feed the chat suggestions
+            words.learn(DrawParser.textOnly(raw));   // Claude's words feed the chat suggestions
             saveWords();
         });
     }

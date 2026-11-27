@@ -22,7 +22,7 @@ final class DrawParser {
         Split(String text, String drawJson) { this.text = text; this.drawJson = drawJson; }
     }
 
-    /** Cuts out the first ```g2draw … ``` block (an unterminated one runs to the end). */
+    /** Cuts out the first ```g2draw … ``` block (an unterminated one runs to the end). Kept for compatibility; see {@link #segments}. */
     static Split split(String answer) {
         if (answer == null) return new Split("", null);
         int a = answer.indexOf(OPEN);
@@ -33,6 +33,48 @@ final class DrawParser {
         String before = answer.substring(0, a).replaceAll("\\s+$", "");
         String after = b < 0 ? "" : answer.substring(b + FENCE.length()).replaceAll("^\\s+", "");
         return new Split(before.isEmpty() || after.isEmpty() ? before + after : before + "\n" + after, json);
+    }
+
+    /** One task of an answer: its solution text and the drawing that follows it (null: text only). */
+    static final class Segment {
+        final String text;       // the solution text before the block (trimmed; may be empty)
+        final String drawJson;   // the block's body, or null for the trailing text-only segment
+        Segment(String text, String drawJson) { this.text = text; this.drawJson = drawJson; }
+    }
+
+    /**
+     * Every ```g2draw … ``` block with the text before it (that task's solution), in order. Text after
+     * the last block is a final text-only segment; an answer without blocks is one text-only segment
+     * (empty list for a blank answer). An unterminated block runs to the end.
+     */
+    static List<Segment> segments(String answer) {
+        List<Segment> out = new ArrayList<>();
+        if (answer == null) return out;
+        int pos = 0;
+        while (true) {
+            int a = answer.indexOf(OPEN, pos);
+            if (a < 0) break;
+            int body = a + OPEN.length();
+            int b = answer.indexOf(FENCE, body);
+            String json = (b < 0 ? answer.substring(body) : answer.substring(body, b)).trim();
+            out.add(new Segment(answer.substring(pos, a).trim(), json));
+            if (b < 0) { pos = answer.length(); break; }
+            pos = b + FENCE.length();
+        }
+        String rest = answer.substring(pos).trim();
+        if (!rest.isEmpty()) out.add(new Segment(rest, null));
+        return out;
+    }
+
+    /** The answer's text without any drawing block (segment texts joined by line breaks). */
+    static String textOnly(String answer) {
+        StringBuilder sb = new StringBuilder();
+        for (Segment s : segments(answer)) {
+            if (s.text.isEmpty()) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(s.text);
+        }
+        return sb.toString();
     }
 
     static IllegalArgumentException bad(String message) { return new IllegalArgumentException(message); }

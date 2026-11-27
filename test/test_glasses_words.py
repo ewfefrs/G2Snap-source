@@ -215,7 +215,7 @@ class GlassesWordsTest(unittest.TestCase):
         self.assertIn('WORDS = "glasses_words"', src)
         self.assertIn('new GlassesUi(new Out(), words)', src)
         self.assertIn('words.importText(learned)', src)
-        self.assertIn('words.learn(DrawParser.split(raw).text)', src)
+        self.assertIn('words.learn(DrawParser.textOnly(raw))', src)
         self.assertIn('putString(WORDS, words.export())', src)
         ui = (GLASSES / 'GlassesUi.java').read_text(encoding='utf-8')
         self.assertIn('words.learn(r.text);', ui)

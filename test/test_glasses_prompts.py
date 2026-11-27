@@ -67,7 +67,10 @@ class PromptTests(unittest.TestCase):
 
     def test_rules_content(self):
         rules = prompt_text.read('draw-rules.txt')
-        for word in ('ОДИН', 'после решения', 'dashed', 'bold', 'fill:true', 'view', '{}', 'ln', 'горизонтальная'):
+        self.assertIn('Для КАЖДОГО задания, которому нужен рисунок, — свой блок g2draw, сразу после решения этого задания; не больше 4 блоков', rules)
+        self.assertNotIn('ОДИН', rules)
+        self.assertNotIn('один блок', rules)
+        for word in ('после решения', 'dashed', 'bold', 'fill:true', 'view', '{}', 'ln', 'горизонтальная'):
             self.assertIn(word, rules)
         self.assertEqual(len(examples()), 2)
         self.assertIn('В тестовых пунктах (выбор варианта, соответствие, краткий ответ) рисунок не добавляй, даже если в условии есть чертёж.', rules)

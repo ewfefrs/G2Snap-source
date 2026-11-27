@@ -119,8 +119,15 @@ final class DrawRaster {
      * With {@code hint} the bottom HINT_BAND rows are reserved: the figure and its labels stay above
      * them and «тап — решение» is drawn in the bottom-right corner (brightness HINT_LEVEL).
      */
-    static int[] render(Drawing d, boolean hint) {
-        int h = hint ? H - HINT_BAND : H;
+    static int[] render(Drawing d, boolean hint) { return render(d, hint ? HINT : null); }
+
+    /**
+     * With a non-empty {@code hint} the bottom HINT_BAND rows are reserved and the hint (e.g. «тап — решение»,
+     * «2/3  тап — решение») is drawn right-aligned in that band; null or empty: the figure uses all rows.
+     */
+    static int[] render(Drawing d, String hint) {
+        boolean band = hint != null && !hint.isEmpty();
+        int h = band ? H - HINT_BAND : H;
         Frame f = frame(d, h);
         int[] px = new int[W * H];
         Map<String, double[]> sc = project(d, f);
@@ -147,10 +154,10 @@ final class DrawRaster {
         }
         for (Drawing.Angle a : d.angles) angle(px, sc.get(a.at), sc.get(a.from), sc.get(a.to), a.label, h);
         labels(px, d, sc, h);
-        if (hint) {
+        if (band) {
             java.util.Arrays.fill(px, h * W, W * H, 0);   // nothing of the figure inside the band
-            int tw = Font5x7.width(HINT, HINT_SCALE);
-            Font5x7.draw(px, W, H, HINT, W - HINT_RIGHT - tw, h, HINT_SCALE, HINT_LEVEL);
+            int tw = Font5x7.width(hint, HINT_SCALE);
+            Font5x7.draw(px, W, H, hint, Math.max(0, W - HINT_RIGHT - tw), h, HINT_SCALE, HINT_LEVEL);
         }
         return px;
     }

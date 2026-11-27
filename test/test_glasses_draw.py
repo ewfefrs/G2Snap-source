@@ -81,6 +81,20 @@ public class DrawDriver {
         s = DrawParser.split("```g2draw {} ``` b ```g2draw {\"k\":2} ```");
         check("split_first_only", "{}".equals(s.drawJson) && s.text.startsWith("b ```g2draw"));
 
+        // segments: one per block (the text before it), then the trailing text
+        java.util.List<DrawParser.Segment> sg = DrawParser.segments("t1\n```g2draw\n{\"a\":1}\n```\nt2\n```g2draw\n{\"b\":2}\n```\ntail");
+        check("segments_two_blocks", sg.size() == 3 && sg.get(0).text.equals("t1") && "{\"a\":1}".equals(sg.get(0).drawJson)
+            && sg.get(1).text.equals("t2") && "{\"b\":2}".equals(sg.get(1).drawJson) && sg.get(2).text.equals("tail") && sg.get(2).drawJson == null);
+        sg = DrawParser.segments("just text");
+        check("segments_none", sg.size() == 1 && sg.get(0).text.equals("just text") && sg.get(0).drawJson == null);
+        check("segments_blank", DrawParser.segments(null).isEmpty() && DrawParser.segments("  ").isEmpty());
+        sg = DrawParser.segments("```g2draw {} ``` b ```g2draw {\"k\":2} ```");
+        check("segments_no_tail", sg.size() == 2 && sg.get(0).text.isEmpty() && "{}".equals(sg.get(0).drawJson)
+            && sg.get(1).text.equals("b") && "{\"k\":2}".equals(sg.get(1).drawJson));
+        sg = DrawParser.segments("a\n```g2draw\n{\"x\"");
+        check("segments_unterminated", sg.size() == 1 && sg.get(0).text.equals("a") && "{\"x\"".equals(sg.get(0).drawJson));
+        check("text_only", DrawParser.textOnly("t1\n```g2draw\n{}\n```\nt2\n```g2draw\n{}\n```\ntail").equals("t1\nt2\ntail"));
+
         // errors (Review Focus 3): IllegalArgumentException with a short Russian message
         check("err_broken_json", ru(err("{")));
         check("err_empty", ru(err("")) && ru(err(null)));
@@ -186,6 +200,16 @@ public class DrawDriver {
         int figureInBand = 0;
         for (int yy = band; yy < 288; yy++) for (int xx = 0; xx < 576 - DrawRaster.HINT_RIGHT - hintW; xx++) if (at(hpxT, xx, yy) > 0) figureInBand++;
         check("hint_band_clear_of_figure", figureInBand == 0);
+        // several pictures: «k/N  тап — решение» in the same band; a string hint equals the boolean one
+        check("hint_string_same", Arrays.equals(DrawRaster.render(cube, DrawRaster.HINT), hpxT)
+            && Arrays.equals(DrawRaster.render(cube, (String) null), cpx) && Arrays.equals(DrawRaster.render(cube, ""), cpx));
+        String kn = "2/3  " + DrawRaster.HINT;
+        int[] kpx = DrawRaster.render(cube, kn);
+        int kMin = 576, kGlyph = 1;
+        for (int yy = band; yy < 288; yy++) for (int xx = 0; xx < 576; xx++) if (at(kpx, xx, yy) > 0) kMin = Math.min(kMin, xx);
+        for (char ch : "2/3".toCharArray()) kGlyph &= Font5x7.has(ch) ? 1 : 0;
+        int knW = Font5x7.width(kn, DrawRaster.HINT_SCALE);
+        check("hint_k_of_n_wider_left", kGlyph == 1 && kMin < minHx && kMin >= 576 - DrawRaster.HINT_RIGHT - knW);
 
         // dashed vs solid vs bold
         String two = "{'points':{'A':[0,0],'B':[10,0],'C':[0,3]},'labels':{},'segments':[['A','C']],";
@@ -352,9 +376,11 @@ class DrawTest(unittest.TestCase):
 
     def test_picture_hint_only_with_solution_text(self):
         ui = (ROOT / 'src' / 'io/github/ewfefrs/g2snap/glasses/GlassesUi.java').read_text(encoding='utf-8')
-        on = ui[ui.index('void onAnswer(String rawAnswer)'):]
-        self.assertLess(on.index('String text = AnswerText.clean(split.text);'), on.index('DrawRaster.render('))
-        self.assertIn('DrawRaster.render(DrawParser.parse(split.drawJson), !text.isEmpty())', on)
+        # «тап — решение» only when the next part is a text (behaviour: test_glasses_ui «hint» checks)
+        hint = ui[ui.index('String pictureHint(int i)'):]
+        hint = hint[:hint.index('\n    }\n')]
+        self.assertIn('!parts.get(i + 1).picture() ? DrawRaster.HINT', hint)
+        self.assertIn('DrawRaster.render(pt.drawing, pictureHint(i))', ui)
 
     def test_draw_checks(self):
         lines = self.run_java()
