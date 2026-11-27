@@ -157,6 +157,20 @@ class GlassesHooksTest(unittest.TestCase):
         self.assertIn('public static void attach(Activity a)', hooks)
         self.assertIn('com.even.sg', hooks)
         self.assertIn('ACTION_APPLICATION_DETAILS_SETTINGS', hooks)
+
+    def test_glasses_pill_has_no_visible_label(self):
+        hooks = (GL / 'GlassesUiHooks.java').read_text(encoding='utf-8')
+        code = chr(10).join(l for l in hooks.splitlines() if not l.strip().startswith(('*', '//', '/*')))
+        self.assertNotIn('pill.setText(LABEL', code)
+        self.assertNotIn('LABEL + "…"', code)
+        self.assertEqual(code.count('pill.setText("")'), 2, 'empty text at creation and on every render')
+        self.assertIn('pill.setContentDescription(LABEL);', code)
+        self.assertIn('static final String LABEL = "Очки";', code)
+        render = code[code.index('private void render()'):code.index('private void showStopEven()')]
+        self.assertIn('bg.setColor(on ? GREEN : busy ? AMBER : GREY);', render)
+        self.assertIn('pill.setOnClickListener(v -> tap());', code)
+        self.assertIn('pill.setOnLongClickListener(', code)
+        self.assertIn('GlassesService.disconnect(act);', code)
         service = (GL / 'GlassesService.java').read_text(encoding='utf-8')
         self.assertIn('public static void connect(Context c)', service)
         self.assertIn('public static boolean isConnected()', service)

@@ -66,7 +66,7 @@ final class EvenVoice {
     static final String NO_DETAIL = "Не удалось открыть заметку";
     static final String EMPTY = "Заметка пустая";
     static final String NO_STOP = "Не удалось остановить Even — остановите вручную";
-    static final String NOT_BACK = "Очки не вернулись в G2Snap — подключите их кнопкой «Очки»";
+    static final String NOT_BACK = "Очки не вернулись в G2Snap — подключите их цветной кнопкой очков на главном экране";
 
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

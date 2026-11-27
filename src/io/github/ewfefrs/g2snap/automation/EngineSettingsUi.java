@@ -142,7 +142,7 @@ public final class EngineSettingsUi {
             b.setText(glassesLabel(checked));
         });
         box.addView(direct);
-        box.addView(text(a, "Напрямую: G2 Snap сам показывает ответ на очках по Bluetooth — приложение Even должно быть остановлено, подключение кнопкой «Очки» на главном экране. Если очки не подключатся за 10 секунд, ответ уйдёт в Teleprompt. Через Teleprompt: как раньше, через приложение Even.", false));
+        box.addView(text(a, "Напрямую: G2 Snap сам показывает ответ на очках по Bluetooth — приложение Even должно быть остановлено, подключение цветной кнопкой очков на главном экране. Если очки не подключатся за 10 секунд, ответ уйдёт в Teleprompt. Через Teleprompt: как раньше, через приложение Even.", false));
         return box;
     }
 

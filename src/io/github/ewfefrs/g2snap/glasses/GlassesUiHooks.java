@@ -19,8 +19,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Main-screen «Очки» pill in the top row (after «Последний ответ»): grey = not connected,
- * green = connected. Tap connects (asks for "Nearby devices" first on Android 12+), long press
+ * Main-screen glasses pill in the top row (after «Последний ответ»): a plain coloured pill with no
+ * visible text (contentDescription «Очки» for accessibility only): grey = not connected,
+ * amber = connecting, green = connected. Tap connects (asks for "Nearby devices" first on Android 12+), long press
  * disconnects. When no glasses are found, a dialog offers to stop the Even app, which holds them.
  */
 public final class GlassesUiHooks {
@@ -50,14 +51,14 @@ public final class GlassesUiHooks {
         TextView anchor = (TextView) a.findViewById(a.getResources().getIdentifier("btnAnswer", "id", a.getPackageName()));
         ViewGroup row = (ViewGroup) anchor.getParent();
         pill = new TextView(a);
-        pill.setText(LABEL);
+        // No visible label (user request 27.11.2026): only the status colour; «Очки» stays for TalkBack.
+        pill.setText("");
         pill.setGravity(Gravity.CENTER);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_PX, anchor.getTextSize());
-        pill.setTextColor(0xfff2f2f2);
         pill.setMinHeight(anchor.getMinHeight() > 0 ? anchor.getMinHeight() : dp(36));
-        pill.setPadding(anchor.getPaddingLeft() > 0 ? anchor.getPaddingLeft() : dp(14), anchor.getPaddingTop(),
-                anchor.getPaddingRight() > 0 ? anchor.getPaddingRight() : dp(14), anchor.getPaddingBottom());
-        pill.setContentDescription("Очки G2: подключить (долгое нажатие — отключить)");
+        pill.setMinWidth(dp(44));
+        pill.setPadding(0, anchor.getPaddingTop(), 0, anchor.getPaddingBottom());
+        pill.setContentDescription(LABEL);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 anchor.getLayoutParams() != null ? anchor.getLayoutParams().height : ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginStart(dp(8));
@@ -105,8 +106,8 @@ public final class GlassesUiHooks {
 
     private void render() {
         boolean on = GlassesService.isConnected(), busy = !on && GlassesService.isConnecting();
-        pill.setText(busy ? LABEL + "…" : LABEL);
-        pill.setTextColor(on ? 0xff0b0b0b : 0xfff2f2f2);
+        pill.setText("");
+        pill.setContentDescription(LABEL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(on ? GREEN : busy ? AMBER : GREY);
         bg.setCornerRadius(dp(18));
@@ -118,7 +119,7 @@ public final class GlassesUiHooks {
         dialog = new AlertDialog.Builder(act)
                 .setTitle("Не удалось подключить очки")
                 .setMessage("Остановите приложение Even, чтобы G2Snap подключился к очкам: пока Even работает, очки заняты им.\n\n"
-                        + "Откроются сведения о приложении Even: нажмите «Остановить», вернитесь в G2Snap и снова нажмите «Очки».")
+                        + "Откроются сведения о приложении Even: нажмите «Остановить», вернитесь в G2Snap и снова нажмите цветную кнопку очков вверху.")
                 .setPositiveButton("Остановить Even", (d, w) -> openEvenDetails())
                 .setNegativeButton("Отмена", null)
                 .show();
