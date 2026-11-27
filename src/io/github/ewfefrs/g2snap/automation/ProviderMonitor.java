@@ -27,8 +27,20 @@ public final class ProviderMonitor implements Continuation<Object> {
     }
     /** Called on the exact snapshot containing the Send control, before tapping it. */
     public static synchronized void beforeSend(Runner r, UiSnapshot s, String pkg) {
-        SUBMISSIONS.put(r, new Submission(pkg, ProviderSignals.read(s, pkg, "")));
+        ProviderSignals v = ProviderSignals.read(s, pkg, "");
+        // Claude's limit is reached: do not press Send at all (the step fails, no retry).
+        String limit = limitReached(r, v);
+        if (limit != null) throw ProviderMonitor.<RuntimeException>sneaky(new Runner.StepFailed(limit));
+        SUBMISSIONS.put(r, new Submission(pkg, v));
     }
+    /** Claude's limit message for this job (this screen or an earlier capture), recorded once; null otherwise. */
+    static String limitReached(Runner r, ProviderSignals v) {
+        String limit = v.limitMessage != null ? v.limitMessage : ClaudePopups.limit(r);
+        if (limit != null && ClaudePopups.markLimit(r, limit)) FixVision.log(r, "Claude: " + limit + " — останавливаю задание без повторов и без повторной отправки");
+        return limit;
+    }
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> T sneaky(Throwable t) throws T { throw (T) t; }
     private final Runner runner;
     private final String pkg, signature;
     private final Continuation<Object> outer;
@@ -112,6 +124,8 @@ public final class ProviderMonitor implements Continuation<Object> {
             ResultKt.throwOnFailure(value);
             UiSnapshot s = ((LiveSnapshot) value).getSnap();
             ProviderSignals v = ProviderSignals.read(s, pkg, signature);
+            String limit = limitReached(runner, v);
+            if (limit != null) throw new Runner.StepFailed(limit);
             long now = SystemClock.elapsedRealtime();
             if (confirmingSend) {
                 // An empty editor alone also occurs during loading or a window transition.

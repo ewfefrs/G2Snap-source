@@ -242,7 +242,7 @@ class LifecycleRuntimeTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding='utf-8')
             files.append(str(path))
-        for name in ('EngineLifecycle', 'FixRecovery'):
+        for name in ('EngineLifecycle', 'FixRecovery', 'ClaudePopups'):
             files.append(str(ROOT/'src'/PKG/'automation'/f'{name}.java'))
         result = subprocess.run([str(jbr/'javac.exe'), '--release', '11', '-encoding', 'UTF-8',
                                  '-cp', cls.cp, '-d', str(cls.bin), *files],

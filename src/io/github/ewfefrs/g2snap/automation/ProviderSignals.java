@@ -3,13 +3,19 @@ package io.github.ewfefrs.g2snap.automation;
 import io.github.ewfefrs.g2snap.core.*;
 import java.util.Locale;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /** Read-only observations: no coordinate guesses, clicks or app launches. */
 public final class ProviderSignals {
     public boolean visible, foreground, generating, thinking, composerOccupied, explicitError, sendAvailable, completedCopy;
     public int copies;
     public String digest;
+    /** Claude pop-up on screen; limitMessage is set only when Claude's limit is reached. */
+    public ClaudePopups.Kind popup = ClaudePopups.Kind.NONE;
+    public String limitMessage;
 
     public static ProviderSignals read(UiSnapshot s, String pkg, String signature) {
         ProviderSignals result = new ProviderSignals();
@@ -19,6 +25,14 @@ public final class ProviderSignals {
         boolean errorText = false, retry = false;
         int errorBottom = -1, lastTextTop = -1, lastCopyTop = -1;
         List<UiNode> feedback = feedbackCards(s, pkg);
+        // Claude banners/dialogs (notification promo, limit warning…) are chrome, not answer text.
+        Set<Object> popupNodes = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        if (ProviderPolicy.CLAUDE.equals(pkg)) {
+            ClaudePopups.Scan popups = ClaudePopups.scan(popupNodes(s, pkg));
+            result.popup = popups.kind;
+            result.limitMessage = popups.message;
+            for (ClaudePopups.Node m : popups.members) popupNodes.add(m.ref);
+        }
         for (Object item : s.getNodes()) {
             UiNode n = (UiNode) item;
             if (!pkg.equals(n.getPackageName()) || !n.getVisible()
@@ -26,7 +40,7 @@ public final class ProviderSignals {
             result.visible = true;
             boolean feedbackNode = false;
             for (UiNode card : feedback) if (inside(n, card)) { feedbackNode = true; break; }
-            if (feedbackNode) continue;
+            if (feedbackNode || popupNodes.contains(n)) continue;
             String label = label(n);
             if (n.getEnabled() && n.clickTarget(3).getClickable()
                     && oneOf(label, "send", "send prompt", "send message", "submit", "отправить", "отправить сообщение", "отправить запрос")) {
@@ -102,6 +116,28 @@ public final class ProviderSignals {
             }
         }
         return cards;
+    }
+    /** The on-screen nodes of {@code pkg} in ClaudePopups' Android-free form (ref = the UiNode). */
+    static List<ClaudePopups.Node> popupNodes(UiSnapshot s, String pkg) {
+        List<ClaudePopups.Node> out = new ArrayList<>();
+        IdentityHashMap<UiNode, ClaudePopups.Node> map = new IdentityHashMap<>();
+        List<UiNode> sources = new ArrayList<>();
+        for (Object item : s.getNodes()) {
+            UiNode n = (UiNode) item;
+            if (!pkg.equals(n.getPackageName())) continue;
+            Bounds b = n.getBounds();
+            ClaudePopups.Node c = new ClaudePopups.Node(n, n.getText(), n.getDesc(), b.getLeft(), b.getTop(), b.getRight(), b.getBottom(),
+                    n.getVisible() && b.getBottom() > 0 && b.getTop() < s.getScreenHeight(),
+                    n.getClickable(), n.getEnabled(), n.getEditable(), n.getScrollable());
+            map.put(n, c);
+            sources.add(n);
+            out.add(c);
+        }
+        for (UiNode n : sources) {
+            UiNode p = n.getParent();
+            if (p != null) map.get(n).parent = map.get(p);
+        }
+        return out;
     }
     private static boolean insideEditable(UiNode n) {
         UiNode p = n.getParent();

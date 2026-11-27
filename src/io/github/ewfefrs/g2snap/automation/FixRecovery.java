@@ -69,6 +69,11 @@ public final class FixRecovery implements Continuation<Object> {
         ensureActive(cont);
         FixGuards.setCurrent(r);
         if ("Вставляю промпт".equals(title)) fn = ProviderClaude.promptStep(r, fn);
+        // Claude's limit was reached earlier in this job: every later step fails at once.
+        final String limit = ClaudePopups.limit(r);
+        if (limit != null) fn = new Function1() {
+            @Override public Object invoke(Object c) { throw FixRecovery.<RuntimeException>sneaky(new Runner.StepFailed(limit)); }
+        };
         if ("Открываю DeepSeek".equals(title) || "Открываю ИИ-приложение".equals(title)) {
             SnapService svc = FixVision.field(r, "svc");
             if (svc != null && !FixGuards.online(svc)) return waitForNet(r, title, fn, (Continuation<Object>) cont, svc);
@@ -165,6 +170,7 @@ public final class FixRecovery implements Continuation<Object> {
         if (EngineLifecycle.hasFailed(r)) return false;
         String m = t.getMessage();
         if (m != null && m.contains("интернет")) return false;   // relaunching will not bring the network back
+        if (ClaudePopups.isLimitMessage(m) || ClaudePopups.limit(r) != null) return false;   // nor Claude's limit
         synchronized (USED) {
             int[] used = USED.get(r);
             if (used == null) { used = new int[1]; USED.put(r, used); }

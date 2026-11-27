@@ -118,7 +118,7 @@ class ProviderUiRuntimeTest(unittest.TestCase):
         files=[]
         for name,value in FAKES.items():
             path=cls.bin/PKG/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(value,encoding='utf-8');files.append(str(path))
-        for name in ('ProviderUi','ProviderSignals','ProviderPolicy'):
+        for name in ('ProviderUi','ProviderSignals','ProviderPolicy','ClaudePopups'):
             files.append(str(ROOT/'src'/PKG/'automation'/f'{name}.java'))
         r=subprocess.run([str(jbr/'javac.exe'),'--release','11','-encoding','UTF-8','-d',str(cls.bin),*files],capture_output=True,text=True,encoding='utf-8',errors='replace')
         if r.returncode:raise AssertionError(r.stdout+r.stderr)

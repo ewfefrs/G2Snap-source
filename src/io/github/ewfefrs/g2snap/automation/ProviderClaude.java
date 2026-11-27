@@ -9,6 +9,7 @@ import io.github.ewfefrs.g2snap.core.UiNode;
 import io.github.ewfefrs.g2snap.core.UiSnapshot;
 import io.github.ewfefrs.g2snap.core.UiWindow;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +30,8 @@ public final class ProviderClaude {
     static final String TAG = "G2SnapFix";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static long lastTapAt;
+    private static long lastDismissAt;
+    static final long DISMISS_GAP_MS = 1500;
     private ProviderClaude() {}
 
     /** The "Новый чат" row of the destination sheet, or null when the sheet is not in front. */
@@ -56,6 +59,7 @@ public final class ProviderClaude {
     public static void onCapture(LiveSnapshot live) {
         try {
             UiSnapshot s = live.getSnap();
+            popups(live, s);
             UiNode option = newChatOption(s, ProviderPolicy.CLAUDE);
             if (option == null) return;
             long now = SystemClock.elapsedRealtime();
@@ -70,6 +74,73 @@ public final class ProviderClaude {
         } catch (Throwable t) {
             Log.w(TAG, "claude sheet", t);
         }
+    }
+
+    /**
+     * Claude pop-ups during a job (ClaudePopups): a banner/dialog with its own «Закрыть»/«Не сейчас»
+     * is closed (at most once per 1.5 s); a reached limit is recorded for this job, and the next
+     * observation (monitor, copy, prompt, every later step) fails with its message, no retries.
+     */
+    static void popups(final LiveSnapshot live, UiSnapshot s) {
+        if (s == null || s.getWindows().isEmpty()
+                || !ProviderPolicy.CLAUDE.equals(((UiWindow) s.getWindows().get(0)).getPackageName())) return;
+        if (!(JobBus.INSTANCE.getState().getValue() instanceof JobState.Running)) return;
+        WeakReference<Runner> ref = FixGuards.currentRef();
+        Runner r = ref == null ? null : ref.get();
+        if (r == null) return;
+        act(r, ClaudePopups.scan(ProviderSignals.popupNodes(s, ProviderPolicy.CLAUDE)), new Click() {
+            @Override public boolean click(ClaudePopups.Node n) {
+                AccessibilityNodeInfo info = live.info((UiNode) n.ref);
+                return info != null && info.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            }
+        });
+    }
+
+    interface Click { boolean click(ClaudePopups.Node n); }
+
+    static final int NOTHING = 0, DISMISSED = 1, LIMIT = 2;
+
+    /** Applies one scan: closes a dismissable pop-up (rate-limited) or records a reached limit. */
+    static int act(final Runner r, ClaudePopups.Scan scan, Click click) {
+        if (scan.kind == ClaudePopups.Kind.LIMIT_REACHED) {
+            if (ClaudePopups.markLimit(r, scan.message)) {
+                final String line = "Claude: " + scan.message + " — останавливаю задание без повторов и без повторной отправки";
+                Log.i(TAG, line);
+                MAIN.post(() -> FixVision.log(r, line));
+            }
+            return LIMIT;
+        }
+        if (scan.kind != ClaudePopups.Kind.DISMISSABLE || scan.dismiss == null) return NOTHING;
+        long now = SystemClock.elapsedRealtime();
+        synchronized (ProviderClaude.class) {
+            if (now - lastDismissAt < DISMISS_GAP_MS) return NOTHING;
+            lastDismissAt = now;
+        }
+        if (!click.click(scan.dismiss)) return NOTHING;
+        String what = scan.trigger == null ? "" : scan.trigger.label();
+        if (what.length() > 60) what = what.substring(0, 60) + "…";
+        final String line = "Claude показал «" + what + "» — нажимаю «" + scan.dismissText + "»";
+        Log.i(TAG, line);
+        MAIN.post(() -> FixVision.log(r, line));
+        return DISMISSED;
+    }
+
+    /** A live AccessibilityNodeInfo tree in ClaudePopups' form (ref = the AccessibilityNodeInfo). */
+    static List<ClaudePopups.Node> popupNodes(AccessibilityNodeInfo root) {
+        List<ClaudePopups.Node> out = new ArrayList<>();
+        if (root != null) walk(root, null, 0, out);
+        return out;
+    }
+
+    private static void walk(AccessibilityNodeInfo n, ClaudePopups.Node parent, int depth, List<ClaudePopups.Node> out) {
+        if (n == null || depth > 80 || out.size() >= 4000) return;
+        int[] b = TREE.bounds(n);
+        CharSequence text = TREE.text(n), desc = TREE.desc(n);
+        ClaudePopups.Node c = new ClaudePopups.Node(n, text == null ? null : text.toString(), desc == null ? null : desc.toString(),
+                b[0], b[1], b[2], b[3], TREE.visible(n), TREE.clickable(n), TREE.enabled(n), TREE.editable(n), TREE.scrollable(n));
+        c.parent = parent;
+        out.add(c);
+        for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), c, depth + 1, out);
     }
 
     /**
@@ -148,6 +219,7 @@ public final class ProviderClaude {
                 if (svc == null) throw new Runner.StepFailed("Служба недоступна для ввода промпта в Claude");
                 AccessibilityNodeInfo root = claudeRoot();
                 long now = SystemClock.elapsedRealtime();
+                if (root != null && popup(root, now)) return;
                 if (committedAt == 0) {
                     if (root != null && fieldHasPrompt(root)) { ok("Промпт уже в поле Claude"); return; }
                     List<ClaudeComposer.Card<AccessibilityNodeInfo>> stale = root == null
@@ -223,6 +295,24 @@ public final class ProviderClaude {
             if (done) return;
             done = true;
             cont.resumeWith(value);
+        }
+
+        /**
+         * A pop-up can cover the field: it is closed (true: poll again shortly). Claude's limit stops
+         * the job before anything is pasted.
+         */
+        private boolean popup(AccessibilityNodeInfo root, long now) throws Runner.StepFailed {
+            int popup = act(r, ClaudePopups.scan(popupNodes(root)), new Click() {
+                @Override public boolean click(ClaudePopups.Node n) {
+                    return ((AccessibilityNodeInfo) n.ref).performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                }
+            });
+            String limit = ClaudePopups.limit(r);
+            if (popup == LIMIT || limit != null) throw new Runner.StepFailed(limit != null ? limit : ClaudePopups.LIMIT_PREFIX);
+            if (popup != DISMISSED) return false;
+            if (committedAt == 0) started = now;   // the focus wait restarts after the pop-up is gone
+            MAIN.postDelayed(this, 400);
+            return true;
         }
 
         private AccessibilityNodeInfo claudeRoot() {

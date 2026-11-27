@@ -156,8 +156,10 @@ public final class ProviderAnswer implements Continuation<Object> {
         for (String name : names) if (name.equals(desc) || name.equals(text)) return true;
         return false;
     }
-    private boolean waitIfNecessary(UiSnapshot s) {
+    private boolean waitIfNecessary(UiSnapshot s) throws Runner.StepFailed {
         ProviderSignals state = ProviderSignals.read(s, pkg, signature);
+        String limit = ProviderMonitor.limitReached(runner, state);
+        if (limit != null) throw new Runner.StepFailed(limit);
         if (state.foreground && state.visible && !state.generating && !state.thinking
                 && !state.composerOccupied && !state.explicitError) return false;
         FixVision.log(runner, "Ответ пока не готов к копированию — снова проверяю состояние приложения");

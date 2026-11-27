@@ -111,7 +111,7 @@ class ShareRuntimeTest(unittest.TestCase):
         files=[]
         for name,value in {**{PKG+k:v for k,v in FAKES.items()},**platform}.items():
             path=cls.bin/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(value,encoding='utf-8');files.append(str(path))
-        for name in ('ProviderShare','ProviderSignals','ProviderPolicy'):
+        for name in ('ProviderShare','ProviderSignals','ProviderPolicy','ClaudePopups'):
             files.append(str(ROOT/'src'/PKG/'automation'/f'{name}.java'))
         result=subprocess.run([str(jbr/'javac.exe'),'--release','11','-encoding','UTF-8','-cp',cls.cp,'-d',str(cls.bin),*files],capture_output=True,text=True,encoding='utf-8',errors='replace')
         if result.returncode: raise AssertionError(result.stdout+result.stderr)

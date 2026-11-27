@@ -229,7 +229,7 @@ class ProviderSignalsTest(unittest.TestCase):
             path.write_text(value, encoding='utf-8')
             source_paths.append(str(path))
         source_paths += [str(ROOT / 'src' / PKG / 'automation' / name)
-                         for name in ('ProviderSignals.java', 'EngineLifecycle.java', 'ProviderPolicy.java')]
+                         for name in ('ProviderSignals.java', 'EngineLifecycle.java', 'ProviderPolicy.java', 'ClaudePopups.java')]
         result = subprocess.run([cls.javac, '--release', '11', '-encoding', 'UTF-8', '-d', str(cls.root), *source_paths],
                                 capture_output=True, text=True, encoding='utf-8', errors='replace')
         if result.returncode:
