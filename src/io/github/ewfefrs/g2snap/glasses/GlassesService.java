@@ -24,6 +24,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class GlassesService {
     static final String TAG = "G2SnapFix";
     static final String PREFS = "g2snap", LAST_RAW = "glasses_last_raw", WORDS = "glasses_words";
+    /** «Вопрос: …» stays on the glasses this long before a voice question is sent. */
+    static final long VOICE_SHOW_MS = 1500;
     /** Same event again within this window = one touch reported twice; CHAT keeps it short so fast repeats work. */
     private static final long DEBOUNCE_MS = 350, CHAT_DEBOUNCE_MS = 120;
     /** A tap / double tap / long press may come as a text-page AND a system event: one per type in this window. */
@@ -167,6 +169,17 @@ public final class GlassesService {
         h.post(() -> ui.onError(message));
     }
 
+    /**
+     * The transcript of a voice note (EvenVoice): «Вопрос: …» on the glasses, then after
+     * {@link #VOICE_SHOW_MS} the chat question (a double tap in between cancels it).
+     */
+    void voiceText(final String text) {
+        h.post(() -> {
+            ui.onVoiceText(text);
+            h.postDelayed(ui::voiceAsk, VOICE_SHOW_MS);
+        });
+    }
+
     public void addWatcher(Watcher w) { watchers.addIfAbsent(w); }
 
     public void removeWatcher(Watcher w) { watchers.remove(w); }
@@ -252,9 +265,7 @@ public final class GlassesService {
             saveWords();                                     // GlassesUi has just learned the question
             Delivery.startChat(app, prompt);
         }
-        @Override public void startVoice() {
-            link.text("Голосовой ввод пока недоступен.\n\n" + GlassesUi.MESSAGE_HINT);
-        }
+        @Override public void startVoice() { EvenVoice.start(app); }
         @Override public void disconnect() { disconnectNow(); }
     }
 }

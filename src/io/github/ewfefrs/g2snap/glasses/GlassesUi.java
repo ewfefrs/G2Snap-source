@@ -22,6 +22,9 @@ import java.util.regex.Pattern;
  * tasks Claude found + «Отмена»; a pick asks Claude to solve that task, together with the original
  * question ({@link Prompts#chatChosen}).
  * {@link #onForeground}: the glasses came back to this app; the current screen is sent again.
+ * VOICE: the pick shows {@link #VOICE_TEXT} and calls {@link Out#startVoice} (Even QuickNote, see EvenVoice);
+ * the transcript comes back as {@link #onVoiceText} («Вопрос: …») and is sent by {@link #voiceAsk}
+ * (THINKING + {@link Prompts#chat}); a double tap in between cancels it.
  */
 final class GlassesUi {
     enum Screen { MENU, CHAT, THINKING, PICTURE, ANSWER, VOICE, MESSAGE, OPTIONS }
@@ -42,6 +45,8 @@ final class GlassesUi {
     static final String DRAWING = "Рисунок";
     static final String DISCONNECT = "Отключить очки";
     static final String THINKING_TEXT = "Думаю… (Claude)";
+    static final String VOICE_TEXT = "Открываю Even…\nСкажи заметку голосом (QuickNote)";
+    static final String QUESTION = "Вопрос: ";
     static final String DRAW_FAILED = "Рисунок не удалось построить";
     static final String MESSAGE_HINT = "2×тап — меню";
     static final String PAGE_HINT = "  свайп — листать";
@@ -78,6 +83,10 @@ final class GlassesUi {
     private String optionsQuestion = "";
     /** The text of the MESSAGE screen (for {@link #onForeground}). */
     private String message = "";
+    /** A voice question shown as «Вопрос: …», waiting for {@link #voiceAsk}; null: none. */
+    private String voiceQuestion;
+    /** What the VOICE screen shows (for {@link #onForeground}). */
+    private String voiceShown = VOICE_TEXT;
 
     GlassesUi(Out out) {
         this(out, new WordSuggest());
@@ -141,7 +150,10 @@ final class GlassesUi {
                 else if (type == 3) chatResult(chat.onDouble());
                 else if (type == 9) chatResult(chat.onLong());
                 break;
-            case THINKING: case VOICE: case OPTIONS:
+            case VOICE:
+                if (type == 3) { voiceQuestion = null; showMenu(); }   // also cancels a heard question
+                break;
+            case THINKING: case OPTIONS:
                 if (type == 3) showMenu();
                 break;
             case PICTURE:
@@ -169,7 +181,7 @@ final class GlassesUi {
                 if (tiles != null) out.picture(tiles); else showAnswerPage(0);
                 break;
             case ANSWER: showAnswerPage(page); break;
-            case VOICE: out.startVoice(); break;
+            case VOICE: out.text(voiceShown); break;   // never a second voice run
             case MESSAGE: out.text(message); break;
             case OPTIONS:
                 if (options != null) showOptions(); else showMenu();
@@ -191,6 +203,9 @@ final class GlassesUi {
                 break;
             case VOICE:
                 screen = Screen.VOICE;
+                voiceQuestion = null;
+                voiceShown = VOICE_TEXT;
+                out.text(VOICE_TEXT);
                 out.startVoice();
                 break;
             case LAST:
@@ -240,6 +255,37 @@ final class GlassesUi {
         } else {
             showAnswerPage(0);
         }
+    }
+
+    /**
+     * The transcript of a voice note. Blank: ignored. Connected: VOICE shows «Вопрос: …»; the caller
+     * calls {@link #voiceAsk} a moment later. Not connected: kept for {@link #voiceAsk} all the same.
+     */
+    void onVoiceText(String text) {
+        String q = text == null ? "" : text.trim();
+        if (q.isEmpty()) return;
+        voiceQuestion = q;
+        if (!connected) return;
+        screen = Screen.VOICE;
+        voiceShown = QUESTION + q;
+        out.text(voiceShown);
+    }
+
+    /**
+     * Sends the voice question of {@link #onVoiceText} as a chat question (THINKING while connected).
+     * Nothing if there is none (cancelled by a double tap, or already sent).
+     */
+    void voiceAsk() {
+        String q = voiceQuestion;
+        voiceQuestion = null;
+        if (q == null) return;
+        words.learn(q);
+        asked = q;
+        if (connected) {
+            screen = Screen.THINKING;
+            out.text(THINKING_TEXT);
+        }
+        out.askChat(Prompts.chat(q));
     }
 
     void onError(String message) {

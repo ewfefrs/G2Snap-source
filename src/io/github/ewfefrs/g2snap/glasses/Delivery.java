@@ -42,6 +42,9 @@ public final class Delivery {
 
     private Delivery() {}
 
+    /** A chat question from the glasses is still running. */
+    static boolean chatRunning() { return chatReq != null; }
+
     public static boolean direct(Context c) {
         return c.getSharedPreferences(GlassesService.PREFS, 0).getBoolean(PREF_DIRECT, true);
     }
