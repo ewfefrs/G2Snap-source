@@ -80,6 +80,9 @@ public final class GlassesLink {
         CountDownLatch connected = new CountDownLatch(1), mtuDone = new CountDownLatch(1), services = new CountDownLatch(1),
                 cccd = new CountDownLatch(1), down = new CountDownLatch(1);
         volatile boolean up;
+        /** Diagnostics: the last GATT status / newState and when this temple last sent anything (uptime ms). */
+        volatile int lastStatus = -1, lastState = -1;
+        volatile long lastRx;
         final Assembler asm = new Assembler();
         Arm(String l) { label = l; }
     }
@@ -101,6 +104,8 @@ public final class GlassesLink {
     private final QuietWindow quiet = new QuietWindow();
     /** UTF-8 bytes of the text last sent to the open text page (0: none). Link thread only. */
     private int lastTextBytes;
+    /** Diagnostics (uptime ms): the last acknowledged hub message, the moment the link came up. */
+    private volatile long lastAck, upSince;
 
     public GlassesLink(Context ctx, Listener l) {
         this.ctx = ctx.getApplicationContext(); ui = l; thread.start(); h = new Handler(thread.getLooper());
@@ -116,9 +121,10 @@ public final class GlassesLink {
         live.disarm(); wantHeartbeat = false; pageReady = false;
         h.removeCallbacks(heartbeat);
         close(R); close(L);
+        diag("connect: start");
         BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
-        if (ad == null || !ad.isEnabled()) { ui.status("Включите Bluetooth"); ui.failed(FAIL_BLUETOOTH); return; }
+        if (ad == null || !ad.isEnabled()) { diag("connect: Bluetooth off"); ui.status("Включите Bluetooth"); ui.failed(FAIL_BLUETOOTH); return; }
         BluetoothDevice[] dev = new BluetoothDevice[2];   // 0 = left, 1 = right
         ui.status("Ищу очки…");
         // Paired temples first: when the Even app already holds the link, they do not advertise,
@@ -131,6 +137,7 @@ public final class GlassesLink {
         Log.d(TAG, "bonded L=" + dev[0] + " R=" + dev[1]);
         if (dev[0] == null || dev[1] == null) scan(ad, dev);
         if (dev[0] == null || dev[1] == null) {
+            diag("connect: temples not found L=" + (dev[0] != null) + " R=" + (dev[1] != null));
             ui.status("Очки не найдены. Остановите приложение Even (Настройки → Приложения → Even → Остановить) и попробуйте снова.");
             ui.failed(FAIL_NOT_FOUND);
             return;
@@ -139,6 +146,7 @@ public final class GlassesLink {
             BluetoothDevice d = a == R ? dev[1] : dev[0];
             ui.status("Подключаю " + (a == R ? "правую" : "левую") + " дужку…");
             if (!open(a, d)) {
+                diag("connect: temple " + a.label + " did not connect (status=" + a.lastStatus + " newState=" + a.lastState + ")");
                 ui.status("Не удалось подключить " + (a == R ? "правую" : "левую") + " дужку. Повторите.");
                 release(R); release(L);
                 ui.failed(FAIL_CONNECT);
@@ -146,6 +154,8 @@ public final class GlassesLink {
             }
         }
         live.arm();                                          // first: a drop from here on reports lost()
+        upSince = lastAck = R.lastRx = L.lastRx = SystemClock.uptimeMillis();
+        diag("connect: ready (mtu R=" + R.mtu + " L=" + L.mtu + ")");
         wantHeartbeat = true;
         h.removeCallbacks(heartbeat);                        // never two heartbeat chains
         h.postDelayed(heartbeat, 1200);
@@ -212,6 +222,8 @@ public final class GlassesLink {
     private BluetoothGattCallback callback(Arm a) {
         return new BluetoothGattCallback() {
             @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
+                a.lastStatus = status; a.lastState = state;
+                diag("gatt " + a.label + " status=" + status + " newState=" + state + (live.armed() ? " (live)" : ""));
                 a.up = state == BluetoothProfile.STATE_CONNECTED;
                 a.connected.countDown();
                 if (!a.up) { a.down.countDown(); dropped(a); }
@@ -231,6 +243,7 @@ public final class GlassesLink {
     /** A temple dropped while the link was in use: report once, release both temples. */
     private void dropped(Arm a) {
         if (!live.fire()) return;                            // connecting, our own disconnect(), or the other temple won
+        diag("lost: " + lostReason(a, SystemClock.uptimeMillis()));
         wantHeartbeat = false; pageReady = false;
         ++request;                                           // cancel queued pages
         ui.status("Связь с " + (a == R ? "правой" : "левой") + " дужкой потеряна. Нажмите «Подключить».");
@@ -243,6 +256,19 @@ public final class GlassesLink {
                 release(R); release(L);
             }
         });
+    }
+
+    /** Why the link dropped: which temple, its GATT status / newState, the last ack and traffic, the link's age. */
+    String lostReason(Arm a, long now) {
+        return "temple " + a.label + " status=" + a.lastStatus + " newState=" + a.lastState
+                + ", last ack " + (now - lastAck) + " ms ago, last rx R " + (now - R.lastRx) + " ms / L " + (now - L.lastRx)
+                + " ms ago, link up " + (now - upSince) / 1000 + " s, other temple " + ((a == R ? L.up : R.up) ? "up" : "down");
+    }
+
+    /** INFO in logcat (G2Glasses) and one line in files/diag/glasses.log. */
+    static void diag(String m) {
+        Log.i(TAG, m);
+        DiagLog.line(m);
     }
 
     private static boolean await(CountDownLatch l, long ms) {
@@ -320,6 +346,7 @@ public final class GlassesLink {
     // ---------------------------------------------------------------- receive
     private void received(Arm a, byte[] v) {
         byte[][] out = new byte[1][]; int[] sidFlag = new int[2];
+        a.lastRx = SystemClock.uptimeMillis();
         if (!a.asm.feed(v, out, sidFlag)) return;
         if (sidFlag[0] != 0xE0 || a != R) return;
         byte[] pb = out[0];
@@ -341,7 +368,7 @@ public final class GlassesLink {
         List<Proto.Field> fs = Proto.fields(pb);
         int m = (int) Proto.num(fs, 2, -1);
         synchronized (ackLock) {
-            if (m >= 0 && m < acked.length) acked[m] = true;
+            if (m >= 0 && m < acked.length) { acked[m] = true; lastAck = SystemClock.uptimeMillis(); }
             ackLock.notifyAll();
         }
     }
@@ -521,6 +548,7 @@ public final class GlassesLink {
         h.post(() -> {
             boolean wasUp = R.up || L.up || R.gatt != null || L.gatt != null;
             live.disarm();                                   // from here a drop is ours, not "lost"
+            if (wasUp) diag("disconnect (ours)");
             wantHeartbeat = false;
             h.removeCallbacks(heartbeat);
             if (pageReady && R.up) send(R, 0xE0, 0x20, Proto.shutdown(nextMagic()));

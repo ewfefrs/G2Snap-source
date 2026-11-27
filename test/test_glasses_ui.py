@@ -711,6 +711,30 @@ public class UiDriver {
         check("disconnected screen is menu", u.screen() == GlassesUi.Screen.MENU);
         u.onConnected();
         check("reconnect after drop offers last answer", has(LAST) && u.screen() == GlassesUi.Screen.MENU);
+
+        // auto-reconnect: the screen survives the drop and is drawn again
+        u = connected();
+        u.onAnswer(longAnswer());
+        u.onGesture(2);
+        String kept = lastText;
+        u.onLinkLost();
+        n = log.size();
+        u.onGesture(2); u.onSys(0); u.onForeground();
+        check("link lost: nothing sent, screen kept", log.size() == n && u.screen() == GlassesUi.Screen.ANSWER);
+        u.onReconnected();
+        check("reconnected: same answer page again", u.screen() == GlassesUi.Screen.ANSWER && lastText.equals(kept) && log.size() == n + 1);
+        u = connected();
+        u.onAnswer(TWO_DRAW); u.onSys(0); u.onSys(0);
+        n = count("picture");
+        u.onLinkLost(); u.onReconnected();
+        check("reconnected: same picture again", u.screen() == GlassesUi.Screen.PICTURE && count("picture") == n + 1);
+        u = connected();
+        toChat(u); uiType(u, "7");
+        String typing = lastText;
+        u.onLinkLost(); u.onReconnected();
+        check("reconnected: chat input kept", u.screen() == GlassesUi.Screen.CHAT && lastText.equals(typing) && u.chat().text.equals("7"));
+        u.onLinkLost(); u.onDisconnected();
+        check("gave up: menu on the next connect", u.screen() == GlassesUi.Screen.MENU);
     }
 }
 '''

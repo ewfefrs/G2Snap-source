@@ -148,6 +148,20 @@ final class GlassesUi {
         screen = Screen.MENU;
     }
 
+    /**
+     * The link dropped and is being reconnected: nothing is sent, but the screen is kept so
+     * {@link #onReconnected} can draw it again (an answer arriving meanwhile is stored as usual).
+     */
+    void onLinkLost() {
+        connected = false;
+    }
+
+    /** The link is back after {@link #onLinkLost}: the screen the glasses showed is drawn again. */
+    void onReconnected() {
+        connected = true;
+        onForeground();
+    }
+
     /** A text-page event: 1 / 2 swipes (CHAT, ANSWER), 0 tap and 3 double tap as {@link #onTap}. */
     void onGesture(int type) {
         if (!connected) return;

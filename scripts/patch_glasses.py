@@ -6,7 +6,9 @@ existing success path (label 3, the same one DEEPSEEK_TEST uses) with its own ti
 Teleprompt steps are skipped. EVEN_TEST (lock commands) never asks Delivery.
 DEEPSEEK_TEST branch: Delivery.chatAnswer(runner, raw) hands a chat job's raw answer back.
 finish(): a chat job from the glasses does not jump to the settings screen afterwards.
-MainActivity.onCreate(): the main-screen «Очки» pill. Manifest: Bluetooth permissions.
+MainActivity.onCreate(): the main-screen «Очки» pill. Manifest: Bluetooth permissions, and the
+connectedDevice foreground service (GlassesForeground) with its permissions, notifications and the
+battery-optimisation exemption request.
 """
 from pathlib import Path
 import json
@@ -35,7 +37,13 @@ PERMISSIONS = [
     '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>',
     '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>',
     '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>',
+    '<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>',
+    '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>',
+    '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>',
+    '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>',
 ]
+SERVICE = ('<service android:exported="false" android:foregroundServiceType="connectedDevice" '
+           'android:name="io.github.ewfefrs.g2snap.glasses.GlassesForeground"/>')
 
 
 def smali_string(s):
@@ -137,11 +145,16 @@ def transform_manifest(text):
     anchor = '<uses-permission android:name="android.permission.CAMERA"/>'
     if anchor not in text:
         raise ValueError('Manifest has no CAMERA permission anchor')
-    missing = [p for p in PERMISSIONS if p not in text]
-    if not missing:
-        return text
     nl = '\r\n' if '\r\n' in text else '\n'
-    return text.replace(anchor, anchor + ''.join(nl + '    ' + p for p in missing), 1)
+    missing = [p for p in PERMISSIONS if p not in text]
+    if missing:
+        text = text.replace(anchor, anchor + ''.join(nl + '    ' + p for p in missing), 1)
+    if SERVICE not in text:
+        end = '    </application>'
+        if text.count(end) != 1:
+            raise ValueError('Manifest has no single </application>')
+        text = text.replace(end, '        ' + SERVICE + nl + end, 1)
+    return text
 
 
 def _write(path, transform):

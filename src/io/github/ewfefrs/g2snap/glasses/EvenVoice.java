@@ -42,8 +42,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * still makes the note (placeholder title «New note - 07:31», empty or «…» text) it is polled up to
  * {@link #TRANSCRIPT_MS} ({@link EvenVoicePolicy#noteReady});</li>
  * <li>always (also after any failure): Even is force-stopped via its app info («Остановить», the dialog's
- * «Да», verified by the disabled button), G2 Snap comes back to the front and the glasses reconnect
- * ({@link #CONNECT_TRIES} attempts);</li>
+ * «Да», verified by the disabled button and by Android's stopped state of the package, checked again after
+ * the reconnect), G2 Snap comes back to the front and the glasses reconnect ({@link #CONNECT_TRIES} attempts);
+ * an unverified stop shows {@link #EVEN_RUNNING} on the phone (Even's service may take the glasses back);</li>
  * <li>the transcript becomes a chat question ({@link GlassesService#voiceText}); a failure is shown on the
  * glasses ({@link GlassesService#error}) and as a toast.</li>
  * </ol>
@@ -66,6 +67,7 @@ final class EvenVoice {
     static final String NO_DETAIL = "Не удалось открыть заметку";
     static final String EMPTY = "Заметка пустая";
     static final String NO_STOP = "Не удалось остановить Even — остановите вручную";
+    static final String EVEN_RUNNING = "Even не остановлен — очки могут отключаться";
     static final String NOT_BACK = "Очки не вернулись в G2Snap — подключите их цветной кнопкой очков на главном экране";
 
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
@@ -145,20 +147,26 @@ final class EvenVoice {
         }
         boolean stopped = false;
         try { stopped = stopEven(); } catch (Throwable t) { Log.w(TAG, "voice stop", t); }
-        log("Even stopped: " + stopped);
+        Boolean flag = GlassesService.evenStopped(app);                  // null: cannot tell
+        log("Even stopped: " + stopped + ", package stopped flag: " + flag);
         try { returnToApp(); } catch (Throwable t) { Log.w(TAG, "voice return", t); }
         boolean back = reconnect();
-        log("glasses back: " + back);
+        Boolean later = GlassesService.evenStopped(app);                 // Even started again meanwhile?
+        boolean verified = stopped && !Boolean.FALSE.equals(flag) && !Boolean.FALSE.equals(later);
+        log("glasses back: " + back + ", Even stop verified: " + verified + " (flag after reconnect: " + later + ")");
+        GlassesLink.diag("voice: Even stopped " + stopped + ", flag " + flag + "/" + later + ", glasses back " + back);
+        String warn = !stopped ? NO_STOP : !verified ? EVEN_RUNNING : null;
+        if (!back) warn = warn == null ? NOT_BACK : warn + "\n" + NOT_BACK;
         if (text != null) {
             g.voiceText(text);                                           // asked even if the glasses are away: shown on connect
-            String warn = !stopped ? NO_STOP : !back ? NOT_BACK : null;
             if (warn != null) toast(warn);
             return;
         }
         if (error == null) error = NO_STOP;
         log("error: " + error);
         g.error(error);                                                  // shown if the glasses are back
-        toast(!stopped && !error.equals(NO_STOP) ? error + "\n" + NO_STOP : !back ? error + "\n" + NOT_BACK : error);
+        if (warn != null && error.equals(NO_STOP) && !stopped) warn = back ? null : NOT_BACK;   // NO_STOP said once
+        toast(warn == null ? error : error + "\n" + warn);
     }
 
     // ------------------------------------------------------------------ Even

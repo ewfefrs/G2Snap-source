@@ -6,9 +6,11 @@ import android.app.AlertDialog;
 import android.app.Application;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -23,13 +25,21 @@ import android.widget.Toast;
  * visible text (contentDescription «Очки» for accessibility only): grey = not connected,
  * amber = connecting, green = connected. Tap connects (asks for "Nearby devices" first on Android 12+), long press
  * disconnects. When no glasses are found, a dialog offers to stop the Even app, which holds them.
+ * On the first connect a dialog explains and then asks for the battery-optimisation exemption (so Android
+ * does not put G2 Snap to sleep while it owns the glasses), and Android 13+ is asked for notifications
+ * (the «очки подключены» / «связь потеряна» notices); each is asked once.
  */
 public final class GlassesUiHooks {
     static final String TAG = "G2SnapFix";
     static final String EVEN_PACKAGE = "com.even.sg";
     static final String LABEL = "Очки";
     private static final int GREY = 0xff3a3a3a, GREEN = 0xff2e9e5b, AMBER = 0xff8a6d1f;
-    private static final int REQUEST = 0x6732;
+    private static final int REQUEST = 0x6732, NOTIFY_REQUEST = 0x6735;
+    static final String BATTERY_ASKED = "glasses_battery_asked", NOTIFY_ASKED = "glasses_notify_asked";
+    static final String BATTERY_TITLE = "Чтобы очки не отключались";
+    static final String BATTERY_TEXT = "Пока очки подключены, G2Snap держит связь с ними в фоне. Android может усыпить "
+            + "приложение для экономии батареи — тогда очки отключатся.\n\n"
+            + "На следующем экране разрешите G2Snap работать без ограничений батареи.";
 
     private final Activity act;
     private final TextView pill;
@@ -80,6 +90,7 @@ public final class GlassesUiHooks {
             if (destroyed) return;
             render();
             if (stopEven && resumed) showStopEven();
+            else if (resumed && GlassesService.isConnected()) askBackgroundOnce();
         }
     };
 
@@ -135,6 +146,49 @@ public final class GlassesUiHooks {
         }
     }
 
+    /** First connect: explain, then ask for the battery-optimisation exemption; then notifications. Once each. */
+    private void askBackgroundOnce() {
+        if (dialog != null && dialog.isShowing()) return;
+        android.content.SharedPreferences p = act.getSharedPreferences(GlassesService.PREFS, 0);
+        PowerManager pm = (PowerManager) act.getSystemService(android.content.Context.POWER_SERVICE);
+        boolean exempt = pm == null || pm.isIgnoringBatteryOptimizations(act.getPackageName());
+        if (!exempt && !p.getBoolean(BATTERY_ASKED, false)) {
+            p.edit().putBoolean(BATTERY_ASKED, true).apply();
+            dialog = new AlertDialog.Builder(act)
+                    .setTitle(BATTERY_TITLE)
+                    .setMessage(BATTERY_TEXT)
+                    .setPositiveButton("Продолжить", (d, w) -> requestBatteryExemption())
+                    .setNegativeButton("Не сейчас", (d, w) -> askNotificationsOnce())
+                    .show();   // after «Продолжить» the notification question comes on the next resume
+            return;
+        }
+        askNotificationsOnce();
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    private void requestBatteryExemption() {
+        try {
+            act.startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + act.getPackageName())));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "battery exemption", e);
+            try {
+                act.startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (RuntimeException ignored) {
+                Toast.makeText(act, "Настройки → Приложения → G2Snap → Батарея → Без ограничений", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33 || destroyed) return;
+        if (act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        android.content.SharedPreferences p = act.getSharedPreferences(GlassesService.PREFS, 0);
+        if (p.getBoolean(NOTIFY_ASKED, false)) return;
+        p.edit().putBoolean(NOTIFY_ASKED, true).apply();
+        act.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_REQUEST);
+    }
+
     private int dp(int v) {
         return Math.round(v * act.getResources().getDisplayMetrics().density);
     }
@@ -144,6 +198,7 @@ public final class GlassesUiHooks {
             if (a != act) return;
             resumed = true;
             render();
+            if (GlassesService.isConnected() && !pendingConnect) askBackgroundOnce();
             if (pendingConnect) {           // back from the permission dialog
                 pendingConnect = false;
                 if (GlassesService.permitted(act)) connect();
