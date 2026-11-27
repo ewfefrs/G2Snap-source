@@ -81,6 +81,7 @@ public final class FixGuards {
     /** Glasses text for errors this patch adds; null = use the app's own mapping. */
     public static String glassesText(String step, String reason) {
         if (ClaudePopups.isLimitMessage(reason)) return reason;   // Claude's limit text, shown as is
+        if (ClaudeScreen.isCodeModeMessage(reason)) return reason;   // Claude Code session in front, as is
         if (reason != null && reason.toLowerCase(Locale.ROOT).contains("интернет")) {
             return "Ошибка: нет интернета\nВключите интернет и повторите";
         }

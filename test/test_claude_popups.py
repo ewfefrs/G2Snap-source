@@ -229,7 +229,7 @@ class ClaudePopupsTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(value, encoding='utf-8')
             files.append(str(path))
-        for name in ('ProviderMonitor', 'ProviderSignals', 'ProviderAnswer', 'ProviderPolicy', 'AnswerStatePolicy', 'ClaudePopups'):
+        for name in ('ProviderMonitor', 'ProviderSignals', 'ProviderAnswer', 'ProviderPolicy', 'AnswerStatePolicy', 'ClaudePopups', 'ClaudeScreen'):
             files.append(str(AUTO / f'{name}.java'))
         r = subprocess.run([str(jbr / 'javac.exe'), '--release', '11', '-encoding', 'UTF-8', '-cp', cls.cp, '-d', str(cls.bin), *files],
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -273,7 +273,7 @@ class ClaudePopupsTest(unittest.TestCase):
 
     def test_prompt_entry_handles_popups_before_pasting(self):
         claude = (AUTO / 'ProviderClaude.java').read_text(encoding='utf-8')
-        run = claude[claude.index('@Override public void run()'):claude.index('private void clean(')]
+        run = claude[claude.index('@Override public void run()', claude.index('class PromptEntry')):claude.index('private void clean(')]
         self.assertLess(run.index('popup(root, now)'), run.index('c.commitText(prompt'))
         popup = claude[claude.index('private boolean popup('):claude.index('private AccessibilityNodeInfo claudeRoot()')]
         self.assertIn('throw new Runner.StepFailed(', popup)

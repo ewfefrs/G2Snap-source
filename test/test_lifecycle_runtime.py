@@ -87,7 +87,9 @@ public final class FixVision {
 public final class FixGuards {public static boolean connected=true;static final long OFFLINE_GIVE_UP_MS=20000;
  static boolean online(SnapService s){return connected;} static void setCurrent(Runner r){} }''',
     PKG+'automation/ProviderClaude.java': '''package io.github.ewfefrs.g2snap.automation;
-public final class ProviderClaude {public static kotlin.jvm.functions.Function1 promptStep(Runner r,kotlin.jvm.functions.Function1 f){return f;}}''',
+public final class ProviderClaude {public static kotlin.jvm.functions.Function1 promptStep(Runner r,kotlin.jvm.functions.Function1 f){return f;}
+public static kotlin.jvm.functions.Function1 newChatStep(Runner r,kotlin.jvm.functions.Function1 f){return f;}
+public static boolean isCodeMode(String m){return m!=null&&m.startsWith("Claude открыт в режиме Code");}}''',
     PKG+'automation/Runner.java': '''package io.github.ewfefrs.g2snap.automation;
 public final class Runner {
  public final SnapService svc=new SnapService();

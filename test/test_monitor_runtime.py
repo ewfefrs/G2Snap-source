@@ -132,6 +132,8 @@ public final class Handler {
 ''',
  'android/view/accessibility/AccessibilityNodeInfo.java': '''package android.view.accessibility;
  public class AccessibilityNodeInfo {
+ public static final int ACTION_CLICK=16; public static int clicks;
+ public boolean performAction(int action){if(action==ACTION_CLICK)clicks++;return true;}
  public java.util.List<AccessibilityAction> getActionList(){return java.util.Collections.emptyList();}
  public static class AccessibilityAction {
  public static AccessibilityAction ACTION_SCROLL_DOWN=new AccessibilityAction();public int getId(){return 16908346;}
@@ -301,7 +303,7 @@ class MonitorRuntimeTest(unittest.TestCase):
         files=[]
         for name,value in {**{PKG+k:v for k,v in FAKES.items()},**PLATFORM}.items():
             path=cls.bin/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(value,encoding='utf-8');files.append(str(path))
-        for name in ('ProviderMonitor','ProviderSignals','ProviderAnswer','ProviderPolicy','AnswerStatePolicy','ClaudePopups'):
+        for name in ('ProviderMonitor','ProviderSignals','ProviderAnswer','ProviderPolicy','AnswerStatePolicy','ClaudePopups','ClaudeScreen'):
             files.append(str(ROOT/'src'/PKG/'automation'/f'{name}.java'))
         result=subprocess.run([str(jbr/'javac.exe'),'--release','11','-encoding','UTF-8','-cp',cls.cp,'-d',str(cls.bin),*files],capture_output=True,text=True,encoding='utf-8',errors='replace')
         if result.returncode: raise AssertionError(result.stdout+result.stderr)

@@ -5,6 +5,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.graphics.Path;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 import io.github.ewfefrs.g2snap.core.AnswerExtractor;
@@ -37,6 +39,11 @@ public final class ProviderAnswer implements Continuation<Object> {
     private boolean useGesture, pendingGesture, afterGesture, afterJump;
     private int unchangedGestures;
     private boolean previousLatestCopy;
+    private boolean broughtBack, skippedUnsafe;
+
+    /** Brings a backgrounded provider's task forward; set by ProviderClaude on the phone, by tests on the JVM. */
+    public interface Foreground { String bringBack(Runner r, String pkg); }
+    public static volatile Foreground foreground;
     private ProviderAnswer(Runner r, String p, String t, UiSnapshot ready, Continuation<Object> c) {
         runner = r; pkg = p; signature = t; outer = c;
         operationJob = JobKt.Job((Job) outer.getContext().get(Job.Key));
@@ -146,6 +153,21 @@ public final class ProviderAnswer implements Continuation<Object> {
             examine((LiveSnapshot) value);
         } catch (Throwable t) { finish(ResultKt.createFailure(t)); }
     }
+    private boolean claude() { return ProviderPolicy.CLAUDE.equals(pkg); }
+    /** A control whose own label or tap target is (or overlaps) Claude's disclaimer line. */
+    private static boolean unsafe(UiNode n, List<int[]> areas) {
+        UiNode t = n.clickTarget(3);
+        if (ClaudeScreen.disclaimer(label(n)) || ClaudeScreen.disclaimer(label(t))) return true;
+        return ClaudeScreen.overlapsDisclaimer(areas, t.getBounds().getLeft(), t.getBounds().getTop(),
+                t.getBounds().getRight(), t.getBounds().getBottom());
+    }
+    /** ACTION_CLICK on the jump control's own clickable node, re-read from the live tree; never a tap. */
+    private static Boolean clickByAction(LiveSnapshot live, UiNode jump) {
+        UiNode t = jump.clickTarget(3);
+        if (!t.getClickable()) return Boolean.FALSE;
+        AccessibilityNodeInfo info = live.info(t);
+        return info != null && info.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
     private static String label(UiNode n) {
         return ((n.getDesc() == null ? "" : n.getDesc()) + " " + (n.getText() == null ? "" : n.getText()))
                 .trim().toLowerCase(Locale.ROOT);
@@ -160,6 +182,14 @@ public final class ProviderAnswer implements Continuation<Object> {
         ProviderSignals state = ProviderSignals.read(s, pkg, signature);
         String limit = ProviderMonitor.limitReached(runner, state);
         if (limit != null) throw new Runner.StepFailed(limit);
+        // A stray tap (the «Claude — это ИИ…» line opens an info page) or anything else sent Claude to the
+        // background in the middle of the copy: bring it back once, the wait below continues.
+        if (claude() && !state.foreground && !broughtBack) {
+            broughtBack = true;
+            Foreground f = foreground;
+            String what = f == null ? "не могу вернуть Claude" : f.bringBack(runner, pkg);
+            FixVision.log(runner, "Claude ушёл в фон во время копирования — " + what);
+        }
         if (state.foreground && state.visible && !state.generating && !state.thinking
                 && !state.composerOccupied && !state.explicitError) return false;
         FixVision.log(runner, "Ответ пока не готов к копированию — снова проверяю состояние приложения");
@@ -198,9 +228,21 @@ public final class ProviderAnswer implements Continuation<Object> {
             }
             if (!label.isEmpty()) fingerprint.append(label).append('@').append(n.getBounds().getTop()).append(';');
         }
+        // Claude: its footer «Claude — это ИИ, который может ошибаться.» is clickable and opens an info page
+        // (live test 27.11.2026: Claude went to the background mid-copy). Nothing overlapping it is used.
+        List<int[]> unsafe = claude() ? ClaudeScreen.disclaimerAreas(ProviderSignals.popupNodes(s, pkg))
+                : Collections.<int[]>emptyList();
+        if (jump != null && claude() && unsafe(jump, unsafe)) {
+            if (!skippedUnsafe) FixVision.log(runner, "Кнопка перехода к концу перекрывает строку «Claude — это ИИ…» — не нажимаю её, прокручиваю беседу");
+            skippedUnsafe = true;
+            jump = null;
+        }
+        if (copy != null && claude() && unsafe(copy, unsafe)) copy = null;
         String now = fingerprint.toString();
         boolean unchanged = now.equals(previous);
         if (unchanged && afterJump) failedJumps++;
+        // Claude scrolls instead of tapping a jump control; one that stays after an idle scroll is stale.
+        if (claude() && unchanged && afterScroll && jump != null) failedJumps++;
         afterJump = false;
         // A dead/stale jump control can remain visible after a refused or ignored click.
         // It must not block verification by scrolling the real conversation instead.
@@ -257,10 +299,13 @@ public final class ProviderAnswer implements Continuation<Object> {
                 + scroll.getBounds().getLeft() + "," + scroll.getBounds().getTop() + ","
                 + scroll.getBounds().getRight() + "," + scroll.getBounds().getBottom()));
         operation = MOVE;
-        pendingJump = jump != null && failedJumps < 3;
+        // Claude: scrolling the conversation is preferred over tapping a jump control; a jump is used only
+        // without a scrollable conversation, and then only by its own ACTION_CLICK (never a coordinate tap).
+        pendingJump = jump != null && failedJumps < 3 && (!claude() || scroll == null);
         if (pendingJump) {
             pendingGesture = false;
-            accept(actor.click(live, jump, this));
+            if (claude()) accept(clickByAction(live, jump));
+            else accept(actor.click(live, jump, this));
         } else {
             AccessibilityNodeInfo info = scroll == null ? null : live.info(scroll);
             if (info == null) {
@@ -279,8 +324,11 @@ public final class ProviderAnswer implements Continuation<Object> {
             if (pendingGesture) {
                 int top = Math.max(scroll.getBounds().getTop(), s.getScreenHeight() / 10);
                 int bottom = Math.min(scroll.getBounds().getBottom(), s.getScreenHeight() * 82 / 100);
-                if (bottom - top < 120) throw new Runner.StepFailed("Недостаточно места для прокрутки беседы. Откройте чат на весь экран.");
                 float x = Math.max(1, Math.min(s.getScreenWidth() - 1, scroll.getBounds().getCenterX()));
+                // The swipe starts above Claude's disclaimer line, never on it.
+                int guard = ClaudeScreen.disclaimerTopAt(unsafe, x);
+                if (guard != Integer.MAX_VALUE) bottom = Math.min(bottom, guard - 1);
+                if (bottom - top < 120) throw new Runner.StepFailed("Недостаточно места для прокрутки беседы. Откройте чат на весь экран.");
                 Path path = new Path();
                 path.moveTo(x, bottom - (bottom - top) / 10f);
                 path.lineTo(x, top + (bottom - top) / 10f);

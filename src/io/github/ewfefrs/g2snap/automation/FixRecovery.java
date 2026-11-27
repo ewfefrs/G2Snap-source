@@ -69,6 +69,8 @@ public final class FixRecovery implements Continuation<Object> {
         ensureActive(cont);
         FixGuards.setCurrent(r);
         if ("Вставляю промпт".equals(title)) fn = ProviderClaude.promptStep(r, fn);
+        // Claude: reach a normal chat first; never a Claude Code session.
+        if ("Новый чат".equals(title)) fn = ProviderClaude.newChatStep(r, fn);
         // Claude's limit was reached earlier in this job: every later step fails at once.
         final String limit = ClaudePopups.limit(r);
         if (limit != null) fn = new Function1() {
@@ -171,6 +173,7 @@ public final class FixRecovery implements Continuation<Object> {
         String m = t.getMessage();
         if (m != null && m.contains("интернет")) return false;   // relaunching will not bring the network back
         if (ClaudePopups.isLimitMessage(m) || ClaudePopups.limit(r) != null) return false;   // nor Claude's limit
+        if (ProviderClaude.isCodeMode(m)) return false;   // nor a Claude Code session in front
         synchronized (USED) {
             int[] used = USED.get(r);
             if (used == null) { used = new int[1]; USED.put(r, used); }

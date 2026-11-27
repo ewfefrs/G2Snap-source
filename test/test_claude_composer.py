@@ -7,6 +7,8 @@ from test_provider_signals import ROOT, PKG
 from test_provider_ui_runtime import FAKES as UI_FAKES
 
 DUMP = ROOT / 'test' / 'fixtures' / 'claude-2026-11-26' / 'paste-not-confirmed.txt'
+COPY_START = ROOT / 'test' / 'fixtures' / 'claude-2026-11-27' / 'copy-start.txt'
+CODE = ROOT / 'test' / 'fixtures' / 'claude-2026-11-27' / 'fail-0806.txt'
 SOURCE = ROOT / 'src' / PKG / 'automation' / 'ProviderClaude.java'
 
 PROBE = r'''package io.github.ewfefrs.g2snap.automation;
@@ -37,11 +39,12 @@ public class ClaudeProbe {
  static String box(int[] b){return Arrays.toString(b);}
  static N remove(N root,String text){for(N n:all)if(text.equals(n.text)){N card=n.parent;card.parent.kids.remove(card);}return root;}
  public static void main(String[] a)throws Exception{String mode=a[0],dump=a[1];
-  if(mode.equals("new-session")){
+  if(mode.equals("new-session")||mode.equals("code-session")){
    parse(dump);List<UiNode> nodes=new ArrayList<>();Map<N,UiNode> map=new HashMap<>();
    for(N n:all){UiNode u=new UiNode(n.desc,"android.view."+n.cls,n.b[0],n.b[1],n.b[2],n.b[3]);u.text=n.text;u.pkg="com.anthropic.claude";
     u.clickable=n.click;u.editable=n.edit;u.visible=n.visible;u.parent=map.get(n.parent);map.put(n,u);nodes.add(u);}
    UiNode hit=ProviderUi.claudeNewChat(new UiSnapshot(nodes.toArray(new UiNode[0])),"com.anthropic.claude");
+   if(mode.equals("code-session")){check(hit==null,"no new-chat button in a Claude Code session, got "+(hit==null?null:hit.getDesc()));return;}
    check(hit!=null&&"Новая сессия".equals(hit.getDesc()),"«Новая сессия» must be Claude's new chat, got "+(hit==null?null:hit.getDesc()));
    for(String s:new String[]{"Новая сессия","новая  сессия","New session","Начать новую сессию","Новый чат"})check(ProviderPolicy.claudeNewChat(s),s);
    for(String s:new String[]{"Открыть меню","Другие действия","Подключенный компьютер","Сессии"})check(!ProviderPolicy.claudeNewChat(s),s);
@@ -98,20 +101,22 @@ class ClaudeComposerTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(value, encoding='utf-8')
             files.append(str(path))
-        for name in ('ProviderUi', 'ProviderSignals', 'ProviderPolicy', 'ClaudeComposer', 'ClaudePopups'):
+        for name in ('ProviderUi', 'ProviderSignals', 'ProviderPolicy', 'ClaudeComposer', 'ClaudePopups', 'ClaudeScreen'):
             files.append(str(ROOT / 'src' / PKG / 'automation' / f'{name}.java'))
         r = subprocess.run([str(jbr / 'javac.exe'), '--release', '11', '-encoding', 'UTF-8', '-d', str(cls.bin), *files],
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
         if r.returncode:
             raise AssertionError(r.stdout + r.stderr)
 
-    def probe(self, scenario):
+    def probe(self, scenario, dump=DUMP):
         r = subprocess.run([self.java, '-Dfile.encoding=UTF-8', '-cp', str(self.bin),
-                            'io.github.ewfefrs.g2snap.automation.ClaudeProbe', scenario, str(DUMP)],
+                            'io.github.ewfefrs.g2snap.automation.ClaudeProbe', scenario, str(dump)],
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_new_session_button_is_claude_new_chat(self): self.probe('new-session')
+    def test_new_session_button_on_copy_start_chat(self): self.probe('new-session', COPY_START)
+    def test_no_new_chat_button_in_a_code_session(self): self.probe('code-session', CODE)
     def test_composer_card_with_delete_counts(self): self.probe('composer-card')
     def test_history_pasted_text_card_is_not_composer(self): self.probe('history-only')
     def test_two_line_and_whitespace_labels_match(self): self.probe('two-line-label')
@@ -119,8 +124,8 @@ class ClaudeComposerTest(unittest.TestCase):
 
     def test_stale_composer_card_is_removed_before_the_single_paste(self):
         src = SOURCE.read_text(encoding='utf-8')
-        run = src[src.index('@Override public void run()'):src.index('private void clean(')]
-        pre = run[:run.index('if (committedAt == 0)') + 2000]
+        run = src[src.index('@Override public void run()', src.index('class PromptEntry')):src.index('private void clean(')]
+        pre = run[:run.index('if (committedAt == 0)') + 3500]
         self.assertLess(run.index('ClaudeComposer.composerCards(TREE, root);'), run.index('c.commitText(prompt'))
         self.assertLess(run.index('clean(stale, now); return;'), run.index('c.commitText(prompt'))
         self.assertEqual(src.count('c.commitText('), 1, 'the prompt is committed in exactly one place')

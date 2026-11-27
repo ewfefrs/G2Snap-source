@@ -34,6 +34,34 @@ public final class ProviderClaude {
     static final long DISMISS_GAP_MS = 1500;
     private ProviderClaude() {}
 
+    static {
+        // Copy step: Claude sent to the background (e.g. by a stray tap) is brought back once.
+        ProviderAnswer.foreground = new ProviderAnswer.Foreground() {
+            @Override public String bringBack(Runner r, String pkg) { return bringToFront(r, pkg); }
+        };
+    }
+
+    /** Brings the provider's existing task forward (the current chat stays), like FixRecovery's relaunch. */
+    static String bringToFront(Runner r, String pkg) {
+        SnapService svc = FixVision.field(r, "svc");
+        if (svc == null || pkg == null) return "не могу вернуть " + ProviderPolicy.displayName(pkg);
+        try {
+            android.content.Intent i = svc.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return ProviderPolicy.displayName(pkg) + " не установлен";
+            i.setFlags((i.getFlags() & ~(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+                    | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            svc.startActivity(i);
+            return "возвращаю " + ProviderPolicy.displayName(pkg) + " на передний план, чат сохраняется";
+        } catch (Throwable t) {
+            Log.w(TAG, "bring back", t);
+            return "не удалось вернуть " + ProviderPolicy.displayName(pkg);
+        }
+    }
+
+    /** FixRecovery: a Code-mode failure is final (relaunching shows the same Code session). */
+    public static boolean isCodeMode(String message) { return ClaudeScreen.isCodeModeMessage(message); }
+
     /** The "Новый чат" row of the destination sheet, or null when the sheet is not in front. */
     public static UiNode newChatOption(UiSnapshot s, String pkg) {
         if (!ProviderPolicy.CLAUDE.equals(pkg) || s.getWindows().isEmpty()
@@ -144,6 +172,138 @@ public final class ProviderClaude {
     }
 
     /**
+     * The «Новый чат» step for Claude: first make sure a normal chat (ClaudeScreen.CHAT) is in front.
+     * A Claude Code session (or any other screen) is left through the drawer («Открыть меню» ->
+     * «Новый чат» / «Чаты»), tapping exact labels only and never anything about a session or Code;
+     * after a drawer «Новый чат» the step is done. On a CHAT screen the original step runs (its
+     * «Новая сессия» is gated on CHAT in ProviderUi). No CHAT within 8 s: the job fails with
+     * ClaudeScreen.CODE_MODE and nothing is typed.
+     */
+    @SuppressWarnings("unchecked")
+    public static Function1 newChatStep(Runner r, Function1 original) {
+        String pkg = FixVision.field(original, "$pkg");
+        if (!ProviderPolicy.CLAUDE.equals(pkg)) return original;
+        return new Function1() {
+            @Override public Object invoke(Object cont) {
+                new ChatGate(r, original, (Continuation<Object>) cont).start();
+                return IntrinsicsKt.getCOROUTINE_SUSPENDED();
+            }
+        };
+    }
+
+    private static final class ChatGate implements Runnable {
+        private static final long LIMIT_MS = 8000, TAP_GAP_MS = 900, POLL_MS = 300;
+        private final Runner r;
+        private final Function1 original;
+        private final Continuation<Object> cont;
+        private final SnapService svc;
+        private long started, tappedAt;
+        private int drawerTaps, entryTaps;
+        private boolean done, navigated, logged;
+
+        ChatGate(Runner r, Function1 original, Continuation<Object> cont) {
+            this.r = r; this.original = original; this.cont = cont;
+            this.svc = FixVision.field(r, "svc");
+        }
+
+        void start() {
+            started = SystemClock.elapsedRealtime();
+            MAIN.post(this);
+        }
+
+        @Override public void run() {
+            if (done) return;
+            try {
+                Job job = (Job) cont.getContext().get(Job.Key);
+                if (job != null && !job.isActive()) {
+                    finish(ResultKt.createFailure(new CancellationException("cancelled during Claude new chat")));
+                    return;
+                }
+                if (svc == null) throw new Runner.StepFailed("Служба недоступна для открытия чата Claude");
+                long now = SystemClock.elapsedRealtime();
+                AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+                boolean claude = root != null && root.getPackageName() != null
+                        && ProviderPolicy.CLAUDE.contentEquals(root.getPackageName());
+                List<ClaudePopups.Node> nodes = claude ? popupNodes(root) : Collections.<ClaudePopups.Node>emptyList();
+                if (claude) {
+                    int popup = act(r, ClaudePopups.scan(nodes), new Click() {
+                        @Override public boolean click(ClaudePopups.Node n) {
+                            return ((AccessibilityNodeInfo) n.ref).performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                        }
+                    });
+                    String limit = ClaudePopups.limit(r);
+                    if (popup == LIMIT || limit != null) throw new Runner.StepFailed(limit != null ? limit : ClaudePopups.LIMIT_PREFIX);
+                    if (popup == DISMISSED) { MAIN.postDelayed(this, 400); return; }
+                }
+                ClaudeScreen.Kind kind = claude ? ClaudeScreen.kind(nodes) : ClaudeScreen.Kind.OTHER;
+                if (kind == ClaudeScreen.Kind.CHAT) {
+                    if (navigated) {
+                        FixVision.log(r, "Открыт новый обычный чат Claude — продолжаю");
+                        finish(Unit.INSTANCE);
+                        return;
+                    }
+                    if (logged) FixVision.log(r, "Claude показывает обычный чат — открываю новый");
+                    runOriginal();
+                    return;
+                }
+                if (!logged) {
+                    logged = true;
+                    FixVision.log(r, kind == ClaudeScreen.Kind.CODE_SESSION
+                            ? "Claude открыт в сессии Claude Code — туда не пишу, ищу обычный чат через меню"
+                            : "Claude не показывает обычный чат — ищу его через меню");
+                }
+                if (now - started > LIMIT_MS) {
+                    Log.i(TAG, "Claude chat gate: no CHAT after " + (now - started) + " ms, kind=" + kind);
+                    throw new Runner.StepFailed(ClaudeScreen.CODE_MODE);
+                }
+                if (claude && now - tappedAt >= TAP_GAP_MS) {
+                    ClaudeScreen.Entry entry = ClaudeScreen.chatEntry(nodes);
+                    if (entry != null && entryTaps < 3) {
+                        if (click(entry.target)) {
+                            entryTaps++;
+                            tappedAt = now;
+                            if (entry.newChat) navigated = true;
+                            FixVision.log(r, "Нажимаю «" + entry.label + "» в меню Claude");
+                        }
+                    } else if (entry == null && drawerTaps < 2) {
+                        ClaudePopups.Node drawer = ClaudeScreen.drawerButton(nodes);
+                        if (drawer != null && click(drawer)) {
+                            drawerTaps++;
+                            tappedAt = now;
+                            FixVision.log(r, "Нажимаю «Открыть меню» в Claude");
+                        }
+                    }
+                }
+                MAIN.postDelayed(this, POLL_MS);
+            } catch (Throwable t) {
+                finish(ResultKt.createFailure(t));
+            }
+        }
+
+        private static boolean click(ClaudePopups.Node target) {
+            return ((AccessibilityNodeInfo) target.ref).performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+
+        private void runOriginal() {
+            done = true;
+            Object value;
+            try {
+                value = original.invoke(cont);
+            } catch (Throwable t) {
+                cont.resumeWith(ResultKt.createFailure(t));
+                return;
+            }
+            if (value != IntrinsicsKt.getCOROUTINE_SUSPENDED()) cont.resumeWith(value);
+        }
+
+        private void finish(Object value) {
+            if (done) return;
+            done = true;
+            cont.resumeWith(value);
+        }
+    }
+
+    /**
      * Claude turns a long committed/pasted text into a "Вставленное содержимое" (Pasted content)
      * card instead of field text, so the original prompt step never verified it and kept retrying
      * (IME, clipboard, menu paste: three duplicate cards). For Claude the prompt is committed once
@@ -221,6 +381,17 @@ public final class ProviderClaude {
                 long now = SystemClock.elapsedRealtime();
                 if (root != null && popup(root, now)) return;
                 if (committedAt == 0) {
+                    // Never touch a Claude Code session: no cleanup taps, no paste (checked on every poll).
+                    ClaudeScreen.Kind kind = root == null ? ClaudeScreen.Kind.OTHER : ClaudeScreen.kind(popupNodes(root));
+                    if (kind == ClaudeScreen.Kind.CODE_SESSION) {
+                        FixVision.log(r, "Claude показывает сессию Claude Code — промпт не вставляю");
+                        throw new Runner.StepFailed(ClaudeScreen.CODE_MODE);
+                    }
+                    if (kind != ClaudeScreen.Kind.CHAT) {
+                        if (now - started > FOCUS_MS) throw new Runner.StepFailed(ClaudeScreen.CODE_MODE);
+                        MAIN.postDelayed(this, 300);
+                        return;
+                    }
                     if (root != null && fieldHasPrompt(root)) { ok("Промпт уже в поле Claude"); return; }
                     List<ClaudeComposer.Card<AccessibilityNodeInfo>> stale = root == null
                             ? Collections.<ClaudeComposer.Card<AccessibilityNodeInfo>>emptyList()
@@ -243,7 +414,12 @@ public final class ProviderClaude {
                         MAIN.postDelayed(this, 300);
                         return;
                     }
-                    pastedBefore = root == null ? 0 : ClaudeComposer.composerCards(TREE, root).size();
+                    // Re-checked on the very tree the paste goes into.
+                    if (root == null || ClaudeScreen.kind(popupNodes(root)) != ClaudeScreen.Kind.CHAT) {
+                        MAIN.postDelayed(this, 300);
+                        return;
+                    }
+                    pastedBefore = ClaudeComposer.composerCards(TREE, root).size();
                     c.performContextMenuAction(android.R.id.selectAll);
                     c.commitText(prompt, 1, null);
                     committedAt = now;

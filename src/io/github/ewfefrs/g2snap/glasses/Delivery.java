@@ -200,6 +200,8 @@ public final class Delivery {
             String message = "Ошибка" + (step == null || step.isEmpty() ? "" : " на шаге \"" + step + "\"") + ":\n" + reason;
             // «Лимит Claude исчерпан до 18:00» is the whole story: show it as is.
             if (io.github.ewfefrs.g2snap.automation.ClaudePopups.isLimitMessage(reason)) message = reason;
+            // «Claude открыт в режиме Code — откройте обычный чат…» likewise.
+            if (io.github.ewfefrs.g2snap.automation.ClaudeScreen.isCodeModeMessage(reason)) message = reason;
             if (req instanceof SnapRequest && ((SnapRequest) req).getMode() == Mode.RESEND) teleprompting = null;   // the fallback job ended
             if (req != null && req == chatReq) {
                 g.error(message);   // chatReq stays: quietFinish clears it and keeps finish() off the settings screen
