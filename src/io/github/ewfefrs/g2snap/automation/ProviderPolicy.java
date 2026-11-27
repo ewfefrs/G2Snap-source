@@ -91,6 +91,14 @@ public final class ProviderPolicy {
         // those only when a nearby Remove-image control proves a composer attachment.
         return removable && centerY < inputTop && cls != null && cls.toLowerCase(Locale.ROOT).contains("image");
     }
+    /** Claude 1.26 replaced the top-bar «Новый чат» with «Новая сессия» (S23 Ultra, 26.11.2026). */
+    public static boolean claudeNewChat(String label) {
+        String t = label == null ? "" : label.toLowerCase(Locale.ROOT).replace('ё', 'е')
+                .replaceAll("[\\s\\u00A0]+", " ").trim();
+        return t.equals("новая сессия") || t.equals("начать новую сессию") || t.equals("new session")
+                || t.equals("start new session") || t.equals("start a new session")
+                || t.equals("новый чат") || t.equals("new chat");
+    }
     public static String displayName(String pkg) {
         return isDeepSeek(pkg) ? "DeepSeek" : CHATGPT.equals(pkg) ? "ChatGPT" : CLAUDE.equals(pkg) ? "Claude" : pkg;
     }

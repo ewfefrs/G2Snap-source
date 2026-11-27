@@ -9,6 +9,8 @@ import io.github.ewfefrs.g2snap.core.UiNode;
 import io.github.ewfefrs.g2snap.core.UiSnapshot;
 import io.github.ewfefrs.g2snap.core.UiWindow;
 import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 import kotlin.ResultKt;
@@ -90,14 +92,38 @@ public final class ProviderClaude {
         };
     }
 
+    /** AccessibilityNodeInfo seen through ClaudeComposer's Android-free tree view. */
+    static final ClaudeComposer.Tree<AccessibilityNodeInfo> TREE = new ClaudeComposer.Tree<AccessibilityNodeInfo>() {
+        @Override public int childCount(AccessibilityNodeInfo n) { return n.getChildCount(); }
+        @Override public AccessibilityNodeInfo child(AccessibilityNodeInfo n, int i) { return n.getChild(i); }
+        @Override public CharSequence text(AccessibilityNodeInfo n) { return n.isShowingHintText() ? null : n.getText(); }
+        @Override public CharSequence desc(AccessibilityNodeInfo n) { return n.getContentDescription(); }
+        @Override public int[] bounds(AccessibilityNodeInfo n) {
+            android.graphics.Rect r = new android.graphics.Rect();
+            n.getBoundsInScreen(r);
+            return new int[]{r.left, r.top, r.right, r.bottom};
+        }
+        @Override public boolean visible(AccessibilityNodeInfo n) { return n.isVisibleToUser(); }
+        @Override public boolean clickable(AccessibilityNodeInfo n) { return n.isClickable(); }
+        @Override public boolean enabled(AccessibilityNodeInfo n) { return n.isEnabled(); }
+        @Override public boolean editable(AccessibilityNodeInfo n) { return n.isEditable(); }
+        @Override public boolean scrollable(AccessibilityNodeInfo n) { return n.isScrollable(); }
+    };
+
+    /**
+     * One prompt into one clean composer: a pasted card left by an earlier attempt is removed
+     * first (at most 2 s, else the step fails instead of sending stale content), then the prompt
+     * is committed exactly once and confirmed by a composer card or the text in the field.
+     */
     private static final class PromptEntry implements Runnable {
-        private static final long FOCUS_MS = 2500, CONFIRM_MS = 6000, POLL_MS = 200;
+        private static final long FOCUS_MS = 2500, CONFIRM_MS = 6000, CLEAN_MS = 2000, REMOVE_GAP_MS = 500, POLL_MS = 200;
         private final Runner r;
         private final String prompt;
         private final Continuation<Object> cont;
         private final SnapService svc;
         private long started;
         private long committedAt;
+        private long cleanStarted, removeTappedAt;
         private int pastedBefore;
         private boolean done;
 
@@ -124,36 +150,68 @@ public final class ProviderClaude {
                 long now = SystemClock.elapsedRealtime();
                 if (committedAt == 0) {
                     if (root != null && fieldHasPrompt(root)) { ok("Промпт уже в поле Claude"); return; }
+                    List<ClaudeComposer.Card<AccessibilityNodeInfo>> stale = root == null
+                            ? Collections.<ClaudeComposer.Card<AccessibilityNodeInfo>>emptyList()
+                            : ClaudeComposer.composerCards(TREE, root);
+                    if (!stale.isEmpty()) { clean(stale, now); return; }
+                    if (cleanStarted != 0) {
+                        FixVision.log(r, "Поле Claude очищено от старой карточки — вставляю промпт");
+                        cleanStarted = 0;
+                        started = now;   // the focus wait starts after the cleanup
+                    }
                     android.accessibilityservice.InputMethod ime = svc.getInputMethod();
                     android.accessibilityservice.InputMethod.AccessibilityInputConnection c =
                             ime == null || !ime.getCurrentInputStarted() ? null : ime.getCurrentInputConnection();
                     if (c == null) {
                         // The service keyboard attaches when Claude's field has input focus.
-                        AccessibilityNodeInfo field = root == null ? null : find(root, true, null);
+                        AccessibilityNodeInfo field = root == null ? null : editor(root);
                         if (field != null) field.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                         if (now - started > FOCUS_MS) throw new Runner.StepFailed(
                                 "Не удалось открыть поле ввода Claude для промпта. Откройте новый чат Claude и повторите.");
                         MAIN.postDelayed(this, 300);
                         return;
                     }
-                    pastedBefore = root == null ? 0 : countPasted(root);
+                    pastedBefore = root == null ? 0 : ClaudeComposer.composerCards(TREE, root).size();
                     c.performContextMenuAction(android.R.id.selectAll);
                     c.commitText(prompt, 1, null);
                     committedAt = now;
                     MAIN.postDelayed(this, POLL_MS);
                     return;
                 }
-                if (root != null && countPasted(root) > pastedBefore) {
+                if (root != null && ClaudeComposer.composerCards(TREE, root).size() > pastedBefore) {
                     ok("Промпт добавлен в Claude как «Вставленное содержимое» (длинный текст Claude прикрепляет файлом)");
                     return;
                 }
                 if (root != null && fieldHasPrompt(root)) { ok("Промпт в поле Claude"); return; }
-                if (now - committedAt > CONFIRM_MS) throw new Runner.StepFailed(
-                        "Claude не принял промпт: нет ни текста в поле, ни карточки «Вставленное содержимое». Повторно не вставляю, чтобы не было дублей.");
+                if (now - committedAt > CONFIRM_MS) {
+                    if (root != null && ClaudeComposer.cardBelowConversation(TREE, root)
+                            && ClaudeComposer.sendEnabled(TREE, root)) {
+                        ok("Claude показывает карточку «Вставленное содержимое» в поле и активную «Отправить» — считаю промпт вставленным");
+                        return;
+                    }
+                    throw new Runner.StepFailed(
+                            "Claude не принял промпт: нет ни текста в поле, ни карточки «Вставленное содержимое». Повторно не вставляю, чтобы не было дублей.");
+                }
                 MAIN.postDelayed(this, POLL_MS);
             } catch (Throwable t) {
                 finish(ResultKt.createFailure(t));
             }
+        }
+
+        /** Taps one card's «Удалить» every REMOVE_GAP_MS until the composer has no pasted card. */
+        private void clean(List<ClaudeComposer.Card<AccessibilityNodeInfo>> stale, long now) throws Runner.StepFailed {
+            if (cleanStarted == 0) {
+                cleanStarted = now;
+                FixVision.log(r, "В поле Claude осталась карточка «Вставленное содержимое» от прошлой попытки ("
+                        + stale.size() + ") — удаляю, чтобы не отправить лишнее");
+            }
+            if (now - cleanStarted > CLEAN_MS) throw new Runner.StepFailed(
+                    "Не удалось убрать старую карточку «Вставленное содержимое» из поля Claude — не вставляю поверх. Удалите её вручную и повторите.");
+            if (now - removeTappedAt >= REMOVE_GAP_MS) {
+                stale.get(0).remove.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                removeTappedAt = now;
+            }
+            MAIN.postDelayed(this, POLL_MS);
         }
 
         private void ok(String line) {
@@ -174,26 +232,19 @@ public final class ProviderClaude {
         }
 
         private boolean fieldHasPrompt(AccessibilityNodeInfo root) {
-            AccessibilityNodeInfo field = find(root, true, null);
+            AccessibilityNodeInfo field = editor(root);
             CharSequence t = field == null ? null : field.getText();
             if (t == null || field.isShowingHintText()) return false;
-            String head = prompt.substring(0, Math.min(20, prompt.length())).toLowerCase(Locale.ROOT);
-            return t.toString().toLowerCase(Locale.ROOT).contains(head);
+            String head = ClaudeComposer.norm(prompt.substring(0, Math.min(20, prompt.length())));
+            return ClaudeComposer.norm(t).contains(head);
         }
 
-        private static int countPasted(AccessibilityNodeInfo root) {
-            int[] n = new int[1];
-            find(root, false, n);
-            return n[0];
-        }
-
-        /** editable=true: first editable node; otherwise counts pasted-content cards into n[0]. */
-        private static AccessibilityNodeInfo find(AccessibilityNodeInfo node, boolean editable, int[] n) {
+        /** The first editable node (Claude's message field). */
+        private static AccessibilityNodeInfo editor(AccessibilityNodeInfo node) {
             if (node == null) return null;
-            if (editable && node.isEditable()) return node;
-            if (!editable && isPasted(node.getText()) || !editable && isPasted(node.getContentDescription())) n[0]++;
+            if (node.isEditable()) return node;
             for (int i = 0; i < node.getChildCount(); i++) {
-                AccessibilityNodeInfo hit = find(node.getChild(i), editable, n);
+                AccessibilityNodeInfo hit = editor(node.getChild(i));
                 if (hit != null) return hit;
             }
             return null;
@@ -201,9 +252,7 @@ public final class ProviderClaude {
     }
 
     static boolean isPasted(CharSequence s) {
-        if (s == null) return false;
-        String t = s.toString().trim().toLowerCase(Locale.ROOT);
-        return t.equals("вставленное содержимое") || t.equals("pasted content") || t.equals("pasted text");
+        return ClaudeComposer.isPasted(s);
     }
 
     private static String label(UiNode n) {

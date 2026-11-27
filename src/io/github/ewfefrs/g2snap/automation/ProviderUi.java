@@ -25,7 +25,21 @@ public final class ProviderUi {
     }
     public static UiNode newChat(Finder f, UiSnapshot s, String pkg) {
         if (!ProviderSignals.read(s, pkg, "").foreground) return null;
-        return f.button(s, pkg, UiLabels.INSTANCE.getNEW_CHAT(), 60);
+        UiNode found = f.button(s, pkg, UiLabels.INSTANCE.getNEW_CHAT(), 60);
+        return found != null || !ProviderPolicy.CLAUDE.equals(pkg) ? found : claudeNewChat(s, pkg);
+    }
+    /** Claude's top-bar «Новая сессия» (formerly «Новый чат»); only in the top fifth of the screen. */
+    static UiNode claudeNewChat(UiSnapshot s, String pkg) {
+        for (Object item : s.getNodes()) {
+            UiNode n = (UiNode) item;
+            if (!pkg.equals(n.getPackageName()) || !n.getVisible() || n.getEditable()
+                    || n.getBounds().getCenterY() > s.getScreenHeight() / 5) continue;
+            String d = n.getDesc();
+            if (!ProviderPolicy.claudeNewChat(d == null || d.trim().isEmpty() ? n.getText() : d)) continue;
+            UiNode target = n.clickTarget(3);
+            if (target != null && target.getClickable() && target.getEnabled()) return target;
+        }
+        return null;
     }
     public static Finder.Attachments attachments(Finder f, UiSnapshot s, String pkg, UiNode input, Collection<String> names) {
         Finder.Attachments original = f.attachmentsLegacy(s, pkg, input, names);
