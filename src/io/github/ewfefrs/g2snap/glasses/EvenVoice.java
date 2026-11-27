@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -32,12 +33,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * on its own thread, driving Even and Settings with G2 Snap's accessibility service:
  * <ol>
  * <li>the glasses already show {@link GlassesUi#VOICE_TEXT}; after {@link #SHOW_MS} the temples are released;</li>
- * <li>Even is launched and brought to the QuickNote list (tile «QuickNote»; «Back» out of a note);</li>
- * <li>the list's counter and newest card are the baseline; up to {@link #NOTE_MS} for a new note,
- * reopening the list every {@link #REFRESH_MS} (Flutter does not always refresh it);</li>
- * <li>the new card is opened and its full transcript read ({@link EvenVoicePolicy#transcript});</li>
- * <li>always (also after any failure): Even is force-stopped via its app info, G2 Snap comes back to the
- * front and the glasses reconnect ({@link #CONNECT_TRIES} attempts);</li>
+ * <li>Even is launched and brought to the QuickNote list (tile «QuickNote» tapped with a gesture, the list
+ * must appear within {@link #LIST_WAIT_MS}, at most {@link #TILE_TRIES} taps; «Back» out of a note);</li>
+ * <li>the list's counter and newest card are the baseline; up to {@link #NOTE_MS} for a new note. The list
+ * is never left while waiting (it updates live); at most every {@link #REFRESH_MS} a pull-down swipe
+ * refreshes it;</li>
+ * <li>the note's text: the card's preview when it is whole, else the opened card's transcript; while Even
+ * still makes the note (placeholder title «New note - 07:31», empty or «…» text) it is polled up to
+ * {@link #TRANSCRIPT_MS} ({@link EvenVoicePolicy#noteReady});</li>
+ * <li>always (also after any failure): Even is force-stopped via its app info («Остановить», the dialog's
+ * «Да», verified by the disabled button), G2 Snap comes back to the front and the glasses reconnect
+ * ({@link #CONNECT_TRIES} attempts);</li>
  * <li>the transcript becomes a chat question ({@link GlassesService#voiceText}); a failure is shown on the
  * glasses ({@link GlassesService#error}) and as a toast.</li>
  * </ol>
@@ -46,10 +52,12 @@ final class EvenVoice {
     static final String TAG = "G2SnapFix";
     static final String EVEN = "com.even.sg", MAIN_ACTIVITY = "io.github.ewfefrs.g2snap.MainActivity";
     static final String PREF_NOTE = "voice_last_note";
-    static final long SHOW_MS = 1500, RELEASE_MS = 3500, OPEN_MS = 30_000, NOTE_MS = 90_000, REFRESH_MS = 5_000,
-            DETAIL_MS = 10_000, STOP_MS = 12_000, POLL_MS = 400, TAP_GAP_MS = 1500, RELAUNCH_MS = 6_000,
-            CONNECT_WAIT_MS = 25_000, CONNECT_GAP_MS = 5_000, SETTLE_MS = 600;
-    static final int CONNECT_TRIES = 3;
+    static final long SHOW_MS = 1500, RELEASE_MS = 3500, OPEN_MS = 30_000, NOTE_MS = 90_000, REFRESH_MS = 8_000,
+            LIST_WAIT_MS = 3_000, TRANSCRIPT_MS = 45_000, STOP_MS = 12_000, CONFIRM_MS = 3_000, POLL_MS = 400,
+            TAP_GAP_MS = 1500, RELAUNCH_MS = 6_000, CONNECT_WAIT_MS = 25_000, CONNECT_GAP_MS = 5_000, SETTLE_MS = 600;
+    static final int CONNECT_TRIES = 3, TILE_TRIES = 3, STOP_TRIES = 3;
+    /** Pull-down refresh inside the list area (1080 px wide screen; clamped into the real one). */
+    static final int SWIPE_X = 540, SWIPE_FROM_Y = 700, SWIPE_TO_Y = 1500, SWIPE_MS = 300;
 
     static final String NO_SERVICE = "Служба G2 Snap выключена. Включите её в настройках специальных возможностей.";
     static final String NO_EVEN = "Приложение Even не установлено";
@@ -105,7 +113,8 @@ final class EvenVoice {
     private final Context app;
     private final GlassesService g;
     private final SnapService svc;
-    private long lastTap, lastLaunch;
+    private long lastTap, lastLaunch, lastEvenSeen, lastSwipe, tileAt;
+    private int tileTaps;
     /** The last complete list baseline read (saved for the next run). */
     private EvenVoicePolicy.Baseline lastSeen;
 
@@ -171,12 +180,13 @@ final class EvenVoice {
         EvenVoicePolicy.Baseline saved = EvenVoicePolicy.Baseline.parse(
                 app.getSharedPreferences(GlassesService.PREFS, 0).getString(PREF_NOTE, null));
         Date since = new Date(started - 60_000);
+        String sinceDate = new SimpleDateFormat("yyyy/MM/dd", Locale.ROOT).format(since);
+        String sinceTime = new SimpleDateFormat("HH:mm", Locale.ROOT).format(since);
         boolean already = saved != null && EvenVoicePolicy.isNew(before, saved)
-                && EvenVoicePolicy.madeSince(before, new SimpleDateFormat("yyyy/MM/dd", Locale.ROOT).format(since),
-                        new SimpleDateFormat("HH:mm", Locale.ROOT).format(since));
+                && EvenVoicePolicy.madeSince(before, sinceDate, sinceTime);
         if (already) log("a note made since the start is already on top");
         else waitNewNote(before);
-        return openNewest();
+        return readNote(already ? saved : before, sinceDate, sinceTime);
     }
 
     /** Brings the QuickNote list to the front and returns its complete baseline. */
@@ -185,35 +195,38 @@ final class EvenVoice {
         while (SystemClock.uptimeMillis() < end) {
             Snap s = read(true);
             EvenVoicePolicy.Baseline b = EvenVoicePolicy.listBaseline(s.nodes);
-            if (b != null && b.complete()) {
-                lastSeen = b;
-                return b;
+            if (b != null) {
+                onList();
+                if (b.complete()) {
+                    lastSeen = b;
+                    return b;
+                }
+            } else {
+                navigateToList(s);
             }
-            if (b == null) navigateToList(s);
             SystemClock.sleep(POLL_MS);
         }
         throw new Fail(NO_LIST);
     }
 
-    /** Waits for a new note on the list, reopening the list every {@link #REFRESH_MS}. */
+    /**
+     * Waits for a new note on the list. The list stays on screen (Flutter updates it live; leaving it
+     * kept the user away from it in the live test); a pull-down swipe at most every {@link #REFRESH_MS}.
+     */
     private void waitNewNote(EvenVoicePolicy.Baseline before) throws Fail {
-        long now = SystemClock.uptimeMillis(), end = now + NOTE_MS, listSince = now;
-        boolean onList = true;
+        long now = SystemClock.uptimeMillis(), end = now + NOTE_MS;
+        lastSwipe = now;
         while ((now = SystemClock.uptimeMillis()) < end) {
             Snap s = read(true);
             EvenVoicePolicy.Baseline b = EvenVoicePolicy.listBaseline(s.nodes);
             if (b != null) {
-                if (!onList) { onList = true; listSince = now; }
+                onList();
                 if (b.complete()) {
                     lastSeen = b;
                     if (EvenVoicePolicy.isNew(b, before)) { log("new note " + b); return; }
                 }
-                if (now - listSince >= REFRESH_MS) {                     // Back + reopen: the list refreshes
-                    EvenVoicePolicy.Node back = EvenVoicePolicy.back(s.nodes);
-                    if (back != null && tapThrottled(s, back)) listSince = now;
-                }
+                if (now - lastSwipe >= REFRESH_MS && now - lastTap >= TAP_GAP_MS) refresh(s);
             } else {
-                onList = false;
                 navigateToList(s);
             }
             SystemClock.sleep(POLL_MS);
@@ -221,42 +234,99 @@ final class EvenVoice {
         throw new Fail(NO_NOTE);
     }
 
-    /** One step towards the list: home → «QuickNote»; a note → «Back»; Even away → launch it again. */
+    /**
+     * The new note's text (reference: the newest card before the question; start: its minute). The card's
+     * preview when it is whole, else the opened card's transcript; polled while Even still makes the note.
+     */
+    private String readNote(EvenVoicePolicy.Baseline reference, String startDate, String startTime) throws Fail {
+        long now = SystemClock.uptimeMillis(), end = now + TRANSCRIPT_MS, candidateSince = now;
+        String candidate = null, cut = null;
+        boolean detailSeen = false, cardSeen = false;
+        lastSwipe = now;
+        while ((now = SystemClock.uptimeMillis()) < end) {
+            Snap s = read(true);
+            String title = null, text = null;
+            EvenVoicePolicy.Baseline b = EvenVoicePolicy.listBaseline(s.nodes);
+            if (b != null) {
+                onList();
+                EvenVoicePolicy.Node card = EvenVoicePolicy.firstCard(s.nodes);
+                EvenVoicePolicy.Baseline top = card == null ? null : EvenVoicePolicy.cardBaseline(s.nodes, card, b.count);
+                if (card != null && EvenVoicePolicy.isAsked(top, reference, startDate, startTime)) {
+                    cardSeen = true;
+                    title = top.title;
+                    String preview = EvenVoicePolicy.cardPreview(s.nodes, card);
+                    if (EvenVoicePolicy.realText(preview) && !EvenVoicePolicy.truncated(preview)) text = preview;
+                    else if (EvenVoicePolicy.realText(preview)) {                               // cut with «…»: the detail has it all
+                        cut = preview;
+                        tapThrottled(s, card);
+                    }
+                    else if (now - lastSwipe >= REFRESH_MS && now - lastTap >= TAP_GAP_MS) refresh(s);   // still made
+                }
+            } else if (EvenVoicePolicy.isDetail(s.nodes)) {
+                detailSeen = true;
+                title = EvenVoicePolicy.detailTitle(s.nodes);
+                String t = EvenVoicePolicy.transcript(s.nodes);
+                if (!t.isEmpty()) text = t;
+            } else {
+                navigateToList(s);
+            }
+            if (text != null) {
+                if (!text.equals(candidate)) { candidate = text; candidateSince = now; }
+                if (EvenVoicePolicy.noteReady(title, text, now - candidateSince)) return text;
+            }
+            SystemClock.sleep(POLL_MS);
+        }
+        if (candidate != null) { log("note still processed, using its text"); return candidate; }
+        if (cut != null) { log("detail not read, using the list preview"); return EvenVoicePolicy.withoutEllipsis(cut); }
+        throw new Fail(detailSeen || cardSeen ? EMPTY : NO_DETAIL);
+    }
+
+    /** The QuickNote list is on screen: the tile taps start again from zero next time. */
+    private void onList() {
+        tileTaps = 0;
+        tileAt = 0;
+    }
+
+    /**
+     * One step towards the list: home → «QuickNote» (a gesture tap; the list must appear within
+     * {@link #LIST_WAIT_MS}, {@link #TILE_TRIES} taps, then {@link #NO_LIST}); a note → «Back»;
+     * Even away for {@link #RELAUNCH_MS} → launch it again.
+     */
     private void navigateToList(Snap s) throws Fail {
         long now = SystemClock.uptimeMillis();
         if (s.nodes.isEmpty()) {
-            if (now - lastLaunch >= RELAUNCH_MS) launchEven();
+            if (now - lastEvenSeen >= RELAUNCH_MS && now - lastLaunch >= RELAUNCH_MS) launchEven();
             return;
         }
         EvenVoicePolicy.Node tile = EvenVoicePolicy.quickNoteTile(s.nodes);
-        if (tile != null) { tapThrottled(s, tile); return; }
+        if (tile != null) {
+            if (tileAt != 0 && now - tileAt < LIST_WAIT_MS) return;       // the last tap may still open the list
+            if (tileTaps >= TILE_TRIES) throw new Fail(NO_LIST);
+            tileTaps++;
+            tileAt = now;
+            tap(s, tile);
+            return;
+        }
         EvenVoicePolicy.Node back = EvenVoicePolicy.back(s.nodes);
         if (back != null && (EvenVoicePolicy.isDetail(s.nodes) || now - lastTap >= RELAUNCH_MS)) tapThrottled(s, back);
     }
 
-    /** Opens the newest card and reads its transcript. */
-    private String openNewest() throws Fail {
-        long end = SystemClock.uptimeMillis() + DETAIL_MS;
-        boolean detailSeen = false;
-        while (SystemClock.uptimeMillis() < end) {
-            Snap s = read(true);
-            if (EvenVoicePolicy.isDetail(s.nodes)) {
-                detailSeen = true;
-                String t = EvenVoicePolicy.transcript(s.nodes);
-                if (!t.isEmpty()) return t;
-            } else {
-                EvenVoicePolicy.Node card = EvenVoicePolicy.firstCard(s.nodes);
-                if (card != null) tapThrottled(s, card);
-                else navigateToList(s);
-            }
-            SystemClock.sleep(POLL_MS);
-        }
-        throw new Fail(detailSeen ? EMPTY : NO_DETAIL);
+    /** Pull-down refresh of the list: a swipe inside the list area. */
+    private void refresh(Snap s) {
+        lastSwipe = SystemClock.uptimeMillis();
+        int[] from = EvenVoicePolicy.clamp(SWIPE_X, SWIPE_FROM_Y, s.left, s.top, s.right, s.bottom);
+        int[] to = EvenVoicePolicy.clamp(SWIPE_X, SWIPE_TO_Y, s.left, s.top, s.right, s.bottom);
+        log("refresh swipe " + from[1] + "→" + to[1]);
+        gesture(from[0], from[1], to[0], to[1], SWIPE_MS);
     }
 
     // ------------------------------------------------------------------ stop Even, come back
 
-    /** Force-stops Even through its app info: «Остановить», then the dialog's «Да». True = stopped. */
+    /**
+     * Force-stops Even through its app info: «Остановить», then (polled up to {@link #CONFIRM_MS}) the
+     * dialog's «Да» / «ОК» / «OK» / «Остановить». True only when the stop is verified: the app info's
+     * «Остановить» is disabled (Even is not running).
+     */
     private boolean stopEven() {
         try {
             svc.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -265,9 +335,9 @@ final class EvenVoice {
             Log.w(TAG, "voice: app details", e);
             return false;
         }
-        // Phases: 0 tap «Остановить», 1 confirm in the dialog, 2 the dialog closes.
+        // Phases: 0 tap «Остановить», 1 confirm in the dialog, 2 verify (the button is disabled).
         long end = SystemClock.uptimeMillis() + STOP_MS, at = 0;
-        int phase = 0;
+        int phase = 0, taps = 0;
         EvenVoicePolicy.Node stop = null;
         SystemClock.sleep(SETTLE_MS);
         while (SystemClock.uptimeMillis() < end) {
@@ -276,32 +346,39 @@ final class EvenVoice {
             EvenVoicePolicy.Node button = EvenVoicePolicy.stopButton(s.nodes);
             boolean dialog = EvenVoicePolicy.dialogOpen(s.nodes);
             if (phase == 0) {
-                if (button != null) {
-                    if (!button.enabled) { log("Even is not running"); return true; }
+                if (dialog) {                                            // a dialog already open: confirm it
+                    phase = 1;
+                    at = now;
+                } else if (button != null) {
+                    if (!button.enabled) { log(taps == 0 ? "Even is not running" : "stop verified"); return true; }
+                    if (taps >= STOP_TRIES) return false;
+                    taps++;
                     click(s, button);
                     stop = button;
                     at = now;
                     phase = 1;
                 }
             } else if (phase == 1) {
-                EvenVoicePolicy.Node yes = dialog ? EvenVoicePolicy.confirmStop(s.nodes, stop) : null;
+                EvenVoicePolicy.Node yes = EvenVoicePolicy.confirmStop(s.nodes, stop);
                 if (yes != null) {
                     click(s, yes);
                     at = now;
                     phase = 2;
                     log("force stop confirmed");
                 } else if (!dialog && button != null && !button.enabled) {
-                    return true;                                         // stopped without a dialog
-                } else if (!dialog && button != null && now - at > 3000) {
-                    click(s, button);                                    // the dialog did not open: tap again
-                    at = now;
+                    log("stopped without a dialog");
+                    return true;
+                } else if (now - at > CONFIRM_MS) {
+                    phase = 0;                                           // no dialog in time: tap «Остановить» again
                 }
             } else {
-                if (!dialog && (button == null || !button.enabled || now - at > 1500)) return true;
-                if (dialog && now - at > 3000) {                         // still open: confirm again
+                if (!dialog && button != null && !button.enabled) { log("stop verified"); return true; }
+                if (dialog && now - at > 1500) {                         // still open: confirm again
                     EvenVoicePolicy.Node yes = EvenVoicePolicy.confirmStop(s.nodes, stop);
                     if (yes != null) click(s, yes);
                     at = now;
+                } else if (!dialog && now - at > CONFIRM_MS) {
+                    phase = 0;                                           // still enabled: stop again
                 }
             }
             SystemClock.sleep(POLL_MS);
@@ -337,77 +414,123 @@ final class EvenVoice {
 
     // ------------------------------------------------------------------ accessibility
 
-    /** One reading of the screen: policy nodes and their AccessibilityNodeInfo (same index = node id). */
+    /**
+     * One reading of the screen: policy nodes and their AccessibilityNodeInfo (same index = node id), and
+     * the visible area of the windows read (left, top, right, bottom) for tap points.
+     */
     private static final class Snap {
         final List<EvenVoicePolicy.Node> nodes = new ArrayList<>();
         final List<AccessibilityNodeInfo> infos = new ArrayList<>();
+        int left, top, right, bottom;
     }
 
     /** Visible nodes of the application windows: Even's only (evenOnly), or every app's but G2 Snap's. */
     private Snap read(boolean evenOnly) {
         Snap s = new Snap();
+        DisplayMetrics dm = svc.getResources().getDisplayMetrics();
+        s.right = dm.widthPixels;
+        s.bottom = dm.heightPixels;
         List<AccessibilityNodeInfo> roots = new ArrayList<>();
+        List<Rect> areas = new ArrayList<>();
         try {
             List<AccessibilityWindowInfo> windows = svc.getWindows();
             if (windows != null) {
                 for (AccessibilityWindowInfo w : windows) {
                     if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
                     AccessibilityNodeInfo r = w.getRoot();
-                    if (r != null) roots.add(r);
+                    if (r == null) continue;
+                    Rect area = new Rect();
+                    w.getBoundsInScreen(area);
+                    roots.add(r);
+                    areas.add(area);
                 }
             }
             if (roots.isEmpty()) {
                 AccessibilityNodeInfo r = svc.getRootInActiveWindow();
-                if (r != null) roots.add(r);
+                if (r != null) { roots.add(r); areas.add(new Rect()); }
             }
         } catch (RuntimeException e) {
             Log.w(TAG, "voice: windows", e);
         }
         String own = svc.getPackageName();
         Rect b = new Rect();
-        for (AccessibilityNodeInfo root : roots) {
+        boolean area = false;
+        for (int k = 0; k < roots.size(); k++) {
+            AccessibilityNodeInfo root = roots.get(k);
             CharSequence p = root.getPackageName();
             String pkg = p == null ? "" : p.toString();
             if (evenOnly ? !EVEN.equals(pkg) : own.equals(pkg)) continue;
+            Rect a = areas.get(k);
+            if (!a.isEmpty()) {
+                if (!area) { s.left = a.left; s.top = a.top; s.right = a.right; s.bottom = a.bottom; area = true; }
+                else { s.left = Math.min(s.left, a.left); s.top = Math.min(s.top, a.top); s.right = Math.max(s.right, a.right); s.bottom = Math.max(s.bottom, a.bottom); }
+            }
             ArrayDeque<AccessibilityNodeInfo> stack = new ArrayDeque<>();
             stack.push(root);
             while (!stack.isEmpty() && s.nodes.size() < 3000) {
                 AccessibilityNodeInfo n = stack.pop();
-                if (n == null) continue;
-                if (n.isVisibleToUser()) {
-                    n.getBoundsInScreen(b);
-                    s.nodes.add(new EvenVoicePolicy.Node(s.infos.size(), str(n.getText()), str(n.getContentDescription()),
-                            b.left, b.top, b.right, b.bottom, n.isClickable(), n.isEnabled()));
-                    s.infos.add(n);
+                try {
+                    if (n.isVisibleToUser()) {
+                        n.getBoundsInScreen(b);
+                        s.nodes.add(new EvenVoicePolicy.Node(s.infos.size(), str(n.getText()), str(n.getContentDescription()),
+                                b.left, b.top, b.right, b.bottom, n.isClickable(), n.isEnabled()));
+                        s.infos.add(n);
+                    }
+                    for (int i = n.getChildCount() - 1; i >= 0; i--) {             // tree order
+                        AccessibilityNodeInfo c = n.getChild(i);
+                        if (c != null) stack.push(c);                              // a child can vanish: null (live test NPE)
+                    }
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "voice: node", e);
                 }
-                for (int i = n.getChildCount() - 1; i >= 0; i--) stack.push(n.getChild(i));   // tree order
             }
         }
+        if (evenOnly && !s.nodes.isEmpty()) lastEvenSeen = SystemClock.uptimeMillis();
         return s;
     }
 
-    /** A tap unless one was made within {@link #TAP_GAP_MS}. True = tapped. */
+    /** An Even tap unless one was made within {@link #TAP_GAP_MS}. True = tapped. */
     private boolean tapThrottled(Snap s, EvenVoicePolicy.Node n) {
         if (SystemClock.uptimeMillis() - lastTap < TAP_GAP_MS) return false;
-        click(s, n);
+        tap(s, n);
         return true;
     }
 
-    /** ACTION_CLICK, or a tap gesture at the node's center if the node refuses it. */
+    /**
+     * An Even (Flutter) tap: a dispatched gesture at the node's visible center (clipped to the screen;
+     * Flutter ignored ACTION_CLICK on the home tile in the live test), ACTION_CLICK only if no gesture.
+     */
+    private void tap(Snap s, EvenVoicePolicy.Node n) {
+        lastTap = SystemClock.uptimeMillis();
+        int[] p = EvenVoicePolicy.tapPoint(n, s.left, s.top, s.right, s.bottom);
+        log("tap " + n + (p == null ? " off screen" : " at " + p[0] + "," + p[1]));
+        if (p != null && gesture(p[0], p[1], p[0], p[1], 60)) return;
+        try { s.infos.get(n.id).performAction(AccessibilityNodeInfo.ACTION_CLICK); } catch (RuntimeException ignored) {}
+    }
+
+    /** A Settings tap: ACTION_CLICK, or a tap gesture at the node's visible center if the node refuses it. */
     private void click(Snap s, EvenVoicePolicy.Node n) {
         lastTap = SystemClock.uptimeMillis();
         log("tap " + n);
         boolean ok = false;
         try { ok = s.infos.get(n.id).performAction(AccessibilityNodeInfo.ACTION_CLICK); } catch (RuntimeException ignored) {}
         if (ok) return;
+        int[] p = EvenVoicePolicy.tapPoint(n, s.left, s.top, s.right, s.bottom);
+        if (p != null) gesture(p[0], p[1], p[0], p[1], 60);
+    }
+
+    /** A one-stroke gesture (a tap when both points are the same). True = dispatched. */
+    private boolean gesture(int x1, int y1, int x2, int y2, long ms) {
         try {
             Path path = new Path();
-            path.moveTo(n.centerX(), n.centerY());
-            GestureDescription tap = new GestureDescription.Builder()
-                    .addStroke(new GestureDescription.StrokeDescription(path, 0, 60)).build();
-            ((AccessibilityService) svc).dispatchGesture(tap, null, null);
+            path.moveTo(x1, y1);
+            if (x1 != x2 || y1 != y2) path.lineTo(x2, y2);
+            GestureDescription gd = new GestureDescription.Builder()
+                    .addStroke(new GestureDescription.StrokeDescription(path, 0, ms)).build();
+            return ((AccessibilityService) svc).dispatchGesture(gd, null, null);
         } catch (RuntimeException e) {
-            Log.w(TAG, "voice: tap gesture", e);
+            Log.w(TAG, "voice: gesture", e);
+            return false;
         }
     }
 

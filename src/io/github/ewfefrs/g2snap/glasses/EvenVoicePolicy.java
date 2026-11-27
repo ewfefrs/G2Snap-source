@@ -17,6 +17,8 @@ import java.util.regex.Pattern;
  * «2026/10/08 21:00».</li>
  * <li>App info (Samsung): buttons «Открыть», «Удалить», «Остановить»; then a dialog «Отмена» / «Да».</li>
  * </ul>
+ * A new note first shows Even's placeholder title «New note - 07:31» while the transcript and the AI
+ * title are made (live test 27.11.2026); a list preview may be cut with «…».
  */
 final class EvenVoicePolicy {
     private EvenVoicePolicy() {}
@@ -122,6 +124,11 @@ final class EvenVoicePolicy {
         if (count < 0) return null;
         Node card = firstCard(nodes);
         if (card == null) return new Baseline(count, null, null, null);
+        return cardBaseline(nodes, card, count);
+    }
+
+    /** The baseline of one card (title, date, time) with the given counter. */
+    static Baseline cardBaseline(List<Node> nodes, Node card, int count) {
         String title = firstLine(card.desc);
         String date = null, time = null;
         Matcher d = DATE.matcher(card.desc), t = TIME.matcher(card.desc);   // merged labels: "title\n…\n2026/11/10\n13:11"
@@ -175,13 +182,139 @@ final class EvenVoicePolicy {
         return best;
     }
 
-    /** Note detail screen: «Detail» or «Pin to top» is shown. */
+    /** Note detail screen: «Detail» or «Pin to top» is shown, or «Back» + «More» without the list counter. */
     static boolean isDetail(List<Node> nodes) {
+        boolean back = false, more = false;
         for (Node n : nodes) {
             String l = n.label();
             if (l.equals(DETAIL) || l.equals(PIN)) return true;
+            if (l.equals(BACK)) back = true;
+            if (l.equals(MORE)) more = true;
         }
-        return false;
+        return back && more && noteCount(nodes) < 0;
+    }
+
+    // ------------------------------------------------------------------ a new note's text
+
+    /** A transcript unchanged this long counts as final even while the title is still Even's placeholder. */
+    static final long STABLE_MS = 8_000;
+    /** Even's title until its AI title is made: «New note - 07:31». */
+    static final Pattern PLACEHOLDER = Pattern.compile("^(?:new note|новая заметка)\\s*[-–—]?\\s*\\d{1,2}:\\d{2}$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    /** «New note - 07:31»: Even is still making the note (title, and maybe the transcript). */
+    static boolean placeholderTitle(String title) {
+        return title != null && PLACEHOLDER.matcher(title.trim()).matches();
+    }
+
+    /** A list preview cut by Flutter: it ends with «…» or «...». */
+    static boolean truncated(String text) {
+        if (text == null) return false;
+        String t = text.trim();
+        return t.endsWith("…") || t.endsWith("...");
+    }
+
+    /** The text without a trailing «…» / «...» (a cut preview used as a last resort). */
+    static String withoutEllipsis(String text) {
+        String t = text == null ? "" : text.trim();
+        while (t.endsWith("…") || t.endsWith(".")) t = t.substring(0, t.length() - 1).trim();
+        return t;
+    }
+
+    /** Real note text: not empty, not only dots / «…», not a placeholder title, not a date or time. */
+    static boolean realText(String text) {
+        if (text == null) return false;
+        String t = text.trim();
+        if (t.replace("…", "").replace(".", "").trim().isEmpty()) return false;
+        return !placeholderTitle(t) && !isDateTime(t);
+    }
+
+    /** The card's title: the first line of its desc, else its first non-date label inside. "" if none. */
+    static String cardTitle(List<Node> nodes, Node card) {
+        String t = cardBaseline(nodes, card, 0).title;
+        return t == null ? "" : t;
+    }
+
+    /**
+     * The card's transcript preview: the longest label inside the card other than the title and the
+     * date / time (merged desc "title\npreview\ndate\ntime": the lines between). "" if none.
+     */
+    static String cardPreview(List<Node> nodes, Node card) {
+        String title = cardTitle(nodes, card);
+        String best = "";
+        String[] lines = card.desc.split("\n");
+        if (lines.length > 1) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 1; i < lines.length; i++) {
+                String l = lines[i].trim();
+                if (l.isEmpty() || isDateTime(l)) continue;
+                if (b.length() > 0) b.append('\n');
+                b.append(l);
+            }
+            best = b.toString();
+        }
+        for (Node n : nodes) {
+            if (n == card || !card.contains(n)) continue;
+            String l = n.label();
+            if (l.isEmpty() || isDateTime(l) || l.equals(title) || isControl(l)) continue;
+            if (l.length() > best.length()) best = l;
+        }
+        return best;
+    }
+
+    /** The card's preview when it is the whole note text (real, not cut with «…»), else "". */
+    static String listTranscript(List<Node> nodes, Node card) {
+        String p = cardPreview(nodes, card);
+        return realText(p) && !truncated(p) ? p : "";
+    }
+
+    /** The detail screen's title (the topmost clickable label that is not a control), or "". */
+    static String detailTitle(List<Node> nodes) {
+        Node best = null;
+        for (Node n : nodes) {
+            String l = n.label();
+            if (!n.clickable || l.isEmpty() || isControl(l) || isDateTime(l)) continue;
+            if (best == null || n.top < best.top) best = n;
+        }
+        return best == null ? "" : firstLine(best.label());
+    }
+
+    /**
+     * The note is done: real text and either a real title (Even's AI title replaces the placeholder
+     * after the transcript) or text unchanged for {@link #STABLE_MS} (no title yet: e.g. offline).
+     */
+    static boolean noteReady(String title, String text, long stableMs) {
+        if (!realText(text)) return false;
+        boolean titled = title != null && !title.trim().isEmpty() && !placeholderTitle(title);
+        return titled || stableMs >= STABLE_MS;
+    }
+
+    /**
+     * Where to tap a node: the center of its bounds clipped to the visible screen area
+     * (screenLeft..screenRight × screenTop..screenBottom), or null when nothing of it is on screen.
+     * Grid cards can be partly off-screen (seen: [848,475][1199,805] on a 1080 px wide screen).
+     */
+    static int[] tapPoint(Node n, int screenLeft, int screenTop, int screenRight, int screenBottom) {
+        int l = Math.max(n.left, screenLeft), t = Math.max(n.top, screenTop);
+        int r = Math.min(n.right, screenRight), b = Math.min(n.bottom, screenBottom);
+        if (r <= l || b <= t) return null;
+        return new int[]{(l + r) / 2, (t + b) / 2};
+    }
+
+    /** A point clamped into the screen area (for swipes): {x, y}. */
+    static int[] clamp(int x, int y, int screenLeft, int screenTop, int screenRight, int screenBottom) {
+        return new int[]{Math.max(screenLeft, Math.min(screenRight - 1, x)), Math.max(screenTop, Math.min(screenBottom - 1, y))};
+    }
+
+    /**
+     * The card on the list is the note asked now, not an older one shown first while the grid
+     * animates: a different card from the reference (the list before the question) and, when the
+     * card's date and time are read, made at or after the start minute.
+     */
+    static boolean isAsked(Baseline card, Baseline reference, String startDate, String startTime) {
+        if (card == null || !card.hasCard()) return false;
+        if (reference != null && reference.hasCard() && card.sameCard(reference)) return false;
+        return card.date == null || card.time == null || madeSince(card, startDate, startTime);
     }
 
     /**
@@ -194,7 +327,7 @@ final class EvenVoicePolicy {
         String best = "";
         for (Node n : nodes) {
             String l = n.label();
-            if (n.clickable || l.isEmpty() || isControl(l) || isDateTime(l)) continue;
+            if (n.clickable || !realText(l) || isControl(l)) continue;   // «…» while Even still transcribes
             if (l.length() > best.length()) best = l;
         }
         return best;

@@ -63,6 +63,7 @@ public class VoiceDriver {
         dir = a[0];
         policy();
         synthetic();
+        live();
         ui();
     }
 
@@ -159,6 +160,82 @@ public class VoiceDriver {
         disabled.add(new EvenVoicePolicy.Node(0, "", "Остановить", 645, 2093, 856, 2251, true, false));
         EvenVoicePolicy.Node d = EvenVoicePolicy.stopButton(disabled);
         check("disabled stop found as disabled", d != null && !d.enabled);
+    }
+
+    /** The live test of 27.11.2026 (test/fixtures/voice-2026-11-27/logcat.txt) and the list dump's previews. */
+    static void live() throws Exception {
+        List<EvenVoicePolicy.Node> list = dump("even-notes-list.xml"), detail = dump("even-notes-detail.xml");
+        // placeholder title while Even still makes the note
+        check("placeholder New note - 07:31", EvenVoicePolicy.placeholderTitle("New note - 07:31"));
+        check("placeholder variants", EvenVoicePolicy.placeholderTitle("new note – 7:05") && EvenVoicePolicy.placeholderTitle("Новая заметка - 23:59"));
+        check("real titles are not placeholders", !EvenVoicePolicy.placeholderTitle("Тестовая заметка один")
+            && !EvenVoicePolicy.placeholderTitle("New note about 07:31 train") && !EvenVoicePolicy.placeholderTitle(null));
+        check("placeholder is not real text", !EvenVoicePolicy.realText("New note - 07:31") && !EvenVoicePolicy.realText("…")
+            && !EvenVoicePolicy.realText(" ... ") && !EvenVoicePolicy.realText("") && !EvenVoicePolicy.realText("2026/11/27 07:31"));
+        check("real text", EvenVoicePolicy.realText("Сколько сейчас времени?"));
+
+        // previews on the list: cut with «…» (first two cards) or whole (third)
+        EvenVoicePolicy.Node first = EvenVoicePolicy.firstCard(list);
+        String preview = EvenVoicePolicy.cardPreview(list, first);
+        check("first card preview read", preview.startsWith("Можно сначала что нужно подготовить?") && preview.endsWith("кон…"));
+        check("first card preview truncated", EvenVoicePolicy.truncated(preview) && EvenVoicePolicy.listTranscript(list, first).isEmpty());
+        check("first card title", "Тестовая заметка один".equals(EvenVoicePolicy.cardTitle(list, first)));
+        EvenVoicePolicy.Node third = null;
+        for (EvenVoicePolicy.Node n : list) if (n.clickable && "Сколько сейчас времени".equals(n.label())) third = n;
+        check("whole preview is the transcript", third != null && !EvenVoicePolicy.truncated(EvenVoicePolicy.cardPreview(list, third))
+            && "Сколько сейчас времени?".equals(EvenVoicePolicy.listTranscript(list, third)));
+        check("not truncated", !EvenVoicePolicy.truncated("Сколько сейчас времени?") && EvenVoicePolicy.truncated("abc...") && !EvenVoicePolicy.truncated(null));
+        check("without ellipsis", "Да, кон".equals(EvenVoicePolicy.withoutEllipsis("Да, кон…")) && "x".equals(EvenVoicePolicy.withoutEllipsis("x...")));
+        check("detail title", "Сколько сейчас времени".equals(EvenVoicePolicy.detailTitle(detail)));
+
+        // the 4th note as the list showed it at 07:32:41: placeholder title, card partly off-screen
+        List<EvenVoicePolicy.Node> four = new ArrayList<>();
+        four.add(node("Back", true, 0, 94, 158, 252));
+        four.add(node("QuickNote", false, 427, 143, 653, 202));
+        four.add(node("4 Notes", false, 55, 283, 622, 328));
+        four.add(node("New note - 07:31", true, 848, 475, 1199, 805));
+        four.add(node("New note - 07:31", false, 892, 508, 1155, 568));
+        four.add(node("…", false, 892, 600, 1155, 700));
+        four.add(node("2026/11/27", false, 892, 740, 1100, 785));
+        four.add(node("07:31", false, 1110, 740, 1155, 785));
+        EvenVoicePolicy.Baseline three = EvenVoicePolicy.listBaseline(list), now = EvenVoicePolicy.listBaseline(four);
+        check("fixture: 4th note is new", now != null && now.count == 4 && "New note - 07:31".equals(now.title)
+            && "2026/11/27".equals(now.date) && "07:31".equals(now.time) && EvenVoicePolicy.isNew(now, three));
+        check("fixture: new note is the asked one", EvenVoicePolicy.isAsked(now, three, "2026/11/27", "07:30"));
+        check("fixture: old top card is not the asked one", !EvenVoicePolicy.isAsked(three, three, "2026/11/27", "07:30")
+            && !EvenVoicePolicy.isAsked(new EvenVoicePolicy.Baseline(4, "Старая", "2026/11/09", "14:12"), three, "2026/11/27", "07:30"));
+        EvenVoicePolicy.Node card4 = EvenVoicePolicy.firstCard(four);
+        check("fixture: placeholder card has no transcript yet", card4 != null && EvenVoicePolicy.listTranscript(four, card4).isEmpty()
+            && !EvenVoicePolicy.realText(EvenVoicePolicy.cardPreview(four, card4)));
+        check("fixture: placeholder not ready", !EvenVoicePolicy.noteReady("New note - 07:31", "…", 60_000)
+            && !EvenVoicePolicy.noteReady("New note - 07:31", "Сколько будет семь на восемь", 0));
+        check("placeholder ready after stable text", EvenVoicePolicy.noteReady("New note - 07:31", "Сколько будет семь на восемь", EvenVoicePolicy.STABLE_MS));
+        check("real title ready at once", EvenVoicePolicy.noteReady("Семь на восемь", "Сколько будет семь на восемь", 0)
+            && !EvenVoicePolicy.noteReady("Семь на восемь", "", 0));
+
+        // visible-bounds clamping (1080 × 2340 screen)
+        int[] p = EvenVoicePolicy.tapPoint(card4, 0, 0, 1080, 2340);
+        check("fixture card tap clamped into the screen", p != null && p[0] == 964 && p[1] == 640);
+        EvenVoicePolicy.Node tile = node("QuickNote", true, 14, 1432, 533, 1845);
+        int[] t = EvenVoicePolicy.tapPoint(tile, 0, 0, 1080, 2340);
+        check("tile tap at its center", t != null && t[0] == 273 && t[1] == 1638);
+        check("off-screen node: no tap", EvenVoicePolicy.tapPoint(node("x", true, 1100, 475, 1400, 805), 0, 0, 1080, 2340) == null
+            && EvenVoicePolicy.tapPoint(node("x", true, 0, 2400, 500, 2600), 0, 0, 1080, 2340) == null);
+        int[] low = EvenVoicePolicy.tapPoint(node("x", true, 0, 2200, 400, 2600), 0, 0, 1080, 2340);
+        check("partly below the screen", low != null && low[0] == 200 && low[1] == 2270);
+        int[] c = EvenVoicePolicy.clamp(540, 1500, 0, 0, 720, 1280);
+        check("swipe clamped", c[0] == 540 && c[1] == 1279);
+
+        // detail screens
+        List<EvenVoicePolicy.Node> loading = new ArrayList<>();
+        loading.add(node("Back", true, 11, 94, 143, 252));
+        loading.add(node("More", true, 937, 107, 1069, 239));
+        loading.add(node("New note - 07:31", true, 77, 328, 904, 399));
+        loading.add(node("…", false, 77, 476, 1003, 535));
+        check("detail without Detail label", EvenVoicePolicy.isDetail(loading) && EvenVoicePolicy.listBaseline(loading) == null);
+        check("detail while processing: no transcript", EvenVoicePolicy.transcript(loading).isEmpty()
+            && "New note - 07:31".equals(EvenVoicePolicy.detailTitle(loading)));
+        check("list is never detail", !EvenVoicePolicy.isDetail(four));
     }
 
     static void ui() {
@@ -260,6 +337,42 @@ class EvenVoiceWiringTest(unittest.TestCase):
         self.assertNotIn('пока недоступен', s)
         self.assertRegex(s, r'void voiceText\(final String text\)[\s\S]*ui\.onVoiceText\(text\)[\s\S]*postDelayed\(ui::voiceAsk, VOICE_SHOW_MS\)')
 
+    def test_live_fixture_present(self):
+        log = (ROOT / 'test/fixtures/voice-2026-11-27/logcat.txt').read_text(encoding='utf-8')
+        self.assertIn('voice: new note 4 notes, top «New note - 07:31» 2026/11/27 07:31', log)
+        self.assertIn('voice: tap «New note - 07:31» [848,475][1199,805]', log)
+        self.assertIn('EvenVoice.read(EvenVoice.java:383)', log)
+
+    def test_live_fixes_wiring(self):
+        v = self.read('EvenVoice.java')
+        wait = v[v.index('private void waitNewNote('):v.index('private String readNote(')]
+        self.assertNotIn('EvenVoicePolicy.back(', wait)               # never leaves the list while waiting
+        self.assertIn('refresh(s)', wait)
+        refresh = v[v.index('private void refresh('):v.index('// ------------------------------------------------------------------ stop Even')]
+        self.assertIn('gesture(from[0], from[1], to[0], to[1], SWIPE_MS)', refresh)
+        self.assertRegex(v, r'SWIPE_X = 540, SWIPE_FROM_Y = 700, SWIPE_TO_Y = 1500, SWIPE_MS = 300')
+        self.assertRegex(v, r'LIST_WAIT_MS = 3_000')
+        self.assertRegex(v, r'TRANSCRIPT_MS = 45_000')
+        self.assertRegex(v, r'TILE_TRIES = 3')
+        nav = v[v.index('private void navigateToList('):v.index('private void refresh(')]
+        self.assertIn('if (tileTaps >= TILE_TRIES) throw new Fail(NO_LIST);', nav)
+        self.assertIn('now - lastEvenSeen >= RELAUNCH_MS', nav)
+        tap = v[v.index('private void tap(Snap s'):v.index('private void click(')]
+        self.assertLess(tap.index('gesture(p[0], p[1]'), tap.index('ACTION_CLICK'))
+        self.assertIn('EvenVoicePolicy.tapPoint(n, s.left, s.top, s.right, s.bottom)', tap)
+        read = v[v.index('private Snap read('):v.index('private boolean tapThrottled(')]
+        self.assertIn('if (c != null) stack.push(c);', read)
+        self.assertNotIn('stack.push(n.getChild(i))', read)
+        note = v[v.index('private String readNote('):v.index('private void onList()')]
+        for call in ('EvenVoicePolicy.isAsked(', 'EvenVoicePolicy.cardPreview(', 'EvenVoicePolicy.truncated(',
+                     'EvenVoicePolicy.transcript(', 'EvenVoicePolicy.noteReady('):
+            self.assertIn(call, note)
+        stop = v[v.index('private boolean stopEven()'):v.index('private void returnToApp()')]
+        self.assertIn('CONFIRM_MS', stop)
+        self.assertIn('EvenVoicePolicy.confirmStop(s.nodes, stop)', stop)
+        self.assertIn('!button.enabled', stop)
+        self.assertNotIn('now - at > 1500)) return true', stop)
+
     def test_voice_busy_guard_and_recovery(self):
         v = self.read('EvenVoice.java')
         self.assertIn('if (engineBusy()) { g.error(Delivery.BUSY); return; }', v)
@@ -278,7 +391,7 @@ class EvenVoiceWiringTest(unittest.TestCase):
         self.assertIn('"com.even.sg"', v)
         self.assertRegex(v, r'CONNECT_TRIES = 3')
         self.assertRegex(v, r'NOTE_MS = 90_000')
-        self.assertRegex(v, r'REFRESH_MS = 5_000')
+        self.assertRegex(v, r'REFRESH_MS = 8_000')
 
 
 if __name__ == '__main__':
