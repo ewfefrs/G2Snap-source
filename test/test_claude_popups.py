@@ -70,6 +70,33 @@ public final class PopupProbe {
    check(ClaudePopups.classify(list)==ClaudePopups.Kind.NONE,"answer text is not a pop-up: "+t);}
   check(ClaudePopups.classify(new ArrayList<>())==ClaudePopups.Kind.NONE,"empty screen");
  }
+ /** Text in the conversation scroll: a message bubble with Copy / Share controls, or an in-chat card. */
+ static ClaudePopups.Node scroll(){ClaudePopups.Node r=root();ClaudePopups.Node x=new ClaudePopups.Node(null,null,null,0,0,1080,1608,true,false,true,false,true);x.parent=r;list.add(x);return x;}
+ static void bubble(ClaudePopups.Node sc,String text,int top){
+  ClaudePopups.Node b=n(sc,null,null,0,top,1080,top+330,false);n(b,text,null,57,top,1021,top+140,false);
+  ClaudePopups.Node row=n(b,null,null,56,top+150,662,top+285,false);
+  for(String d:new String[]{"Копировать сообщение","Поделиться","Озвучить","Повторить"}){ClaudePopups.Node w=n(row,null,null,17,top+150,118,top+285,true);n(w,null,d,28,top+160,141,top+270,false);}}
+ static void sendButton(boolean enabled){ClaudePopups.Node x=new ClaudePopups.Node(null,null,"Отправить",950,2150,1060,2260,true,true,enabled,false,false);x.parent=list.get(0);list.add(x);}
+ static void conversation(){
+  String[] texts={"Вы достигли лимита сообщений до 18:00","Что делать, если вы достигли лимита?","Вы приближаетесь к недельному лимиту",
+   "Осталось 3 сообщения до 18:00","Получайте уведомления об ответах Claude","Usage limit reached"};
+  for(String t:texts)for(int send=0;send<3;send++){
+   ClaudePopups.Node sc=scroll();bubble(sc,"Привет",40);bubble(sc,t,400);
+   if(send==1)sendButton(true);else if(send==2)sendButton(false);
+   ClaudePopups.Scan s=ClaudePopups.scan(list);
+   check(s.kind==ClaudePopups.Kind.NONE&&s.message==null&&s.dismiss==null,"message bubble «"+t+"» (send "+send+") is NONE, got "+s.kind);}
+  // A bubble without any controls (the user's own prompt) is never a pop-up either.
+  ClaudePopups.Node sc=scroll();ClaudePopups.Node b=n(sc,null,null,0,400,1080,560,false);n(b,"Вы достигли лимита сообщений до 18:00",null,300,400,1021,560,false);
+  check(ClaudePopups.classify(list)==ClaudePopups.Kind.NONE,"user prompt bubble is NONE");
+  // An in-chat card with a pop-up action of its own still counts.
+  sc=scroll();card(sc,"Вы достигли лимита сообщений до 18:00",null,"Оформить Pro");
+  check(ClaudePopups.classify(list)==ClaudePopups.Kind.LIMIT_REACHED,"in-chat limit card with «Оформить Pro»");
+  sc=scroll();card(sc,"Вы приближаетесь к недельному лимиту","Закрыть",null);
+  check(ClaudePopups.classify(list)==ClaudePopups.Kind.DISMISSABLE&&ClaudePopups.dismissButton(list)!=null,"in-chat warning card with «Закрыть»");
+  // Outside the scroll (a dialog / bottom sheet over the chat) the text counts as before.
+  sc=scroll();bubble(sc,"Привет",40);ClaudePopups.Node sheet=n(list.get(0),null,null,0,1700,1080,2100,false);n(sheet,"Вы достигли лимита сообщений до 18:00",null,40,1750,1040,1850,false);
+  check(ClaudePopups.classify(list)==ClaudePopups.Kind.LIMIT_REACHED,"limit sheet outside the conversation");
+ }
  static void messages(){
   String[][] cases={{"Вы достигли лимита сообщений до 18:00","Лимит Claude исчерпан до 18:00"},
    {"You're out of free messages until 6:00 PM","Лимит Claude исчерпан до 18:00"},
@@ -166,6 +193,7 @@ public final class PopupProbe {
    case "fixture":fixture(a[1]);break;
    case "variants":variants();break;
    case "messages":messages();break;
+   case "conversation":conversation();break;
    case "forbidden":forbidden();break;
    case "signals":signals();break;
    case "wait-limit":waitLimit();break;
@@ -217,6 +245,7 @@ class ClaudePopupsTest(unittest.TestCase):
     def test_fixture_notification_banner_is_dismissable_with_close(self): self.probe('fixture', str(DUMP))
     def test_russian_and_english_variants_are_classified(self): self.probe('variants')
     def test_limit_message_for_glasses_with_time(self): self.probe('messages')
+    def test_limit_text_inside_the_conversation_is_not_a_popup(self): self.probe('conversation')
     def test_dismiss_never_picks_forbidden_buttons(self): self.probe('forbidden')
 
     # Answer detection and fail-fast on the real monitor / copy state machines

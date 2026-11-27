@@ -1,0 +1,138 @@
+11-27 07:31:16.171 I/G2SnapFix(25541): glasses: Ищу очки…
+11-27 07:31:16.176 I/G2SnapFix(25541): glasses: Подключаю правую дужку…
+11-27 07:31:17.643 I/G2SnapFix(25541): glasses: Подключаю левую дужку…
+11-27 07:31:19.331 I/G2SnapFix(25541): glasses: Очки подключены
+11-27 07:31:19.332 I/G2SnapFix(25541): glasses: Открываю страницу на очках…
+11-27 07:31:20.128 I/G2SnapFix(25541): glasses: Меню на очках
+11-27 07:31:22.002 I/G2Glasses(25541): event kind=1 type=0 index=1 container=1 name=menu
+11-27 07:31:22.088 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:31:23.542 I/G2SnapFix(25541): glasses: Очки отключены. Можно снова открыть приложение Even.
+11-27 07:31:23.557 I/G2SnapFix(25541): voice: Even launched
+11-27 07:31:24.024 I/G2SnapFix(25541): voice: baseline 3 notes, top «Тестовая заметка один» 2026/11/10 13:11
+11-27 07:31:29.334 I/G2SnapFix(25541): voice: tap «Back» [0,94][158,252]
+11-27 07:31:31.023 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:32.687 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:34.374 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:36.035 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:37.696 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:39.375 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:41.058 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:42.708 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:44.360 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:46.015 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:47.686 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:49.342 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:51.006 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:52.673 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:54.335 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:56.005 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:57.670 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:31:59.334 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:00.997 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:02.662 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:04.329 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:06.002 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:07.664 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:09.329 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:11.004 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:12.673 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:14.332 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:15.989 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:17.660 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:19.328 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:21.002 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:22.673 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:24.346 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:26.009 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:27.665 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:29.336 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:31.009 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:32.674 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:34.352 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:36.026 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:37.687 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:39.354 I/G2SnapFix(25541): voice: tap «QuickNote» [14,1432][533,1845]
+11-27 07:32:41.013 I/G2SnapFix(25541): voice: new note 4 notes, top «New note - 07:31» 2026/11/27 07:31
+11-27 07:32:41.016 I/G2SnapFix(25541): voice: tap «New note - 07:31» [848,475][1199,805]
+11-27 07:32:41.435 I/G2SnapFix(25541): voice: Even launched
+11-27 07:32:47.174 I/G2SnapFix(25541): voice: tap «Back» [11,94][143,252]
+11-27 07:32:52.805 I/G2SnapFix(25541): voice: tap «Остановить» [645,2093][856,2251]
+11-27 07:32:53.222 W/G2SnapFix(25541): voice stop
+11-27 07:32:53.222 W/G2SnapFix(25541): java.lang.NullPointerException
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at java.util.ArrayDeque.addFirst(ArrayDeque.java:292)
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at java.util.ArrayDeque.push(ArrayDeque.java:585)
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at io.github.ewfefrs.g2snap.glasses.EvenVoice.read(EvenVoice.java:383)
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at io.github.ewfefrs.g2snap.glasses.EvenVoice.stopEven(EvenVoice.java:275)
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at io.github.ewfefrs.g2snap.glasses.EvenVoice.run(EvenVoice.java:138)
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at io.github.ewfefrs.g2snap.glasses.EvenVoice.lambda$start$0(EvenVoice.java:79)
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at io.github.ewfefrs.g2snap.glasses.EvenVoice$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+11-27 07:32:53.222 W/G2SnapFix(25541): 	at java.lang.Thread.run(Thread.java:1571)
+11-27 07:32:53.222 I/G2SnapFix(25541): voice: Even stopped: false
+11-27 07:32:53.839 I/G2SnapFix(25541): glasses: Ищу очки…
+11-27 07:32:53.841 I/G2SnapFix(25541): glasses: Подключаю правую дужку…
+11-27 07:32:55.166 I/G2SnapFix(25541): glasses: Подключаю левую дужку…
+11-27 07:32:55.240 I/G2SnapFix(25541): voice: connect attempt 1: true
+11-27 07:32:55.840 I/G2SnapFix(25541): voice: glasses back: true
+11-27 07:32:55.840 I/G2SnapFix(25541): voice: error: Не удалось открыть заметку
+11-27 07:32:56.597 I/G2SnapFix(25541): glasses: Очки подключены
+11-27 07:32:56.597 I/G2SnapFix(25541): glasses: Открываю страницу на очках…
+11-27 07:32:57.391 I/G2SnapFix(25541): glasses: Меню на очках
+11-27 07:33:03.599 I/G2Glasses(25541): event kind=1 type=0 index=0 container=1 name=menu
+11-27 07:33:03.719 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:04.999 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:05.087 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:05.087 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:06.357 I/G2Glasses(25541): event kind=3 type=0 index=-1 container=0 name=
+11-27 07:33:06.441 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:06.441 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:07.612 I/G2Glasses(25541): event kind=3 type=0 index=-1 container=0 name=
+11-27 07:33:07.702 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:07.702 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:08.333 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:08.417 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:08.417 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:09.261 I/G2Glasses(25541): event kind=3 type=0 index=-1 container=0 name=
+11-27 07:33:09.381 I/G2Glasses(25541): upd ack=no
+11-27 07:33:09.381 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:10.759 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:10.853 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:10.853 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:11.179 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:11.266 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:11.266 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:11.783 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:11.872 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:11.872 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:12.018 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:12.106 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:12.106 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:12.382 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:12.467 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:12.467 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:13.135 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:13.218 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:13.218 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:13.670 I/G2Glasses(25541): event kind=2 type=2 index=-1 container=1 name=text
+11-27 07:33:13.762 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:13.762 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:16.759 I/G2Glasses(25541): event kind=3 type=0 index=-1 container=0 name=
+11-27 07:33:16.833 I/G2SnapFix(25541): glasses: chat question sent (4951 chars of prompt)
+11-27 07:33:16.865 I/G2Glasses(25541): upd ack=yes
+11-27 07:33:16.866 I/G2SnapFix(25541): glasses: Текст на очках
+11-27 07:33:20.750 I/G2SnapFix(25541): Промпт добавлен в Claude как «Вставленное содержимое» (длинный текст Claude прикрепляет файлом)
+11-27 07:33:21.178 I/G2SnapFix(25541): Отправка подтверждена состоянием чата; повторное Send не требуется
+11-27 07:33:21.407 I/G2SnapFix(25541): Состояние ответа: GENERATING; Модель готовит ответ — жду завершения; прошло 0 с
+11-27 07:33:25.096 I/G2SnapFix(25541): Состояние ответа: WAITING; Жду ответ ИИ-приложения; прошло 3 с
+11-27 07:33:31.423 I/G2SnapFix(25541): Состояние ответа: VERIFYING; Проверяю завершение ответа; прошло 10 с
+11-27 07:33:31.966 I/G2SnapFix(25541): Состояние ответа: READY; Ответ готов — копирую целиком; прошло 10 с
+11-27 07:33:31.977 I/G2SnapFix(25541): Проверяю конец ответа и кнопку копирования полного текста
+11-27 07:33:32.885 I/G2SnapFix(25541): Найдена кнопка копирования полного ответа после 0 переходов
+11-27 07:33:33.161 I/G2SnapFix(25541): ClipboardTrace d479e011-d132-4e1d-8109-1785837226c7 launch_requested
+11-27 07:33:33.179 I/G2SnapFix(25541): ClipboardTrace d479e011-d132-4e1d-8109-1785837226c7 launch_returned
+11-27 07:33:33.199 I/G2SnapFix(25541): ClipboardTrace d479e011-d132-4e1d-8109-1785837226c7 reader_created
+11-27 07:33:33.252 I/G2SnapFix(25541): ClipboardTrace d479e011-d132-4e1d-8109-1785837226c7 reader_focused
+11-27 07:33:33.253 I/G2SnapFix(25541): ClipboardTrace d479e011-d132-4e1d-8109-1785837226c7 read_value
+11-27 07:33:33.253 I/G2SnapFix(25541): ClipboardTrace d479e011-d132-4e1d-8109-1785837226c7 returned_value
+11-27 07:33:33.269 I/G2SnapFix(25541): glasses: chat answer (8 chars)
+11-27 07:33:33.413 I/G2Glasses(25541): upd ack=no
+11-27 07:33:33.413 I/G2SnapFix(25541): glasses: Текст на очках

@@ -20,6 +20,8 @@ import java.util.regex.Pattern;
  * <li>LIMIT_REACHED: «Вы достигли лимита… до 18:00», «limit reached», «out of messages»…
  * The job stops at once with {@link #limitMessage}: no retries, no second Send.</li>
  * </ul>
+ * Text inside the conversation scroll (the user's prompt, an old reply that mentions «достигли лимита»)
+ * counts only in an in-chat pop-up card with a close or a pop-up action of its own.
  * A dismiss control is taken only from the pop-up's own group and only from an allowlist;
  * anything that enables, buys, subscribes or upgrades is never touched.
  */
@@ -93,6 +95,10 @@ public final class ClaudePopups {
             "pay", "продолжить с pro", "continue with pro", "перейти на", "попробовать", "try ", "enable",
             "turn on", "allow", "разрешить", "настройк", "settings", "оценить", "rate ", "обновить план",
             "get pro", "get max", "pro", "max", "plan", "тариф"};
+    /** Controls that only pop-ups have (a subset of FORBIDDEN without «попробовать», «settings»…). */
+    private static final String[] POPUP_ACTIONS = {
+            "включить", "оформить", "upgrade", "subscribe", "подписк", "купить", "buy", "enable", "turn on",
+            "продолжить с pro", "continue with pro", "перейти на", "оценить", "get pro", "get max", "pro", "max", "тариф"};
     private static final Pattern CLOCK = Pattern.compile("(?<![\\d:])(\\d{1,2})[:.](\\d{2})(?:\\s*([ap])\\.?\\s?m\\.?)?(?![\\d])");
     private static final Pattern ZERO_LEFT = Pattern.compile("(осталось|осталась|остался) 0(?!\\d)|(?<![\\d.,])0 messages? (left|remaining)");
     private static final Pattern CLOCK_12 = Pattern.compile("(?<![\\d:])(\\d{1,2})\\s*([ap])\\.?\\s?m\\b");
@@ -128,10 +134,16 @@ public final class ClaudePopups {
             String t = n.all();
             if (t.isEmpty() || t.length() > MAX_LABEL) continue;
             int k = kindOf(t, send);
-            // Weak signals (a promo phrase, a time without a limit phrase) count only inside a real
-            // pop-up: a group with its own control, or a banner outside the conversation scroll.
-            if (k == PROMO || k == TIMED) {
-                boolean popup = group(nodes, n, screenH) != null || (k == TIMED && !inScroll(n));
+            if (k == NO) continue;
+            // Inside the conversation scroll every signal (even «достигли лимита») is message text —
+            // the user's prompt or an old reply — unless it sits in an in-chat pop-up card with a
+            // pop-up control of its own (a close, «Включить», «Оформить Pro»…).
+            if (inScroll(n)) {
+                if (popupCard(nodes, n, screenH) == null) continue;
+            } else if (k == PROMO || k == TIMED) {
+                // Weak signals (a promo phrase, a time without a limit phrase) count only inside a real
+                // pop-up: a group with its own control, or a banner outside the conversation scroll.
+                boolean popup = group(nodes, n, screenH) != null || k == TIMED;
                 if (!popup) continue;
             }
             if (k == LIMIT || k == TIMED) { if (limit == null) limit = n; triggers.add(n); }
@@ -216,6 +228,28 @@ public final class ClaudePopups {
         return null;
     }
 
+    /**
+     * An in-chat pop-up card around {@code trigger}: the nearest small non-scroll ancestor (≤ 3 levels,
+     * ≤ a third of the screen) holding a clickable control (not around the trigger) labelled with an
+     * allowlisted close or a pop-up action (enable / upgrade / subscribe…). Message bubbles carry only
+     * Copy / Share / Retry controls, so their text never becomes a pop-up. Null: none.
+     */
+    private static Node popupCard(List<Node> nodes, Node trigger, int screenH) {
+        Node p = trigger.parent;
+        for (int i = 0; p != null && i < 3; i++, p = p.parent) {
+            if (p.parent == null || p.scrollable || p.bottom - p.top > screenH / 3) break;
+            for (Node c : nodes) {
+                if (c == trigger || !c.visible || !c.clickable || !inside(c, p) || inside(trigger, c)) continue;
+                for (Node l : nodes) {
+                    if (!inside(l, c)) continue;
+                    String label = l.label();
+                    if (!label.isEmpty() && (dismissLabel(label) || popupAction(label))) return p;
+                }
+            }
+        }
+        return null;
+    }
+
     /** An allowlisted close label inside {@code group} (its clickable target carries no forbidden word), or null. */
     private static Node closeIn(List<Node> nodes, Node group, Node trigger) {
         for (Node n : nodes) {
@@ -235,9 +269,14 @@ public final class ClaudePopups {
         return false;
     }
 
-    static boolean forbidden(String label) {
+    static boolean forbidden(String label) { return matches(label, FORBIDDEN); }
+
+    /** A pop-up card's own action («Включить», «Оформить Pro», «Upgrade», «Оценить»…), never a message control. */
+    static boolean popupAction(String label) { return matches(label, POPUP_ACTIONS); }
+
+    private static boolean matches(String label, String[] words) {
         String l = " " + norm(label) + " ";
-        for (String f : FORBIDDEN) {
+        for (String f : words) {
             String w = f.trim();
             // Short Latin words (pro, max, plan, pay, buy) must match as whole words.
             if (w.length() <= 4 && w.matches("[a-z]+")) {
