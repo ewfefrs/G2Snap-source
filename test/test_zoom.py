@@ -221,7 +221,7 @@ class ZoomRuntimeTest(unittest.TestCase):
         self.probe('sync-rollback-shutter')
 
     def test_zoom_sources_typecheck_against_android_sdk_and_camera_stubs(self):
-        sdk = Path('C:/Users/USER/AppData/Local/Android/Sdk/platforms/android-36.1/android.jar')
+        sdk = Path.home() / 'AppData/Local/Android/Sdk/platforms/android-36.1/android.jar'
         if not sdk.exists():
             self.skipTest('Local Android SDK required for this typecheck')
         sources = list((ROOT / 'stubs/androidx').rglob('*.java'))
